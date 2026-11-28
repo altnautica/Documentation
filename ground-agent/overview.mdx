@@ -57,11 +57,11 @@ All of them can connect at the same time. One client at a time holds pilot-in-co
 | Power | External USB-C source |
 | Licence | GPLv3 |
 
-## One codebase, four profiles
+## One codebase, five profiles
 
-You do not install separate software for the ground side. The agent has four profiles (`drone`, `ground_station`, `workstation` and `compute`), and the profile decides which services run. A ground station is a node installed with `--profile ground_station`. The installer's interactive wizard also offers it as "This receives on the ground (Ground station)".
+You do not install separate software for the ground side. The agent has five profiles (`drone`, `ground_station`, `workstation`, `compute` and `visor`), and the profile decides which services run. A ground station is a node installed with `--profile ground_station`. The installer's interactive wizard also offers it as "This receives on the ground (Ground station)".
 
-The installer does not guess from attached hardware. It uses the `--profile` flag, else the profile already recorded in `/etc/ados/profile.conf`, else `drone`. To change the profile of an installed node, run `sudo ados profile set ground_station`, which restarts the affected services itself. See [Install the Ground Agent](/ground-agent/installation) and [Node profiles](/getting-started/node-profiles).
+The installer uses the `--profile` flag, else the profile already recorded in `/etc/ados/profile.conf`, else `drone`. Only when that file is missing and `agent.profile` is `auto` does the agent detect the profile from attached hardware at boot, picking `drone`, `ground_station` or `visor`. To change the profile of an installed node, run `sudo ados profile set ground_station`, which restarts the affected services itself. See [Install the Ground Agent](/ground-agent/installation) and [Node profiles](/getting-started/node-profiles).
 
 ## Three deployment roles
 

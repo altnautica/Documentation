@@ -1,0 +1,54 @@
+---
+title: "Live map"
+sidebarTitle: "Live map"
+description: "The drone's Map tab in Mission Control: when it appears, the map status card, the 2D local map and 3D sweep views, and the compute-node stream."
+icon: "map"
+---
+
+When a drone runs the [Navigation](/drone-agent/navigation-overview) extension, its companion builds a live map of the space it flies through. Mission Control shows that map on the drone's **Map** tab.
+
+## When the tab appears
+
+The **Map** tab is shown only while Navigation is publishing a live map: its map status must have arrived within the freshness budget of the path it came on.
+
+| Path | Freshness budget |
+|---|---|
+| The navigation stream over the LAN (1 Hz) | 5 seconds |
+| The heartbeat relayed through the cloud | 15 seconds |
+
+Mission Control checks once a second, so the tab appears when the map starts and goes away when it stops. A bare flight controller, or a drone without Navigation, has no Map tab.
+
+## The tab
+
+The tab has the **Map status** card on the left and the live map on the right, with a **2D** / **3D** switch above them. Mission Control remembers the view per drone for the session.
+
+### Map status
+
+The card shows Navigation's map status: sweep points, mapped area, pose health, where the map is computed, memory used against its budget, voxel size, the pose provider and the flight controller IMU feed.
+
+- Memory turns amber at 85 % of the budget and red at 95 %.
+- The IMU feed turns amber when degraded and red when lost.
+- A stale card keeps its last values and is marked stale.
+- With no status yet, the card says so: the map appears once the mapping extension publishes its status.
+
+### 2D
+
+The local-frame map, the same one the cockpit minimap shows in its local mode. Extensions can draw on it through the `map.overlay` slot, so a layer such as the [Capture](/drone-agent/extensions/capture) extension's coverage renders in the map's own frame.
+
+### 3D
+
+The live sweep cloud around the drone's current pose. If the node's Navigation does not serve a sweep cloud, the view says so.
+
+## Maps built on a compute node
+
+When the map's placement is `stream`, the drone streams its sweep to a [Reconstruct](/drone-agent/extensions/reconstruct) compute node, and Mission Control opens that node's live stream of this drone too. Its occupancy tiles join the 2D map and its sweep points the 3D view. The card names the compute node and its state:
+
+| State | Meaning |
+|---|---|
+| `<node> · live` | The stream is open. |
+| `<node> · connecting` | Mission Control is opening it. |
+| `<node> · not reachable from this browser` | The compute node is not reachable from where Mission Control runs. |
+
+## Demo mode
+
+In demo mode every demo drone has a Map tab. Opening it starts a synthetic room feed with detections, pose, scans, occupancy and map status, so the card and both views show data without an agent.

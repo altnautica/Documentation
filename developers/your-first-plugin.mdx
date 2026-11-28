@@ -26,7 +26,9 @@ battery topic only because every drone publishes it.
 - Node.js 20+ and pnpm 9+.
 - bash with `rsync` and `zip` for `scripts/pack.sh` (Linux or macOS; on
   Windows use WSL).
-- Python 3.11+ with the `cryptography` package, for signing.
+- Python 3.11+ with the `cryptography` package, and an agent checkout
+  installed with `pip install -e .` (for `ados plugin keygen` and
+  `ados plugin sign`) or `ADOSExtensions/scripts/sign.sh`, for signing.
 - Mission Control connected to a drone that runs the ADOS Drone Agent,
   and root access on that drone to enrol your signing key. Demo mode
   does not install extensions.
@@ -98,7 +100,7 @@ The next steps replace it with a battery tab.
 Replace the generated `manifest.yaml` with:
 
 ```yaml
-schema_version: 1
+schema_version: 2
 id: com.example.hello-panel
 name: "Hello Panel"
 version: "0.1.0"
@@ -108,7 +110,7 @@ license: "GPL-3.0-or-later"
 risk: low
 
 compatibility:
-  ados_version: ">=0.10.0"
+  ados_version: ">=0.124.0"
   gcs_version: ">=0.5.0"
   supported_boards: ["*"]
 
@@ -271,10 +273,10 @@ cd extensions/hello-panel/gcs
 pnpm test
 ```
 
-The harness gates most calls by capability like the host, but it does
-not gate telemetry subscriptions, so this test passes even without the
-grant. To check the capability your plugin claimed, assert on
-`harness.calls`: each entry records the method and the capability.
+The harness gates telemetry subscriptions on the declared capability;
+grant it in the test. To check the capability your plugin claimed,
+assert on `harness.calls`: each entry records the method and the
+capability.
 
 ## 6. Pack
 

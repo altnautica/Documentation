@@ -1,22 +1,22 @@
 ---
 title: "Connect Mission Control to a drone"
 sidebarTitle: "Connecting"
-description: "Open the Connect to Drone dialog and link a flight controller directly, or add a Drone Agent or Ground Agent node by hostname, IP or pairing code."
+description: "Open the Add a node dialog and link a flight controller directly, or add a Drone Agent or Ground Agent node by hostname, IP or pairing code."
 icon: "plug"
 ---
 
 import PairingKinds from "/snippets/pairing-kinds.mdx";
 
-Every connection starts in the **Connect to Drone** dialog. Open it with **+** at the top of the Fleet sidebar (tooltip **Add drone**), or press Ctrl+K (⌘K on macOS) and choose **Connect Drone**.
+Every connection starts in the **Add a node** dialog. Open it with **+** at the top of the Fleet sidebar (tooltip **Add a node**), or press Ctrl+K (⌘K on macOS) and choose **Add a node**.
 
-<Frame caption="The Connect to Drone dialog with USB Serial selected.">
-  ![Connect to Drone dialog with Flight Controller and Companion Computer columns, USB Serial and Request Port visible](/images/mission-control/connect-dialog.png)
+<Frame caption="The Add a node dialog with USB Serial selected.">
+  ![Add a node dialog with Flight Controller and Companion computer columns, USB Serial and Request Port visible](/images/mission-control/connect-dialog.png)
 </Frame>
 
 The dialog has two columns:
 
 - **Flight Controller**: direct MAVLink (or MSP) to a flight controller over USB Serial, WebSocket, UDP, TCP or Bluetooth.
-- **Companion Computer**: add a node running the ADOS Drone Agent or Ground Agent. This path gives the full feature set: agent status, video, node configuration and extensions.
+- **Companion computer**: add a node running the ADOS Drone Agent or Ground Agent. This path gives the full feature set: agent status, video, node configuration and extensions.
 
 ## Direct to a flight controller
 
@@ -58,7 +58,7 @@ The bundled SITL bridge binds `::1` and requires a per-run token. Paste the whol
 When a SITL URL is detected, a **SITL Build Preset** picker appears. A preset only names the simulated vehicle in the fleet (FPV, Long Range, Heavy Lift and others). It writes no parameters; the simulator keeps its own frame, battery and sensor settings.
 
 <Note>
-The Drone Agent also serves MAVLink over WebSocket on port 8765. For a paired agent, use the Companion Computer column instead: the raw `:8765` socket can refuse off-box clients that do not present a pairing ticket.
+The Drone Agent also serves MAVLink over WebSocket on port 8765. For a paired agent, use the Companion computer column instead: the raw `:8765` socket can refuse off-box clients that do not present a pairing ticket.
 </Note>
 
 ### UDP and TCP
@@ -108,7 +108,7 @@ A Bluetooth link cannot be re-dialled in the background, because the browser ope
 
 ## Through the ADOS Agent
 
-The **Companion Computer** column adds a node running the Drone Agent or Ground Agent.
+The **Companion computer** column adds a node running the Drone Agent or Ground Agent.
 
 <Tabs>
   <Tab title="Add a drone">
@@ -131,7 +131,7 @@ Prefer the LAN path whenever you can. A page served over HTTPS (including the ho
 
 ## Connection health
 
-After connecting, the node header shows a connection quality meter. Telemetry is treated as fresh for 2 seconds; after 2 seconds it is stale, and after 5 seconds it is lost and readouts show `--`.
+After connecting, the node header shows a connection quality meter. A telemetry sample shows as live for 5 seconds, the same timeout that declares the MAVLink link lost. After that, readouts show `--`.
 
 ## Troubleshooting
 

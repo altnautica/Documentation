@@ -1,0 +1,81 @@
+---
+title: "Phone radio"
+sidebarTitle: "Phone radio"
+description: "Link the Android GCS straight to a drone over WFB with a USB radio: get the fleet keys, receive video and telemetry, transmit as the ground, take the uplink from a ground station, and bind a drone with no ground station."
+icon: "tower-cell"
+---
+
+With a USB WFB radio plugged into the phone, the Android GCS links to a drone over the same long-range radio a ground station uses. With the fleet's keys the phone receives the drone's video and telemetry, and it can transmit as the ground: commands go up the radio, it can stand in for a ground station, and it can bind a factory drone on its own.
+
+Open **Phone radio** from the **Connect** screen.
+
+## The radio
+
+Use an RTL8812EU or RTL8812AU USB radio on a USB OTG adapter. A powered hub keeps the radio stable. An RTL8812BU is a different chipset and cannot be used; the app names it if you plug one in. Allow USB access when Android asks.
+
+## Get the fleet keys
+
+The phone needs the fleet's radio keys. There are two ways to get them.
+
+### From a ground station
+
+<Steps>
+  <Step title="Pair the ground station">
+    Pair a ground station on the same network as the phone.
+  </Step>
+  <Step title="Request keys">
+    On **Phone radio**, choose the ground station and tap **Request keys**. The phone shows a code and how long the request stays open.
+  </Step>
+  <Step title="Approve on the ground station">
+    Approve the request whose code matches: in Mission Control on the ground station's **Radio** tab (**Phone receivers**), or on the ground station's own dashboard. Approve only if the codes match.
+  </Step>
+</Steps>
+
+The keys are stored in the phone's secure storage. **Forget radio keys** removes them; the phone stops receiving until a ground station approves it again.
+
+A ground station's invite carries a ground role: what the phone needs to stand in for it (relay secrets, system ids, transmit settings, regulatory domain, the box's identity and address, and the handover key). Keys requested before the phone supported the uplink carry no handover key: request them again before you take the uplink.
+
+### Bind a drone yourself
+
+**Bind a drone** pairs a factory drone with no ground station. Put the drone in bind mode (a fresh drone binds on first boot), keep it within a few metres, and tap **Start**. The phone opens the radio on the bind channel, waits for the drone, sends it the key bundle over the bind tunnel, and stores the keys.
+
+The drones of a fleet the phone bound are enrolled from their beacons and get their slot and relay secret from the phone. A drone that holds another ground's secret is shown as belonging to another ground; bind it again to take it over. If you forget the keys of a fleet the phone bound, every drone in it must be bound again.
+
+## Receive
+
+With keys stored, the phone receives the drone's video and telemetry directly. The video goes to the best decoder the phone has: hardware before software and low-latency capable first. The **Receiver** section names the decoder, whether it is hardware, and whether it runs in low-latency mode; a software fallback is labelled as higher latency.
+
+## Transmit as the ground
+
+With the fleet's keys the phone runs the ground's control and aux transmitters next to its receivers. It announces itself with a presence beacon under its own ground id, and follows the drone when it hops channel.
+
+| What | How it goes up |
+|---|---|
+| MAVLink (parameters, missions, commands) | The aux uplink. |
+| Node API calls | Relay requests, each under a fresh relay ticket. This needs a fleet the phone bound itself: a ground station's invite carries no relay secret, so those calls are refused with the ground station's reason. |
+| Sticks, release, actions, heartbeats | The pilot link, at the stick rate set in Controls (50, 20 or 10 Hz). |
+
+The phone also reports its own measurement of each drone's downlink as link feedback. The **Uplink** section shows whether the uplink is transmitting and whether the drone confirmed it.
+
+## Take the uplink from a ground station
+
+With a ground station's invite, the phone can receive beside the ground station and take its uplink. Open the **Handover** section:
+
+- **Take uplink** signs the request with the handover key. The phone starts transmitting only once the ground station reports standby.
+- **Give back** returns the uplink once the phone's own transmitters are quiet.
+- The ground station's operator can take the uplink back. The phone answers that call on a local listener, which accepts only calls signed by that ground station and naming it.
+- A take or give-back finishes even if you leave the screen, and one that fails hands the uplink back to the ground station.
+- If the phone hears another ground transmitting while it holds the uplink, it stops at once.
+
+The ground station's node page in the app shows who holds its uplink.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="WFB-ng" icon="wifi" href="/drone-agent/wfb-ng">
+    The radio link and its keys.
+  </Card>
+  <Card title="Android client on a ground station" icon="tower-broadcast" href="/ground-agent/android-client">
+    Connect a phone to a ground station over Wi-Fi instead.
+  </Card>
+</CardGroup>

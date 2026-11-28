@@ -9,6 +9,7 @@ import AgentSystemdUnits from "/snippets/generated/agent-systemd-units.mdx";
 import AgentUnitsDrone from "/snippets/generated/agent-units-drone.mdx";
 import AgentUnitsGroundStation from "/snippets/generated/agent-units-ground-station.mdx";
 import AgentUnitsWorkstation from "/snippets/generated/agent-units-workstation.mdx";
+import AgentUnitsVisor from "/snippets/generated/agent-units-visor.mdx";
 
 The agent runs as a set of systemd units, one per job: MAVLink, video, radio, cloud, logging and so on. The supervisor (`ados-supervisor`, a native Rust orchestrator) starts, watches and restarts the other units through systemd. Every long-running unit runs inside the `ados.slice` cgroup.
 
@@ -27,6 +28,9 @@ Which units run is decided by the node profile (and, on a ground station, the me
   </Tab>
   <Tab title="workstation and compute">
     <AgentUnitsWorkstation />
+  </Tab>
+  <Tab title="visor">
+    <AgentUnitsVisor />
   </Tab>
 </Tabs>
 
@@ -49,9 +53,9 @@ Notes on specific units:
 
 ### The headless keep set
 
-A lean headless node boots only the Rust core. Enable it with `agent.headless: true` in `/etc/ados/config.yaml`. The supervisor's headless gate then permits exactly six units and blocks everything else, including `ados-api`:
+A lean headless node boots only the Rust core. Enable it with `agent.headless: true` in `/etc/ados/config.yaml`. The supervisor's headless gate then permits exactly seven units and blocks everything else, including `ados-api`:
 
-`ados-mavlink`, `ados-swarmbus`, `ados-logd`, `ados-video`, `ados-wfb`, `ados-control`.
+`ados-mavlink`, `ados-pilot`, `ados-swarmbus`, `ados-logd`, `ados-video`, `ados-wfb`, `ados-control`.
 
 `ados-control` is in the set because it is the node's only HTTP surface. `ados-logd` is in it because a lean flight node is the node an operator cannot reach, so it most needs its own flight recorder (it still runs only when the store is enabled).
 

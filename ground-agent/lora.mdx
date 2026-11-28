@@ -1,0 +1,89 @@
+---
+title: "LoRa beacon lane"
+sidebarTitle: "LoRa beacon lane"
+description: "A low-duty LoRa lane for position beacons: enable it, pick the region, read the band plan the governor enforces, and list the beacons heard."
+icon: "tower-cell"
+---
+
+import AgentConfigLora from "/snippets/generated/agent-config-lora.mdx";
+
+`ados-lora` runs a low-duty LoRa lane next to the main radio link. It carries position beacons, short status reports and text, never video, corrections or a control loop. Each node beacons its position every `lora.beacon_interval_s` seconds (30 by default) and lists the beacons it hears from other nodes.
+
+The service runs on the `drone` and `ground_station` profiles, and only when `lora.enabled` is `true`.
+
+Every transmission passes a per-region governor first. The governor decides, frame by frame, whether a transmission is legal right now, on which channel and at what power, under the region's duty cycle, dwell time, listen-before-talk and power limits. It charges each frame's airtime to a ledger on disk (`/var/ados/lora/airtime.jsonl`) before sending, so a reboot cannot reset the duty budget.
+
+## Radios
+
+`lora.transport` picks the radio:
+
+| Transport | Hardware |
+|---|---|
+| `e22` (default) | An Ebyte E22 UART module on `lora.e22.port`. Set `lora.e22.module_band` to the fitted module: `850-930` (E22-900) or `410-493` (E22-400). `m0_gpio` and `m1_gpio` name the mode lines; leave them unset when the lines are strapped. |
+| `meshtastic` | A Meshtastic node bridged over its serial port. |
+| `loopback` | A UDP stand-in radio for simulation. |
+
+## Enable the lane
+
+<Steps>
+  <Step title="Set the region">
+    Transmit needs a region. The lane uses `lora.region` when it is set, otherwise the node's country setting `network.regulatory.region`. With neither, transmit is blocked and receive stays on.
+  </Step>
+  <Step title="Turn it on">
+    Set `lora.enabled: true` in `/etc/ados/config.yaml`. The installer mirrors it into the `/etc/ados/lora-enabled` marker the unit starts on.
+  </Step>
+  <Step title="Check the lane">
+    `GET /api/v1/lora` shows `tx_allowed` and, when transmit is blocked, `blocked_reason`.
+  </Step>
+</Steps>
+
+## Read the lane
+
+```bash
+curl -s -H "X-ADOS-Key: $ADOS_KEY" http://192.168.1.50:8080/api/v1/lora
+```
+
+| Field | Meaning |
+|---|---|
+| `present` | `true` while the lane reports. When it does not, every other field holds its empty value; the route never answers 404. |
+| `transport`, `module_band`, `node_id` | The radio in use. |
+| `region` | The resolved plan: `code`, `name`, `plan_id`, `source` (`lora.region` or `network.regulatory.region`), `band_mhz`, `citation`, `tx`, `meshtastic_preset`. `null` with no region. |
+| `channel` | The channel in use. |
+| `tx_allowed`, `blocked_reason` | Whether the governor allows transmit now, and why not. |
+| `governor` | The active `rules`, `next_tx_allowed_ms` and the `last_refusal`. |
+| `tx` | `frames`, `refused`, and `refused_by_rule` counted per rule: `duty_cycle`, `dwell_time`, `lbt`, `max_power`, `region_unset`, `module_band_mismatch`. |
+| `rx` | `frames` and `crc_errors`. |
+| `meshtastic` | The bridge's `enabled`, `connected`, `port` and `region_preset`. |
+
+### Region table
+
+`GET /api/v1/lora/regions` returns the compiled band-plan table. Each row has `code`, `name`, `plan_id`, `band_mhz`, the `rules` it enforces, `citation` (the regulator document its numbers come from), `meshtastic_preset`, `elrs_domains`, and `supported_by_module`: whether the fitted module can run that plan, or `null` when no module is known.
+
+### Beacons heard
+
+`GET /api/v1/lora/beacons` returns up to 100 beacons, newest first:
+
+```json
+{"beacons": [{"node_id": 7, "kind": "beacon", "lat_deg": 47.3977, "lon_deg": 8.5456,
+  "alt_m": 488, "battery_pct": 82, "mode": "LOITER", "rssi_dbm": -97, "snr_db": 6.5,
+  "received_at_ms": 1793960003000}]}
+```
+
+A beacon reports the vehicle's position from the MAVLink state when it has one, otherwise the node's own GNSS receiver. Fields the sender does not know are `null`.
+
+## Change region, channel or power
+
+`PUT /api/v1/lora` takes any of `region` (a code, or `null` to follow the country setting), `freq_mhz`, `erp_mw` and `sf`.
+
+```bash
+curl -s -X PUT -H "X-ADOS-Key: $ADOS_KEY" -H "Content-Type: application/json" \
+  -d '{"region": "EU", "sf": 10}' http://192.168.1.50:8080/api/v1/lora
+```
+
+Every value is checked against the plan it would run under before anything is saved. A value outside the plan is a `400` with `E_LORA_OUT_OF_PLAN` and the reason. An accepted change is written to the `lora` block, the lane reloads, and the reply is the `GET /api/v1/lora` body once the lane reports the new values. If it has not reported within a few seconds the reply is `504`: the change is saved, but not yet confirmed.
+
+A body that names `region` is refused while the vehicle is armed. Through an MCP token, any write to this route needs admin scope.
+
+## Configuration reference
+
+<AgentConfigLora />

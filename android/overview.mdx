@@ -5,7 +5,7 @@ icon: "android"
 keywords: ["android", "android gcs", "ground control station", "phone", "tablet", "whep"]
 ---
 
-The ADOS Android GCS is a native ground control station for Android, written in Kotlin with Jetpack Compose. It runs on phones, tablets and handheld controllers with Android 10 (API 29) or later, in portrait or landscape. This page describes version 0.2.0. The source is in the [ADOSAndroidGCS repository](https://github.com/altnautica/ADOSAndroidGCS) under GPL-3.0.
+The ADOS Android GCS is a native ground control station for Android, written in Kotlin with Jetpack Compose. It runs on phones, tablets and handheld controllers with Android 10 (API 29) or later, in portrait or landscape. The source is in the [ADOSAndroidGCS repository](https://github.com/altnautica/ADOSAndroidGCS) under GPL-3.0.
 
 Use it when you want a ground station in your hand at the field. For desktop and laptop flying, planning and full flight controller setup, use [Mission Control](/mission-control/overview).
 
@@ -18,7 +18,7 @@ The app reaches nodes over every ADOS link family. Pick one on the **Connect** s
 | Agent on the LAN | REST on port 8080, MAVLink over WebSocket on port 8765, WHEP video, ground-station event streams, and the ground station's relay to the drones it carries | **On this network** (discovered nodes), **Enter pairing code**, **Manual host**, **Ground station Wi-Fi** |
 | Direct flight controller | USB serial, UDP and TCP | **USB flight controller**, **UDP / TCP** |
 | Cloud (opt-in) | Account sign-in, MQTT v5 control, WebRTC over MQTT and the cloud video relay | **Cloud sign-in** |
-| Phone radio | A receive-only WFB link through a USB radio plugged into the phone | **Phone radio** |
+| Phone radio | A WFB link through a USB radio plugged into the phone: receive, and with a ground-role invite, transmit | **Phone radio** |
 
 **Demo** adds a simulated drone so you can try the app without hardware.
 
@@ -45,11 +45,13 @@ Agent video plays through a native WebRTC (WHEP) client with hardware decoding. 
 
 ## Gamepad control
 
-With a gamepad connected, the app streams `MANUAL_CONTROL` to the flight controller at 25 Hz while stick control is on. There are no on-screen virtual sticks.
+With a gamepad connected, the app streams `MANUAL_CONTROL` to the flight controller at 25 Hz while stick control is on.
 
-## Phone as a receiver
+Without a gamepad, turn on **On-screen sticks** in Settings › Controls (off by default). The cockpit also shows them when the drone has no RC transmitter. They stream only while a finger holds a pad.
 
-With a supported USB radio (RTL8812EU or RTL8812AU on a USB OTG adapter) the phone can receive a drone's video and telemetry directly over WFB. It is receive-only: commands still go through the ground station or the network.
+## Phone radio
+
+With a supported USB radio (RTL8812EU or RTL8812AU on a USB OTG adapter) the phone links to a drone directly over WFB. With the fleet's keys the phone receives over WFB and can transmit as the ground: MAVLink and node commands go up the aux uplink, the phone can take the uplink from a ground station and give it back, and **Bind a drone** pairs a factory drone with no ground station.
 
 The phone needs the fleet's radio keys from a ground station:
 

@@ -119,6 +119,8 @@ ados plugin install ./my-plugin.adosplug
 
 `0`, `false`, `no` and `off` all relax enforcement, and the agent logs a warning while it is off. A revoked signer is refused even in this mode. Remove the line and restart both services when you are done.
 
+**Unsigned builds in Mission Control.** A Mission Control-side install of an unsigned archive (a GCS-only plugin, or the GCS half of a hybrid) is refused unless **Developer mode** is on in **Settings → Extensions**. It is off by default; leave it off on fleet machines. See [Signatures and Developer mode](/mission-control/installing-plugins#signatures-and-developer-mode).
+
 ## Key storage
 
 For iteration, a file on disk is fine. Tighten its permissions:
@@ -137,6 +139,8 @@ A fleet can sign and trust end to end with no Altnautica involvement:
 2. Install the public key at `/etc/ados/plugin-keys/<your-id>.pem` on every agent.
 3. Sign your plugins with the private key.
 4. Publish on a GitHub release, or copy the file to each node and run `ados plugin install <path>`. Self-hosted download hosts are not supported for URL install; see [URL install](/developers/distribution-url-install).
+
+Mission Control trusts the keys enrolled on the paired node, so archives signed with your key install from Mission Control too.
 
 If a key leaks, follow [Revocation and incidents](/developers/revocation-and-incidents).
 

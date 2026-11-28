@@ -1,0 +1,124 @@
+---
+title: "Vision engine"
+sidebarTitle: "Vision"
+description: "The on-board vision engine: frame rings, the model registry, NPU inference sidecars, detection demand, click-to-follow, the detection stream and custom model upload."
+icon: "eye"
+---
+
+import AgentConfigVision from "/snippets/generated/agent-config-vision.mdx";
+
+`ados-vision` is the agent's vision engine. It owns the camera-frame fast path that extensions are too small and too sandboxed to own. For every camera it handles, it captures or taps frames, downscales them, and publishes them into a per-camera shared-memory ring that consumers map and read. It keeps the registry of inference models, serialises inference on the shared accelerator, and fans detections back out.
+
+It runs on the `drone` and `visor` profiles. The supervisor starts it when `vision.enabled` is `true` and a camera source exists, or when the top-level `cameras` list declares a captured camera, since the engine is the only owner of those.
+
+## Inference backends
+
+`vision.backend` picks where models run:
+
+| Backend | Runs on |
+|---|---|
+| `auto` (default) | The best backend the board has. |
+| `rknn` | A Rockchip NPU, through the `ados-vision-rknn` sidecar. |
+| `hailo` | A Hailo accelerator, through the `ados-vision-hailo` sidecar. |
+| `onnx` | ONNX Runtime on the CPU. |
+| `mock` | A mock backend for testing. A mock model is never reported as inference-capable. |
+
+The NPU sidecars are separate units because the vendor runtimes are separate. The engine talks to them over IPC and holds a lease so one model runs on the accelerator at a time.
+
+Extensions never talk to the engine directly. They call the plugin host, which checks the extension's vision capability and forwards the call to the engine over `/run/ados/vision.sock`.
+
+## Detection on demand
+
+With `vision.detection_demand: on_demand` (the default), the detector runs on a camera only while some consumer holds a lease on it. An operator surface takes, renews or releases a lease with:
+
+```bash
+curl -s -X POST -H "X-ADOS-Key: $ADOS_KEY" -H "Content-Type: application/json" \
+  -d '{"camera_id": "cam0", "kind": "detection", "hold_s": 10}' \
+  http://192.168.1.50:8080/api/vision/demand
+# {"kind": "detection", "camera_id": "cam0", "detecting": true, "until_ms": 1793960013000}
+```
+
+| Field | Meaning |
+|---|---|
+| `camera_id` | The camera. Required. |
+| `kind` | `detection` (default), `depth` (the depth grid) or `surfaces` (landing zones). |
+| `hold_s` | Seconds to hold it on, 0 to 60. `0` releases this owner's lease. |
+| `owner` | Who holds the lease, default `operator`. One owner's renew or release never touches another's. |
+
+`vision.detection_demand: always` runs the detector on every camera all the time.
+
+## Click-to-follow
+
+`POST /api/vision/designate` locks a camera's tracker onto the box an operator clicked, overriding the auto-lock.
+
+```bash
+curl -s -X POST -H "X-ADOS-Key: $ADOS_KEY" -H "Content-Type: application/json" \
+  -d '{"camera_id": "cam0", "bbox": {"x": 412, "y": 188, "width": 96, "height": 210}, "class_label": "person"}' \
+  http://192.168.1.50:8080/api/vision/designate
+# {"designated": true, "track_id": 17, "camera_id": "cam0"}
+```
+
+`bbox` is in pixels of the frame's own resolution, origin top-left. `class_label` and `confidence` are optional. A request the engine rejects is `400`; an engine that is off or not running is `503`, so a designate is never dropped silently.
+
+## Live detections
+
+`WS /api/vision/detections/ws` streams each detection batch as JSON:
+
+```json
+{"model_id": "...", "camera_id": "cam0", "frame_id": 1042, "ts_ms": 1793960003000,
+ "detections": [{"bbox": {"x": 412, "y": 188, "width": 96, "height": 210},
+   "class_label": "person", "confidence": 0.91, "track_id": 17}]}
+```
+
+A browser authenticates with a ticket for scope `vision.detections` from `POST /api/_ws/ticket`; a native client passes `X-ADOS-Key`. A client that connects after a detection receives the last batch at once if it is under a second old. `GET /api/vision/detections/latest` returns the last batch over HTTP.
+
+## Engine state
+
+| Route | Returns |
+|---|---|
+| `GET /api/vision/status` | Every registered model (task, execution, whether the backend loaded it), the backend and its state (`ready`, `mock` or `unavailable` with `backend_reason`), the detector's demand state per camera, the depth layer's state, and NPU utilisation (`null` when the board has no sampler). |
+| `GET /api/vision/capabilities` | The registered models grouped by task, with the union of their classes and whether any is inference-capable. `?kind=detection&class=person` resolves one capability to the matching model, or `{"available": false}`. |
+
+Both answer `503` when the engine is not running, never an empty result.
+
+## Models
+
+Models live in `vision.models_dir` (default `/opt/ados/models/vision`), with the cache capped at `vision.models_cache_max_mb`.
+
+| Route | Effect |
+|---|---|
+| `GET /api/vision/models` | The registry, the installed files, uploaded models, the active detector and cache use. |
+| `POST /api/vision/models/{model_id}/download` | Download the variant of a registry model that fits this board. |
+| `GET /api/vision/models/{model_id}/status` | Download progress and installed state. |
+| `POST /api/vision/plugin-models/{plugin_id}/deliver` | Resolve and cache the models an installed extension declares. |
+| `PUT /api/vision/detector` | Select the detector: `{"model_id", "model_path"?}`. |
+| `DELETE /api/vision/detector` | Clear the detector; the engine runs no inference of its own. |
+| `POST /api/vision/models/upload` | Upload a custom model. |
+
+### Select the detector
+
+`PUT /api/vision/detector` writes the `vision.detector` block (`model_id`, `model_path`, `enabled: true`) into `/etc/ados/config.yaml`, keeping every other key, then restarts `ados-vision`. Without `model_path` the agent resolves the id against the installed files: `<id>.<ext>` for an upload, `<id>-<board>.<ext>` for a registry download. An id with no installed file is refused with `409`.
+
+### Upload a custom model
+
+`POST /api/vision/models/upload` is a multipart request with two parts:
+
+- a file part: the model (`.rknn`, `.onnx` or `.tflite`);
+- a metadata part: JSON `{id, name, classes, head, input_w, input_h, runtime, board_match}`.
+
+The file is stored as `<id>` plus the suffix for `runtime` (`rknn` → `.rknn`, `tflite` → `.tflite`, otherwise `.onnx`); the uploaded file name is not used. The id must match `[A-Za-z0-9._-]` with no `..`. Re-using an id replaces the earlier upload. A missing id, an empty file or a `*.engine` file is `400`.
+
+## Configuration
+
+<AgentConfigVision />
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Multi-camera" icon="camera" href="/drone-agent/multi-camera">
+    The cameras the engine reads.
+  </Card>
+  <Card title="Follow Me" icon="person-walking" href="/drone-agent/extensions/follow-me">
+    An extension that flies from the engine's tracks.
+  </Card>
+</CardGroup>

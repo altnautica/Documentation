@@ -50,6 +50,12 @@ When the install finishes, the dialog tells you whether the extension is enabled
 
 If the vehicle is armed, Mission Control asks you to confirm ("Vehicle is armed") before it installs, enables, disables or removes an extension, because the action can drop the link or change flight behaviour.
 
+## Signatures and Developer mode
+
+Mission Control checks an archive's signature before it installs. It trusts the Altnautica signing keys plus the keys enrolled on the paired node (the node's `/etc/ados/plugin-keys/`). An archive signed by a key the node has not enrolled is refused; enrol the key on the node, then retry. For a Mission Control-only install with no target drone, Mission Control uses the keys enrolled on every connected node.
+
+An unsigned archive installs only with **Developer mode** on. The switch is on **Settings → Extensions** (`/config/plugins`), off by default: "Allow installing unsigned extensions you are developing. Leave off on fleet machines." See [Bench install and signing](/developers/signing-keys#bench-install-and-signing).
+
 ## Enable, configure and remove
 
 Each installed extension's row has:

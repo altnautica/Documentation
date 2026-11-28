@@ -1,15 +1,17 @@
 ---
 title: "Mission Control telemetry"
 sidebarTitle: "Telemetry"
-description: "Live readouts in Mission Control: position, power, GPS, attitude, radio, EKF and vibration, the telemetry deck, alerts and freshness."
+description: "Live readouts in Mission Control: position, power, GPS, attitude, radio, EKF and vibration, where they appear, alerts and freshness."
 icon: "chart-line"
 ---
 
-Mission Control decodes MAVLink (ArduPilot, PX4) and MSP (Betaflight, iNav) telemetry into ring-buffered stores, so memory stays bounded on long flights. The readouts live on the drone's [Flight tab](/mission-control/flight-control), the telemetry deck and the [Cockpit](/mission-control/cockpit) HUD.
+Mission Control decodes MAVLink (ArduPilot, PX4) and MSP (Betaflight, iNav) telemetry into ring-buffered stores, so memory stays bounded on long flights.
 
-<Frame caption="The telemetry deck expanded on the Flight tab.">
-  ![Mission Control Flight tab with the telemetry deck expanded showing the Flight, Link, Power and Tuning pages](/images/mission-control/telemetry-deck.png)
-</Frame>
+## Where telemetry appears
+
+- **Overview tab**: the drone's readout cards, including the sensor health grid, the RC input card and the flight controller's status messages.
+- **Flight tab**: the HUD over the video, with the safety band. See [Flight tab](/mission-control/cockpit#layout).
+- **Setup** tab, **Safety** > **Health Check**: the pre-arm view, with the sensor health grid and arming checks.
 
 ## Readouts
 
@@ -74,28 +76,15 @@ The EKF fuses sensor data into a position and velocity estimate. Mission Control
 Vibration above 30 m/s/s points to a mechanical problem. It degrades the EKF and can cause a flyaway. Check motor balance, props and mounting before flying.
 </Warning>
 
-## Telemetry deck
-
-The deck expands below the Flight tab readout. Use its controls to expand it, customise it, or **DETACH** it into its own window. It has four pages:
-
-| Page | Default cells |
-|---|---|
-| Flight | REL ALT, AIRSPD, GSPD, CLIMB, ROLL, PITCH, YAW, WIND |
-| Link | RSSI, REM RSSI, NOISE, REM NOISE, RX ERR, TX BUF, GPS FIX, SATS |
-| Power | BAT V, BAT A, WATTS, mAh, EST MIN, THR |
-| Tuning | ROLL, PITCH, YAW, VIBE X, VIBE Y, VIBE Z, EKF VEL, EKF POS |
-
-Each cell shows its current value with a border coloured by severity. Drag cells to reorder them, or pick a preset: Mapping, Cinematic, Long-range or Tuning. When a cell crosses its warning or critical threshold, a toast names the value.
-
 ## Health and alerts
 
-The Flight tab's health block shows the sensor health grid (gyro, accelerometer, compass, barometer, GPS, and optical flow or rangefinder when fitted) with failing sensors highlighted.
+The sensor health grid on the drone's **Overview** tab shows gyro, accelerometer, compass, barometer, GPS, and optical flow or rangefinder when fitted, with failing sensors highlighted.
 
 Mission Control raises alerts for low battery, GPS loss, RC link loss, arm and disarm, waypoint and mission events, failsafes and errors. Battery thresholds default to a 30 % warning and a 20 % critical alert. Change them, and turn alert sounds on, in [Settings → Notifications](/mission-control/settings#notifications).
 
 ## Freshness
 
-Telemetry is fresh for 2 seconds after the last sample. After 2 seconds it is stale, and after 5 seconds it is lost: readouts show `--` instead of a value that may be wrong, and the readout shows **link silent**.
+A telemetry sample shows as live for 5 seconds, the same timeout that declares the MAVLink link lost. After that, readouts show `--` instead of a value that may be wrong.
 
 ## Storage
 

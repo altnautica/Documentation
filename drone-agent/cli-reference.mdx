@@ -34,7 +34,7 @@ Behaviour the table does not show:
 - `ados pair` without options shows this node's Mission Control pairing information. `ados pair --role <drone|gs>` binds the WFB radio in that role instead. See [Pairing](/drone-agent/pairing) and [WFB-ng pairing](/drone-agent/wfb-pairing).
 - `ados unpair --radio` also wipes the WFB bind; `--all` releases both.
 - `ados support-bundle` writes one redacted archive locally and sends nothing anywhere. `-o <path>` chooses where it lands.
-- `ados update --profile <drone|ground-station|workstation|compute>` re-runs the upgrade against a different node profile. On a drone or ground station the update is refused while the vehicle is armed or its arm state is unknown; `--force-armed` overrides that refusal here and in the installer. See [Updating](/drone-agent/updating).
+- `ados update --profile <drone|ground-station|workstation|compute|visor>` re-runs the upgrade against a different node profile. On a drone or ground station the update is refused while the vehicle is armed or its arm state is unknown; `--force-armed` overrides that refusal here and in the installer. See [Updating](/drone-agent/updating).
 - `ados install --status` and `ados install --resume` form a hidden, advanced command. `--status` shows the last install result and which checkpoints are done or missing; `--resume` re-runs the installer to finish a partial install.
 
 ## Subgroups
@@ -171,7 +171,7 @@ The store is off by default. With it off, these commands print how to read the j
 
 ## `ados profile`
 
-The installer accepts four profiles (`drone`, `ground_station`, `workstation`, `compute`). `ados profile set` persists only the two flight profiles; a workstation or compute node is chosen at install time with `--profile`. See [Node profiles](/getting-started/node-profiles).
+The installer accepts five profiles (`drone`, `ground_station`, `workstation`, `compute`, `visor`). `ados profile set` persists `drone`, `ground_station` or `visor`; a workstation or compute node is chosen at install time with `--profile`. See [Node profiles](/getting-started/node-profiles).
 
 <AgentCliProfile />
 

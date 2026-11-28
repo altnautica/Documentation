@@ -7,7 +7,7 @@ icon: "circuit-board"
 
 import SupportedBoards from "/snippets/generated/supported-boards.mdx";
 
-The Drone Agent ships 21 board profiles. Each profile is a YAML file that tells the agent which SoC it runs on, which buses are available, which video encoders exist, and what hardware is attached.
+The Drone Agent ships 23 board profiles: 21 named boards and the `generic-arm64` and `generic-x86_64` fallbacks. Each profile is a YAML file that tells the agent which SoC it runs on, which buses are available, which video encoders exist, and what hardware is attached.
 
 <Note>
 **Ready to install?** Use the [Flash Tool in Mission Control](/mission-control/flash-tool). Pick your board from the catalog, then copy the install command for it.
@@ -53,7 +53,7 @@ A good option for cost-sensitive builds: hardware ISP, H.264/H.265 encode and a 
 
 ## Wi-Fi adapter for WFB-ng
 
-The long-range video link needs a Wi-Fi adapter that supports monitor mode and packet injection. The supported chipset is the **RTL8812EU**. An RTL8812AU adapter is a different chip and is not the supported driver.
+The long-range video link needs a Wi-Fi adapter that supports monitor mode and packet injection. The reference chipset is the **RTL8812EU**, whose driver the installer builds. An RTL8812AU adapter is also recognised as a WFB radio and ranked after an RTL8812EU, but the installer does not build its driver.
 
 | Adapter | Chipset | TX power (hardware spec) | Interface | Notes |
 |---|---|---|---|---|

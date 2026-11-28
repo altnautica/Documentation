@@ -1,0 +1,97 @@
+---
+title: "Skills and controls"
+sidebarTitle: "Skills and controls"
+description: "Fly from the Android GCS cockpit: built-in flight actions, extension skills, the DualShock 4 controller map, on-screen sticks, and how the phone talks to ADOS Pilot."
+icon: "gamepad"
+---
+
+The Android GCS cockpit flies a drone through [ADOS Pilot](/drone-agent/pilot), the drone's on-board command authority, whenever the drone runs it. The phone sends sticks, actions and heartbeats over the pilot stream; the pilot decides what the flight controller does. With no pilot, or in manual control, the phone's commands go to the flight controller directly.
+
+<Warning>
+The cockpit flies a real aircraft. Read [Safety](/operations/safety) before you arm from the app.
+</Warning>
+
+## Built-in actions
+
+Every ADOS cockpit renders the same built-in table, with the same arm gates and confirmations:
+
+| Action | Allowed when | Confirm |
+|---|---|---|
+| **Arm** | Disarmed | Hold 0.8 s |
+| **Disarm** | Armed and on the ground | Hold 0.8 s |
+| **Take off** | Disarmed, or armed on the ground | Hold 1.5 s |
+| **Land** | Armed | Hold 1.5 s |
+| **Return home** | Armed | Hold 1.5 s |
+| **Pause (brake)** | Armed | Tap |
+| **Resume** | Armed | Tap |
+| **Take control** | Armed | Tap |
+| **Emergency stop** | Always | Hold 3 s in the STOP sheet |
+
+A pilot action waits for the drone's answer and shows the reason when it is refused. Pause, return, land and the emergency stop fall back to the flight controller's own command path when the pilot channel is down or stale, and the newest command always wins over an older one still waiting.
+
+While the flight controller flies its own failsafe return or landing, **Resume** and **Take control** are disabled and show the failsafe text.
+
+## Skills
+
+Skills are what you bind to buttons: the built-ins above, plus the skills that installed [extensions](/android/extensions) contribute (Follow, for example). A contributed skill whose id collides with a built-in is dropped. Open the skill picker from the cockpit to start one; the flight-state chip shows the active owner, such as `Pilot · Normal` or `Follow · Orbit 8 m`.
+
+When a skill, a goto or the sticks fly and the pilot slows or stops the vehicle, the chip's second line names the limit: "Slowed: obstacle", "Slowed: sensor range", "Stopped: obstacle", or "Keeping distance from people".
+
+### Fly here
+
+Long-press a point on the map to fly there. In the air a hold confirms it. Under ADOS control the pilot flies the point through its obstacle planner and takes over from any running mission or skill; otherwise the flight controller's reposition flies it. A long-press the pilot would refuse says why and opens no confirm.
+
+## Stick profiles
+
+The pilot has three stick profiles, **Cine**, **Normal** and **Sport**. While the sticks fly, the chip shows the profile's speed limit ("Cine · 3 m/s"), the horizontal and vertical speed, and the stick input age once it passes 100 ms. It shows the nearest obstacle once it is within two obstacle margins, amber, then red inside the margin.
+
+## Controllers
+
+The app supports a DualShock 4 (and other gamepads) with a pairing guide, a live input test, a controls editor with the controller drawing, calibration, and a short tour the first time a pad connects in the cockpit. The controls editor lists extension bindings that collide with a key already in use.
+
+Default DualShock 4 map:
+
+| Control | Action |
+|---|---|
+| L1 + R1, hold 2 s (left stick centred) | Arm |
+| Triangle, hold 1.5 s | Take off on the ground, land in the air |
+| Triangle, double tap (VTOL) | VTOL transition |
+| Triangle, tap | Next view |
+| PS, press | Pause (brake) |
+| PS, hold 2 s | Return home. Press PS during the return countdown to cancel it. |
+| Circle + Options | Pause on press, return home on a 2 s hold |
+| Circle + L2 + R2, hold 3 s | Emergency stop |
+| Cross / Circle | Select a skill / stop the skill |
+| Options + D-pad left / right | Previous / next stick profile |
+| L2 / R2 | Gimbal pitch down / up (analog) |
+| L1 / R1 | Zoom out / in |
+| R3 | Recentre the gimbal |
+| L3 | Swap video and map |
+| Square | Photo |
+| Share | Start or stop recording |
+| Options | Quick settings |
+| Touchpad | Designate a target |
+
+Arm, pause, return home and the emergency stop are locked bindings. In the controls editor you can move a locked row to another control, but you cannot change its action or remove it.
+
+The controller rumbles on pilot events: a short pulse on a profile, owner, skill or control mode change; two on avoidance, a hold reason or a speed cap; three long ones on a lost controller, a link-loss countdown, a failsafe, a low-battery return or a lost pilot state. While the sticks fly, the light bar shows the speed profile (Cine green-cyan, Normal blue, Sport orange).
+
+### Stick mode and rate
+
+Mode 2 is the default (throttle and yaw on the left stick); mode 1 is available. The pilot stream sends stick frames at 50 Hz. Over the [phone radio](/android/phone-radio), set the stick rate in Controls to 50, 20 or 10 Hz.
+
+## On-screen sticks
+
+Without a controller, turn on **On-screen sticks** in Settings › Controls (off by default). Each pad draws its dead-zone ring, and a knob inside it sends nothing. The pads and a controller condition the input the same way, in both stick modes. They stream only while a finger holds a pad.
+
+When the drone has no RC transmitter, the on-screen sticks show whatever the setting says.
+
+## Flying with no RC transmitter
+
+When the drone's pilot declares no RC receiver, the cockpit shows a **No controller** chip, and the follow strip says what a lost link does ("If the link drops for 10 s: Return home").
+
+- The pilot heartbeat goes out only while a stop control is reachable: the cockpit is on screen, or the link notification shows **Pause**, **Land** and **Return** (on the lock screen too). A hung app or an unreachable control ends in the drone's link-loss action.
+- Leaving the cockpit while the drone is not known to be disarmed asks first, naming the link-loss action and its delay.
+- The pre-flight checklist warns when the lock screen hides the link notification.
+
+While a cockpit is open, the link notification offers **Pause**, **Land** and **Return** in place of **Disconnect**. They run through the pilot, and reach the flight controller when the pilot does not answer.

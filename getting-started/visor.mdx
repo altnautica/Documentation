@@ -1,0 +1,84 @@
+---
+title: "Visor"
+description: "The visor profile: a handheld or mounted capture rig with cameras, a USB sensor hub and GNSS. How a node becomes a visor, what it runs, and its pages in Mission Control."
+icon: "glasses"
+---
+
+import AgentUnitsVisor from "/snippets/generated/agent-units-visor.mdx";
+
+A visor is a capture rig you carry or mount: cameras, a USB sensor hub (IMU, camera trigger, GNSS passthrough), an optional flight controller on USB, and no long-range radio. It is the fifth [node profile](/getting-started/node-profiles), next to `drone`, `ground_station`, `workstation` and `compute`. The same agent install runs it; only the profile gate changes which services start.
+
+Use a visor to record time-synchronised camera, IMU and GNSS data for mapping and reconstruction. With the [Capture](/drone-agent/extensions/capture) extension installed it records sessions, and a [Reconstruct](/drone-agent/extensions/reconstruct) compute node builds the model from them.
+
+## How a node becomes a visor
+
+There are three ways in.
+
+<Steps>
+  <Step title="Install with the profile">
+    Pass `--profile visor` to the installer. This is the direct route for a new rig.
+  </Step>
+  <Step title="Switch an installed node">
+    Run `sudo ados profile set visor`. It writes `/etc/ados/profile.conf` and `agent.profile` in `/etc/ados/config.yaml`, then restarts the supervisor so the new gates take effect.
+  </Step>
+  <Step title="Let the agent detect it">
+    When `agent.profile` is `auto` and `/etc/ados/profile.conf` is missing, the boot-time detector picks the profile from the hardware.
+  </Step>
+</Steps>
+
+### The detection rule
+
+The visor is decided by a rule, not by a score. At boot the detector reads the USB device list and makes the node a visor outright when it finds either:
+
+| Signal | USB id | Condition |
+|---|---|---|
+| ADOS Sensor Hub firmware | `1209:ad05` | None. The hub alone makes a visor. |
+| Stock ArduPilot board | `1209:5741` | At least two CSI cameras, and no long-range WFB radio adapter. |
+
+An ArduPilot board with two cameras and a WFB adapter is a stereo drone, not a visor. When the rule matches, the flight controller's serial link and heartbeat do not count toward the drone profile, and a GNSS fix next to an OLED does not count toward it either, because a handheld visor carries both.
+
+Without the rule, a hostname starting with `visor` adds weight toward the visor profile in the scoring, the same way `drone` and `gcs` prefixes do for the other two.
+
+## What a visor runs
+
+The supervisor starts these units on a visor. Each one starts only when its own condition holds (a binary installed, a device present).
+
+<AgentUnitsVisor />
+
+The units that matter most for capture:
+
+| Unit | Role on a visor |
+|---|---|
+| `ados-sensorhub` | Reads the sensor hub over USB and publishes IMU, trigger, barometer, magnetometer and raw GNSS on the sensor bus. See [Sensors and clock](/drone-agent/sensors-and-clock). |
+| `ados-clock` | Owns the sensor bus and fits every time source against the host clock. |
+| `ados-gnss` | Receivers, RTK base and PPS. See [GNSS and RTK](/ground-agent/gnss-rtk). |
+| `ados-video`, `ados-vision` | Camera encode and the vision engine. See [Vision](/drone-agent/vision). |
+| `ados-hostapd`, `ados-oled`, `ados-input` | The access point, the front panel display and its buttons. |
+| `ados-mavlink` | The MAVLink router, when a flight controller is on USB. |
+
+For the full list across every profile, see [Systemd services](/drone-agent/systemd-services).
+
+## In Mission Control
+
+A visor node gets its own page set in the Mission Control node panel. The **Status** band opens on **Overview**. The **Device** band starts with **Sensors**, then **Display**, **Buttons** and **Peripherals** (the same pages a ground station has for its front panel). **Logs** and **Agent** follow.
+
+| Page | What it shows |
+|---|---|
+| **Overview** | The agent's health, the battery gauge, capture storage, the session clock, a rig summary and the last capture session, then host resources, services and logs. |
+| **Sensors** | The rig's live sensor table from `GET /api/v1/sensors`: each IMU, camera trigger and GNSS stream with its rate, age and clock uncertainty. |
+| **Display**, **Buttons**, **Peripherals** | The front panel, its buttons, and attached USB devices. |
+| **Logs** | The node's logs. A visor has no flight list. |
+| **Agent** | Services, configuration and updates. |
+
+With the Capture extension installed, its **Capture** and **Sessions** pages join the Status band after Overview, and its **Calibration** page sits between Sensors and Display. Without the extension, the visor shows only the pages above.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Sensors and clock" icon="clock" href="/drone-agent/sensors-and-clock">
+    The sensor bus, the timebase and the rig file.
+  </Card>
+  <Card title="Capture extension" icon="camera" href="/drone-agent/extensions/capture">
+    Record capture sessions on the visor.
+  </Card>
+</CardGroup>

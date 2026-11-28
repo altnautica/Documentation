@@ -9,16 +9,28 @@ keywords: ["ados", "configuration", "config.yaml", "drone agent", "schema", "set
 import AgentConfigAgent from "/snippets/generated/agent-config-agent.mdx";
 import AgentConfigApi from "/snippets/generated/agent-config-api.mdx";
 import AgentConfigBattery from "/snippets/generated/agent-config-battery.mdx";
+import AgentConfigCameras from "/snippets/generated/agent-config-cameras.mdx";
+import AgentConfigClock from "/snippets/generated/agent-config-clock.mdx";
+import AgentConfigControl from "/snippets/generated/agent-config-control.mdx";
 import AgentConfigDiscovery from "/snippets/generated/agent-config-discovery.mdx";
+import AgentConfigGnss from "/snippets/generated/agent-config-gnss.mdx";
 import AgentConfigGroundStation from "/snippets/generated/agent-config-ground-station.mdx";
+import AgentConfigHardware from "/snippets/generated/agent-config-hardware.mdx";
+import AgentConfigHost from "/snippets/generated/agent-config-host.mdx";
 import AgentConfigLogging from "/snippets/generated/agent-config-logging.mdx";
+import AgentConfigLora from "/snippets/generated/agent-config-lora.mdx";
 import AgentConfigMavlink from "/snippets/generated/agent-config-mavlink.mdx";
+import AgentConfigMcp from "/snippets/generated/agent-config-mcp.mdx";
 import AgentConfigNetwork from "/snippets/generated/agent-config-network.mdx";
 import AgentConfigPairing from "/snippets/generated/agent-config-pairing.mdx";
+import AgentConfigPilot from "/snippets/generated/agent-config-pilot.mdx";
 import AgentConfigRadio from "/snippets/generated/agent-config-radio.mdx";
 import AgentConfigRemoteAccess from "/snippets/generated/agent-config-remote-access.mdx";
 import AgentConfigSecurity from "/snippets/generated/agent-config-security.mdx";
+import AgentConfigSensors from "/snippets/generated/agent-config-sensors.mdx";
 import AgentConfigServer from "/snippets/generated/agent-config-server.mdx";
+import AgentConfigSimulation from "/snippets/generated/agent-config-simulation.mdx";
+import AgentConfigStorage from "/snippets/generated/agent-config-storage.mdx";
 import AgentConfigSwarm from "/snippets/generated/agent-config-swarm.mdx";
 import AgentConfigUi from "/snippets/generated/agent-config-ui.mdx";
 import AgentConfigVideo from "/snippets/generated/agent-config-video.mdx";
@@ -95,7 +107,7 @@ With `serial_port` empty the agent ignores `baud_rate` and sweeps common rates f
 
 ### Profile
 
-`agent.profile: "auto"` lets the agent detect the profile at boot. `workstation` and `compute` are never auto-detected; they are chosen at install time with `--profile`. `ados profile set` persists only `drone` and `ground_station`. Detection rules are on [Node profiles](/getting-started/node-profiles).
+`agent.profile: "auto"` lets the agent detect the profile at boot. `workstation` and `compute` are never auto-detected; they are chosen at install time with `--profile`. `ados profile set` persists `drone`, `ground_station` or `visor`. Detection rules are on [Node profiles](/getting-started/node-profiles).
 
 ### Hotspot passphrase
 
@@ -191,9 +203,11 @@ Each table is generated from the config schema. Secret keys show "Secret, not sh
 | `ground_station` | [Ground Agent setup](/ground-agent/setup) |
 | `logging` | [Black Box](/drone-agent/black-box) |
 | `mavlink` | [MAVLink proxy](/drone-agent/mavlink-proxy) |
+| `mcp` | [MCP server](/developers/mcp-server) |
 | `network` | [Wi-Fi access point](/ground-agent/wifi-ap) |
 | `radio` | [ELRS and CRSF control lane](/ground-agent/elrs-crsf-control-lane) |
 | `remote_access`, `server` | [Cloud relay](/drone-agent/cloud-relay) |
+| `storage` | [Drone Agent diagnostics](/drone-agent/diagnostics) |
 | `swarm` | [Swarm bus](/drone-agent/swarm-bus) |
 | `ui` | [Agent dashboard: Settings](/drone-agent/dashboard-settings) |
 | `video` | [Video pipeline](/drone-agent/video-pipeline), [WFB-ng](/drone-agent/wfb-ng) |
@@ -209,23 +223,50 @@ Each table is generated from the config schema. Secret keys show "Secret, not sh
   <Accordion title="battery">
     <AgentConfigBattery />
   </Accordion>
+  <Accordion title="cameras">
+    <AgentConfigCameras />
+  </Accordion>
+  <Accordion title="clock">
+    <AgentConfigClock />
+  </Accordion>
+  <Accordion title="control">
+    <AgentConfigControl />
+  </Accordion>
   <Accordion title="discovery">
     <AgentConfigDiscovery />
+  </Accordion>
+  <Accordion title="gnss">
+    <AgentConfigGnss />
   </Accordion>
   <Accordion title="ground_station">
     <AgentConfigGroundStation />
   </Accordion>
+  <Accordion title="hardware">
+    <AgentConfigHardware />
+  </Accordion>
+  <Accordion title="host">
+    <AgentConfigHost />
+  </Accordion>
   <Accordion title="logging">
     <AgentConfigLogging />
   </Accordion>
+  <Accordion title="lora">
+    <AgentConfigLora />
+  </Accordion>
   <Accordion title="mavlink">
     <AgentConfigMavlink />
+  </Accordion>
+  <Accordion title="mcp">
+    <AgentConfigMcp />
   </Accordion>
   <Accordion title="network">
     <AgentConfigNetwork />
   </Accordion>
   <Accordion title="pairing">
     <AgentConfigPairing />
+  </Accordion>
+  <Accordion title="pilot">
+    <AgentConfigPilot />
   </Accordion>
   <Accordion title="radio">
     <AgentConfigRadio />
@@ -236,8 +277,17 @@ Each table is generated from the config schema. Secret keys show "Secret, not sh
   <Accordion title="security">
     <AgentConfigSecurity />
   </Accordion>
+  <Accordion title="sensors">
+    <AgentConfigSensors />
+  </Accordion>
   <Accordion title="server">
     <AgentConfigServer />
+  </Accordion>
+  <Accordion title="simulation">
+    <AgentConfigSimulation />
+  </Accordion>
+  <Accordion title="storage">
+    <AgentConfigStorage />
   </Accordion>
   <Accordion title="swarm">
     <AgentConfigSwarm />

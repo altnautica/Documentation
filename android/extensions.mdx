@@ -1,0 +1,71 @@
+---
+title: "Extensions on Android"
+sidebarTitle: "Extensions"
+description: "Install, enable and configure ADOS extensions on a node from the Android GCS, and where their panels, skills and overlays appear in the app."
+icon: "puzzle-piece"
+---
+
+The Android GCS manages the [extensions](/drone-agent/plugins) installed on a node and runs their phone-side parts: panels, cockpit widgets, overlays and skills. The extension's agent half runs on the node; the app only talks to it.
+
+## Reaching a node
+
+Extension routes need an agent path to the node. The app picks the best one:
+
+| Path | Extensions |
+|---|---|
+| The node's agent on the local network | Available. |
+| A drone reached through its ground station's relay | Available. |
+| Cloud only | Not available: "Extensions need a LAN or ground-station link". |
+| A direct flight controller link, the phone radio, or offline | Not available: no agent link to this node. |
+
+## The Extensions page
+
+Open a node and choose **Extensions**. The page lists:
+
+- **Installed extensions**, each with an **Enabled** switch, its version and risk, its **Permissions** (grant the ones it asks for), its **Parameters** and **Settings**, and **Uninstall**.
+- **Catalog**: extensions you can install. **Install** shows the install stages while the node downloads and verifies the archive.
+
+The node does the install. It verifies the archive's signature against the signer keys enrolled on it, so the phone holds no trust list of its own. See [Signing keys](/developers/signing-keys).
+
+A node that needs a dashboard PIN asks for it before extensions can be managed. A refused key asks you to pair the node again.
+
+### Parameters
+
+The app renders an extension's declared parameters natively and reads their values back from the node. Values are checked in the app and again by the agent on write. While the panel is open, a controller's D-pad steps the focused numeric parameter.
+
+## Where extensions appear
+
+An extension declares the slots it fills. The app mounts these:
+
+| Slot | Where |
+|---|---|
+| `node.detail.tab` | A tab on the node page. |
+| `node.agent.page` | A page under the node's Agent section. |
+| `node.surface` | A page in the node's own page set (the Visor's Capture and Sessions pages, for example). |
+| `cockpit.panel` | A panel opened from the cockpit menu (**Extension panels**). |
+| `cockpit.widget` | A widget on the flight screen. |
+| `video.overlay` | Marks drawn over the video. |
+| `map.overlay` | A layer on the cockpit map. |
+| `notification.channel` | Notifications from the extension. |
+| `flight.skill` | A skill in the cockpit's skill picker. See [Skills and controls](/android/skills-and-controls). |
+
+The three node page slots can be narrowed to profiles: a page declared for the `visor` profile is offered only on a Visor.
+
+Each slot needs the matching `ui.slot.<slot>` capability. Panels and pages run in a WebView frame. Everything they ask the app for goes through a bridge that checks a capability per method (`telemetry.subscribe`, `command.send`, `mission.read` and `mission.write`, `recording.*`, `perception.*`, `cockpit.marks` and others); a method with no rule is rejected. The frame's subscriptions and pending requests end when you leave the page.
+
+An extension built as a trusted inline desktop module cannot run on the phone. Its page shows "Open this extension in Mission Control".
+
+### Commands and missions
+
+An extension's take-off command is refused until the drone is known to be armed. Mission writes from an extension ask you to approve them first.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Extensions catalog" icon="puzzle-piece" href="/drone-agent/extensions-catalog">
+    What each first-party extension does.
+  </Card>
+  <Card title="Installing extensions in Mission Control" icon="download" href="/mission-control/installing-plugins">
+    The desktop side.
+  </Card>
+</CardGroup>

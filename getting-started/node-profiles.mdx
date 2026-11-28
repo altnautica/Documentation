@@ -1,6 +1,6 @@
 ---
 title: "Node profiles"
-description: "One installer, four profiles. What a drone, ground station, workstation and compute node each run, and how the profile is chosen."
+description: "One installer, five profiles. What a drone, ground station, workstation, compute node and visor each run, and how the profile is chosen."
 icon: "layer-group"
 keywords: ["ados", "profile", "ground_station", "workstation", "compute", "node"]
 ---
@@ -9,9 +9,9 @@ import InstallGroundAgent from "/snippets/install-ground-agent.mdx";
 
 Every box running the ADOS agent is a **node**, and every node has a **profile**. The profile is not a separate build: one installer, one upgrade path, one binary set. It decides which services start and which surfaces the agent serves.
 
-The profile is chosen at install time and saved to `/etc/ados/profile.conf`. The agent does not detect it from the hardware.
+The profile is chosen at install time and saved to `/etc/ados/profile.conf`. When `agent.profile` is `auto` and `/etc/ados/profile.conf` is missing, the agent detects the profile from the hardware at boot and writes that file: it picks `drone`, `ground_station` or `visor` (the ADOS Sensor Hub on USB, or an ArduPilot board on USB with two or more CSI cameras and no long-range radio, makes a visor). `workstation` and `compute` are never detected; they are chosen with `--profile`.
 
-## The four profiles
+## The five profiles
 
 | Profile | Runs on | What it is for |
 |---|---|---|
@@ -19,8 +19,9 @@ The profile is chosen at install time and saved to `/etc/ados/profile.conf`. The
 | `ground_station` | The operator's ground box | Radio receive, video serving, physical controls, Wi-Fi access point, HDMI cockpit, mesh relay or receiver roles. |
 | `workstation` | A laptop, desktop or GPU box | A core shell: pairing, status, logs and the plugin host. The macOS default. |
 | `compute` | A headless worker | The same shell with no UI and no flight controller. |
+| `visor` | A handheld or mounted sensor rig | Cameras, IMU and GNSS for capture, onboard vision, a Wi-Fi access point and a front panel, with an optional flight controller link. |
 
-Reconstruction and perception offload are not core services on any profile. They come with the [Reconstruct extension](/drone-agent/extensions/reconstruct), which the installer turns on by default for `workstation` and `compute` and leaves off for the other two.
+Reconstruction and perception offload are not core services on any profile. They come with the [Reconstruct extension](/drone-agent/extensions/reconstruct), which the installer turns on by default for `workstation` and `compute` and leaves off for the others.
 
 The installer accepts `ground-station` and `ground_station` as the same value and saves the underscore form. Use `ground_station` in commands and config.
 
@@ -41,8 +42,8 @@ For the unit names, their gates and what each unit does, see [Systemd services](
 The agent resolves the profile in this order:
 
 1. `agent.profile` in `/etc/ados/config.yaml`, when it holds an explicit value.
-2. `/etc/ados/profile.conf`, when the config field is `auto`, empty or absent. The installer always writes this file, and `ados profile set` changes it.
-3. `drone` as the final fallback.
+2. `/etc/ados/profile.conf`, when the config field is `auto`, empty or absent. The installer always writes this file, and `ados profile set` changes it. If the file is missing, boot-time hardware detection writes it (`drone`, `ground_station` or `visor`).
+3. `drone` as the final fallback, until detection has written the file.
 
 The installer itself uses `--profile` when you pass it, then an existing `/etc/ados/profile.conf` (so an upgrade keeps the profile), then `drone`. In the interactive installer, the **What is this device?** screen sets it; pick **This receives on the ground (Ground station)** for a ground station. A non-interactive install with no `--profile` on a fresh box installs a drone.
 
@@ -77,7 +78,7 @@ resolved role:             direct
 sudo ados profile set ground_station --role receiver
 ```
 
-`ados profile set` accepts `drone` and `ground_station` (and the `ground-station` spelling). It writes both `/etc/ados/profile.conf` and `agent.profile` in `/etc/ados/config.yaml`, then restarts `ados-wfb`, `ados-wfb-rx` and `ados-supervisor` so the new gates take effect. Pass `--no-restart` to skip that and restart yourself:
+`ados profile set` accepts `drone`, `ground_station` (and the `ground-station` spelling) and `visor`. It writes both `/etc/ados/profile.conf` and `agent.profile` in `/etc/ados/config.yaml`, then restarts `ados-wfb`, `ados-wfb-rx` and `ados-supervisor` so the new gates take effect. Pass `--no-restart` to skip that and restart yourself:
 
 ```bash
 sudo systemctl restart ados-supervisor

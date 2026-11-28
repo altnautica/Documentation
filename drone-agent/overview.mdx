@@ -8,7 +8,7 @@ keywords: ["ados", "drone agent", "companion computer", "mavlink", "overview"]
 
 The ADOS Drone Agent is the software that runs on the companion computer inside your drone. It sits between the flight controller (ArduPilot, PX4, Betaflight or iNav) and everything else: your ground station, your phone and the cloud.
 
-It is a hybrid system. The long-running services (the supervisor, MAVLink router, HTTP front, cloud relay, logging store, swarm bus, radio and video pipeline) are native Rust binaries. Python handles vision inference, hardware detection and first-boot bootstrap, and the residual API behind the Rust front. The agent is licensed under GPLv3 and runs on single-board computers from Raspberry Pi to Rockchip to NVIDIA Jetson, plus x86_64 PCs.
+It is a hybrid system. The long-running services (the supervisor, MAVLink router, HTTP front, cloud relay, logging store, swarm bus, radio and video pipeline) are native Rust binaries. Python handles the NPU inference sidecars, hardware detection, first-boot bootstrap and the residual API behind the Rust front. The agent is licensed under GPLv3 and runs on single-board computers from Raspberry Pi to Rockchip to NVIDIA Jetson, plus x86_64 PCs.
 
 <Frame caption="The drone node dashboard home: status tiles, video, flight controller, hardware and services.">
   ![Drone Agent dashboard Home page on a drone-profile node with the flight controller connected and video live](/images/drone-agent/dashboard/home.png)
@@ -27,7 +27,7 @@ It is a hybrid system. The long-running services (the supervisor, MAVLink router
 |---|---|
 | Languages | Rust and Python 3.11+ |
 | License | GPLv3 |
-| Supported boards | 21 board profiles. See [Supported hardware](/drone-agent/supported-hardware). |
+| Supported boards | 23 board profiles (21 boards plus two generic fallbacks). See [Supported hardware](/drone-agent/supported-hardware). |
 | Dashboard and REST API | Port 8080, served by the native Rust front (`ados-control`) |
 | MAVLink WebSocket | Port 8765 |
 | Config file | `/etc/ados/config.yaml` |
@@ -60,20 +60,21 @@ Services share vehicle data through two Unix domain sockets:
 
 ## Hardware detection
 
-At install and at boot the agent identifies the board from an optional `/etc/ados/board_override`, the device-tree compatible string and model, then `/proc/cpuinfo`, and loads the matching profile from 21 YAML board profiles. Each profile describes the SoC, buses, video encoders, GPIO and attached hardware. A board with no profile falls back to `generic-arm64` or `generic-x86_64`.
+At install and at boot the agent identifies the board from an optional `/etc/ados/board_override`, the device-tree compatible string and model, then `/proc/cpuinfo`, and loads the matching profile from 23 YAML board profiles. Each profile describes the SoC, buses, video encoders, GPIO and attached hardware. A board with no profile falls back to `generic-arm64` or `generic-x86_64`.
 
 Which services run is decided by the node profile, not by the board. Each board profile also declares a default compute tier, which only matters for extensions that set a minimum tier. See [HAL and tiers](/drone-agent/hal-and-tiers).
 
-## One codebase, four profiles
+## One codebase, five profiles
 
-The same agent installs as one of four profiles:
+The same agent installs as one of five profiles:
 
 - **`drone`**: the companion computer on the aircraft. Runs the flight controller link, camera, video transmit and cloud relay.
 - **`ground_station`**: a ground-side board that receives WFB-ng video, runs a Wi-Fi hotspot, serves video to a laptop or phone, and can drive an HDMI display and a status screen. See [Ground Agent overview](/ground-agent/overview).
 - **`workstation`**: a desktop or laptop node for local compute and the Reconstruct extension. It has no flight controller link.
 - **`compute`**: a headless compute node for offloaded work, also without a flight controller link.
+- **`visor`**: a handheld capture rig: cameras and a USB sensor hub, with no long-range radio. It runs video, vision, the sensor hub, GNSS and the Capture extension.
 
-At first boot the agent scores hardware probes (OLED on I2C, an RTL8812 radio, a flight controller on serial, GPS, uplink) and picks `drone` or `ground_station`; ties fall back to the last recorded profile. You can also set the profile at install time with `--profile`. See [Node profiles](/getting-started/node-profiles) for what each profile runs.
+At first boot the agent scores hardware probes (OLED on I2C, an RTL8812 radio, a flight controller on serial, GPS, uplink) and picks `drone`, `ground_station` or `visor` (the ADOS Sensor Hub on USB, or an ArduPilot board on USB with two or more CSI cameras and no long-range radio, makes a visor); ties fall back to the last recorded profile. You can also set the profile at install time with `--profile`. See [Node profiles](/getting-started/node-profiles) for what each profile runs.
 
 ## Interfaces
 
@@ -92,7 +93,7 @@ At first boot the agent scores hardware probes (OLED on I2C, an RTL8812 radio, a
     Install the agent on your companion computer.
   </Card>
   <Card title="Node profiles" icon="sitemap" href="/getting-started/node-profiles">
-    See what each of the four profiles runs.
+    See what each of the five profiles runs.
   </Card>
   <Card title="Systemd services" icon="server" href="/drone-agent/systemd-services">
     The full unit list and how the supervisor runs it.

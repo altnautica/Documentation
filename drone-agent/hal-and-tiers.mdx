@@ -41,7 +41,7 @@ See [Node profiles](/getting-started/node-profiles) for what each profile runs, 
 
 ## Board profile schema
 
-Each profile is a YAML file at `src/ados/hal/boards/<name>.yaml`, validated by the `BoardProfile` Pydantic model in `src/ados/hal/detect.py`. Keys the model does not define are ignored. The file name (without `.yaml`) is the board id used by `board_override` and by extension `supported_boards` lists.
+Each profile is a YAML file at `src/ados/hal/boards/<name>.yaml`, validated by the `BoardProfile` Pydantic model (`src/ados/hal/_detect_models.py`, loaded by `detect.py`). Keys the model does not define are ignored. The file name (without `.yaml`) is the board id used by `board_override` and by extension `supported_boards` lists.
 
 | Key | Type | Purpose |
 |---|---|---|
@@ -56,6 +56,7 @@ Each profile is a YAML file at `src/ados/hal/boards/<name>.yaml`, validated by t
 | `gpio_outputs` | list of `{id, pin, function}` | GPIO output lines such as a buzzer or status LED. |
 | `gpio_buttons` | list of `{id, pin, header_pin, function}` | Front-panel button wiring. |
 | `buttons` | `{up, down, select, back}` | Panel button pins by role. Without it the panel uses its built-in pins. |
+| `encoder` | `{a, b, sw}` | Rotary encoder GPIO lines: quadrature outputs and the push switch. |
 | `video` | object | `csi_ports`, `csi_connector`, `max_encode_resolution`, `max_encode_fps`, `encoder_api`. |
 | `compute` | object | `npu_tops` and `local_inference` (`none` or `onnx`, for a CPU strong enough to run the detector without an NPU). |
 | `cameras.supported` | list | Camera bindings: type (`csi`, `usb`, `ip`), sensor, bus, overlay, ISP flags and capture modes. |
@@ -63,6 +64,11 @@ Each profile is a YAML file at `src/ados/hal/boards/<name>.yaml`, validated by t
 | `flight_controller.interfaces` | list | Priority-ordered flight controller links (`uart`, `usb-acm`, `usb`) with path and baud hints. |
 | `displays.supported` | list | Display bindings: type, controller, bus, resolution, overlay, GPIO claims and touch controller. |
 | `variants` | list | Same-device-tree variants selected by `cpu_cores`, overriding `name`, `soc` or `default_tier`. |
+| `imu` | `{bus, model, rate_hz}` | Primary IMU source: `spi`, `i2c`, `hub` (sensor hub) or `fc`. |
+| `gnss` | `{transport, device, baud, pps_gpio}` | GNSS receiver source (`fc`, `hub`, `serial` or `udp`) and the optional PPS line. |
+| `sensor_hub` | `{usb_vid_pid, board}` | A USB sensor hub on the board (hub firmware id `1209:ad05`). |
+| `battery_gauge` | `{type, i2c_bus, addr, shunt_ohm, max_current_a}` | A host-I2C battery gauge (`ina226`). |
+| `reserved_gpio` | list of `{gpio, header_pin, use}` | GPIO lines bound to a bus, the console or a peripheral; buttons and encoders may not use them. |
 
 A short real profile, `cm4.yaml`:
 
@@ -99,9 +105,11 @@ For a profile that uses every section, read `src/ados/hal/boards/rock-5c-lite.ya
 | `detect.py` | Board identification and profile loading |
 | `camera.py` | Camera detection (CSI, USB V4L2) |
 | `camera_cli.py` | Camera helpers for the CLI |
-| `gpio.py` | GPIO pin access for buttons and LEDs |
+| `v4l2_formats.py` | V4L2 pixel-format helpers for camera capture |
 | `usb.py` | USB device enumeration |
 | `modem.py` | Cellular modem AT commands |
+
+GPIO output (buzzer, status LED) is the native `ados-gpio` service.
 
 ## Adding a new board
 

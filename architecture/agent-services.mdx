@@ -8,7 +8,7 @@ keywords: ["ados", "agent services", "supervisor", "ipc", "state.sock", "systemd
 
 The agent runs each function as its own systemd unit. A supervisor decides which units this node should run, starts them through `systemctl`, and watches them. The units share no memory; they talk over Unix domain sockets in `/run/ados/` and over the HTTP front on port 8080.
 
-This page explains the design. The unit list per profile is on [Systemd services](/drone-agent/systemd-services), the four profiles and how a node picks one are on [Node profiles](/getting-started/node-profiles), and board profiles are on [HAL and tiers](/drone-agent/hal-and-tiers).
+This page explains the design. The unit list per profile is on [Systemd services](/drone-agent/systemd-services), the five profiles and how a node picks one are on [Node profiles](/getting-started/node-profiles), and board profiles are on [HAL and tiers](/drone-agent/hal-and-tiers).
 
 ## Why multi-process
 
@@ -46,7 +46,7 @@ Each catalog row has:
 - **A category.** Core units start first, then hardware units, then on-demand units. Shutdown runs in reverse.
 - **A profile gate.** A row scoped to `drone`, `ground_station` or both is skipped on any other profile. A row with no gate runs everywhere.
 - **A role gate.** On a ground station, some rows run only in one distributed-receive role (`direct`, `relay` or `receiver`).
-- **A headless flag.** In headless mode only the lean flight core runs: the MAVLink router, the swarm bus, camera encode, the radio, the logging daemon and the HTTP front.
+- **A headless flag.** In headless mode only the lean flight core runs: the MAVLink router, the on-board command authority (`ados-pilot`), the swarm bus, camera encode, the radio, the logging daemon and the HTTP front.
 - **An idle rule.** Some units exit 0 on purpose when the node has nothing for them to do (no fleet slot, no LCD, a feature marker absent). The supervisor records these as `idle`, not as a failure, and does not restart them.
 
 The supervisor reports each unit as `stopped`, `starting`, `running`, `failed`, `crash_looping` or `idle`.
@@ -159,7 +159,7 @@ Hardware detection is only a fallback seed. When `agent.profile` is `auto` (or u
     Every unit, its profile gate and what it does.
   </Card>
   <Card title="Node profiles" icon="layer-group" href="/getting-started/node-profiles">
-    The four profiles and how each one is chosen.
+    The five profiles and how each one is chosen.
   </Card>
   <Card title="Video stack" icon="video" href="/architecture/video-stack">
     The camera-to-browser path the video units implement.

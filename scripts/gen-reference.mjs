@@ -176,7 +176,7 @@ function renderUnits(data) {
     units.map((u) => [code(u.name), text(u.description), text(u.category), text(u.profiles), yesNo(u.api_restartable), yesNo(u.drops_link), text(u.memory_max)]),
   );
   const out = [["agent-systemd-units.mdx", full]];
-  for (const profile of ["drone", "ground-station", "workstation"]) {
+  for (const profile of ["drone", "ground-station", "workstation", "visor"]) {
     const items = units.filter((u) => Array.isArray(u.profiles) && u.profiles.some((p) => kebab(p) === profile));
     out.push([`agent-units-${profile}.mdx`, table(["Unit", "Description", "Category"], items.map((u) => [code(u.name), text(u.description), text(u.category)]))]);
   }
