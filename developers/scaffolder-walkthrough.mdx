@@ -199,16 +199,16 @@ class HelloPlugin:
 
     async def _loop(self) -> None:
         while True:
-            active = bool(await self._ctx.config_kv.get("active", False))
-            rate_hz = float(await self._ctx.config_kv.get("rate_hz", 5) or 5)
+            active = bool(await self._ctx.config.get("active", False))
+            rate_hz = float(await self._ctx.config.get("rate_hz", 5) or 5)
             await self._ctx.events.publish(STATE_TOPIC, {"active": active})
             await asyncio.sleep(1.0 / max(rate_hz, 1.0))
 ```
 
 `activation.via: config` means the Skill toggle is a config write the
 host routes to the agent; the plugin sees it on its next
-`ctx.config_kv.get`. `ctx.config` is the static config loaded at start;
-use `ctx.config_kv` for values that change while the plugin runs. See
+`ctx.config.get`. `ctx.static_config` is the static config loaded at start;
+use `ctx.config` for values that change while the plugin runs. See
 the [Python SDK](/developers/sdk-python) for the full context.
 
 ## 4. Follow a clicked target
@@ -232,7 +232,7 @@ in `on_start`:
         ctx.log.info("hello_configured", keys=sorted(config))
 
     async def _on_batch(self, batch: Any) -> None:
-        if not bool(await self._ctx.config_kv.get("active", False)):
+        if not bool(await self._ctx.config.get("active", False)):
             return
         # Steer toward the tracked subject here.
 ```

@@ -68,7 +68,7 @@ The MAVLink Gimbal v2 plugin follows this pattern in `agent/src/altnautica_gimba
 
 ## Manifest permissions
 
-Declare only the hardware and data capabilities your driver actually uses. `sensor.camera.register`, `sensor.depth.register`, `sensor.lidar.register`, `sensor.imu.register` and `sensor.payload.register` are in the capability catalog, but this agent refuses to grant them ("not supported by this agent runtime") because the host method they gate is not implemented. Declaring one buys nothing.
+Declare only the hardware and data capabilities your driver actually uses. The agent has no driver registry: a driver plugin opens and runs its own device, so the capabilities it needs are the ones for that device's bus.
 
 | Kind | Typical capabilities |
 |------|----------------------|

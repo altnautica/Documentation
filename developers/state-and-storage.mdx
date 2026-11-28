@@ -76,18 +76,18 @@ asyncio tasks. Add a lock if you fan out writes.
 
 ## Configuration
 
-The agent context exposes config two ways. `ctx.config` is the static
-config dict the host delivered at start. `ctx.config_kv` is the live
-key-value facade. Its read order is drone scope when bound, then global,
-then your default:
+The agent context exposes config two ways, the same in Python and Rust.
+`ctx.config` is the live key-value facade. Its read order is drone scope
+when bound, then global, then your default. `ctx.static_config` is the
+static config dict the host delivered at start:
 
 ```python
 # Live read and write (async).
-value = await ctx.config_kv.get("threshold_v", default=3.5)
-await ctx.config_kv.set("threshold_v", 3.4, scope="drone")
+value = await ctx.config.get("threshold_v", default=3.5)
+await ctx.config.set("threshold_v", 3.4, scope="drone")
 
 # Synchronous read of the static dict the host delivered at start.
-limit = ctx.config_kv.static("threshold_v", 3.5)
+limit = ctx.config.static("threshold_v", 3.5)
 ```
 
 `set` defaults to `scope="drone"`; pass `scope="global"` to write the
@@ -99,7 +99,7 @@ fleet-wide value. On the GCS half, subscribe to changes with
 Set `per_drone_config: true` in the `agent:` block of `manifest.yaml` and
 the host runs one process instance per connected drone, each with its own
 `ctx.agent_id` and its own scoped `ctx.data_dir`. Read each drone's live
-settings through `ctx.config_kv` and fall back to the static dict for unset
+settings through `ctx.config` and fall back to the static dict for unset
 keys:
 
 ```yaml
@@ -116,10 +116,10 @@ async def on_start(self, ctx) -> None:
     # ctx.agent_id is the bound drone; ctx.data_dir is scoped to it.
     live = {}
     for key in ("follow_distance_m", "follow_height_m"):
-        value = await ctx.config_kv.get(key, None)
+        value = await ctx.config.get(key, None)
         if value is not None:
             live[key] = value
-    static = dict(getattr(ctx, "config", {}) or {})
+    static = dict(ctx.static_config)
     self._config = {**static, **live}
 ```
 

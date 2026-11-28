@@ -44,9 +44,9 @@ agent:
   permissions:
     - id: telemetry.read
       required: true
-    - id: recording.write
+    - id: hardware.gpio_out
       required: false
-      degraded_behavior: "Runs without saving clips."
+      degraded_behavior: "Runs without the status buzzer."
 ```
 
 Required permissions are pinned on in the install dialog. Optional
@@ -56,7 +56,7 @@ permission grants nothing.
 
 ## How capabilities are enforced
 
-44 of the 53 agent capabilities are enforced, by one of three
+52 of the 56 agent capabilities are enforced, by one of three
 mechanisms:
 
 - **The dispatch gate** re-resolves the required capability from the
@@ -67,11 +67,9 @@ mechanisms:
   the socket address families and bind ports, and the mount namespace.
   See the [security model](/developers/security-model).
 
-The other nine are advisory metadata: `mavlink.component.camera`,
-`mavlink.component.gimbal`, `mavlink.component.payload`,
-`mavlink.component.peripheral`, `sensor.camera.register`,
-`sensor.depth.register`, `sensor.lidar.register`, `sensor.imu.register`
-and `sensor.payload.register`.
+The other four are advisory metadata: `mavlink.component.camera`,
+`mavlink.component.gimbal`, `mavlink.component.payload` and
+`mavlink.component.peripheral`.
 
 GCS capabilities are enforced by the Mission Control bridge, which
 resolves the capability each call needs and checks it against the grant.
@@ -80,7 +78,7 @@ resolves the capability each call needs and checks it against the grant.
 
 The table covers both halves. Rows whose **Enforced** column reads `n/a`
 are GCS capabilities; an id listed twice (such as `event.publish` or
-`mission.write`) exists on both halves, one row for each.
+`mission.read`) exists on both halves, one row for each.
 
 <AgentCapabilities />
 

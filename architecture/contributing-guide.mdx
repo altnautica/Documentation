@@ -80,16 +80,13 @@ Configuration panels live under `src/components/fc/<area>/`. Every panel reads a
 
 <Steps>
   <Step title="Register the message's CRC and length">
-    In `src/lib/protocol/mavlink-crc-extra.ts`, add the message id to both maps:
+    In the Drone Agent repository, add the message name to `crates/ados-protocol/mavlink-wire.toml` and run the generator from `crates/`:
 
-    ```typescript
-    // CRC_EXTRA
-    [999, 0xab],   // MY_NEW_MSG, from the MAVLink XML definition
-    // PAYLOAD_LENGTHS
-    [999, 24],     // MY_NEW_MSG, full (untrimmed) payload length
+    ```bash
+    cargo run -p ados-capabilities-codegen
     ```
 
-    Without a CRC_EXTRA entry the parser cannot validate the frame.
+    It reads CRC_EXTRA and the payload lengths from the vendored MAVLink XML and writes `src/lib/protocol/mavlink-wire.generated.ts` (`CRC_EXTRA` and `PAYLOAD_LENGTHS`) along with the agent's Rust and Python tables. Without a CRC_EXTRA entry the parser cannot validate the frame.
   </Step>
   <Step title="Write the decoder">
     Add a typed `decode*` function to the matching file in `src/lib/protocol/messages/`:

@@ -122,14 +122,7 @@ The SDKs do not inspect payload schemas; keeping them backward compatible within
 
 ## Driver code in the agent half
 
-Driver code lives in the agent half. In Python, subclass one of the driver base classes (`CameraDriver`, `GimbalDriver`, `LidarDriver`, `GpsDriver`, `EscDriver`, `PayloadActuatorDriver`); in Rust, implement the matching trait. The facade is `ctx.peripheral_manager`:
-
-```python
-async def on_start(self, ctx) -> None:
-    await ctx.peripheral_manager.register_camera_driver(ThermalCameraDriver())
-```
-
-The agent does not route drivers today: `register_*_driver` calls return `not_implemented`. A driver plugin opens and runs its own device from its lifecycle hooks. See [Driver layer](/developers/driver-layer).
+Driver code lives in the agent half. In Python, subclass one of the driver base classes (`CameraDriver`, `GimbalDriver`, `LidarDriver`, `GpsDriver`, `EscDriver`, `PayloadActuatorDriver`); in Rust, implement the matching trait. The agent has no driver registry: a driver plugin opens and runs its own device from its lifecycle hooks. See [Driver layer](/developers/driver-layer).
 
 ## Worked example: hybrid plugin skeleton
 

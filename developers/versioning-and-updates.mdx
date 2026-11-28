@@ -81,7 +81,7 @@ an agent-only plugin.
    re-renders the units and starts the new version.
 5. On start the lifecycle hooks run in order (`on_install`, `on_enable`,
    `on_configure`, `on_start`). Read your live config through
-   `ctx.config_kv` and migrate your data directory if needed.
+   `ctx.config` and migrate your data directory if needed.
 
 The install methods are on
 [Local install](/developers/distribution-local-install).
@@ -147,7 +147,7 @@ async def on_configure(self, ctx, new_config):
         new_config["new_field"] = derive_from_old(new_config["old_field"])
         new_config.pop("old_field", None)
         new_config["version"] = 2
-        await ctx.config_kv.set("config", new_config, scope="drone")
+        await ctx.config.set("config", new_config, scope="drone")
 ```
 
 ## Data migration

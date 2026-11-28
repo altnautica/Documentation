@@ -112,22 +112,29 @@ not granted is rejected with `capability_denied: <cap>`.
 |--------|--------------|------------|
 | `ctx.plugin_id`, `ctx.plugin_version`, `ctx.agent_id` | Identity; `agent_id` is the bound drone for a per-drone plugin. | none |
 | `ctx.data_dir`, `ctx.config_dir`, `ctx.temp_dir` | The plugin's writable directories. | none |
-| `ctx.config` | The static config dict loaded at start. | none |
-| `ctx.config_kv` | Live config: `await get(key, default)`, `await set(key, value, scope)`, `static(key)`. | none |
+| `ctx.config` | Live config: `await get(key, default)`, `await set(key, value, scope)`, `static(key)`. | none |
+| `ctx.static_config` | The static config dict loaded at start. | none |
 | `ctx.log` | Structured logger. | none |
 | `ctx.events` | `publish(topic, payload)` and `subscribe(pattern, callback)` on the agent event bus. | `event.publish`, `event.subscribe` |
 | `ctx.mavlink` | `subscribe`, `send` and `register_component`. | `mavlink.read`, `mavlink.write`, `mavlink.component.*` |
 | `ctx.msp` | The raw MSP byte plane to a Betaflight, iNav or KISS flight controller: `send`, `subscribe`. | `msp.write`, `msp.read` |
 | `ctx.flight` | `guided_setpoint(...)` and `rate_setpoint(...)`, scoped setpoint senders. | `flight.guided_setpoint`, `flight.rate_setpoint` |
 | `ctx.vision` | The `VisionClient`: frames, models, inference, `subscribe_detections`, `designate_track`, detection publishing. | `vision.*` |
-| `ctx.camera` | `claim(device_path, exclusive)`, `release`, and `get_frame` for the latest frame from a claimed camera. | The camera hardware capabilities |
 | `ctx.video` | `set_source(cameras)`: declare the video pipeline's stream sources. | `video.source.set` |
 | `ctx.buttons` | Front-panel button press events. | `button.subscribe` |
 | `ctx.telemetry` | `extend(channel, payload)`: add fields to the telemetry sent to the GCS. To read vehicle state, use `subscribe_telemetry()` on the IPC client (`PluginIpcClient`), gated on `telemetry.read`. | `telemetry.extend` |
-| `ctx.peripheral_manager` | `claim_camera` and the `register_*_driver(...)` calls (the agent does not route drivers; see the [driver layer](/developers/driver-layer)). | `sensor.*.register` |
 | `ctx.process` | `spawn(...)` from the manifest's `subprocess_spawn` allowlist. | `process.spawn` |
 | `ctx.lifecycle` | `on_pause` and `on_resume` callbacks, fired when the operator switches away from and back to the drone hosting the plugin's UI. | `event.subscribe` |
 | `ctx.tools` | Register MCP tool handlers with `register(name, handler)` or the `@ctx.tools.tool()` decorator. | `mcp.expose` |
+
+`PluginContext` and each facade type (`ConfigClient`, `EventsClient`,
+`MavlinkClient`, `FlightClient` and the rest) import from `ados.sdk`, so a
+plugin can annotate `ctx: PluginContext`.
+
+The Rust SDK has further clients that the Python context does not:
+`ctx.gpio`, `ctx.display`, `ctx.radio`, `ctx.cloud`, `ctx.node`, `ctx.mdns`
+and `ctx.sensors` are Rust only. A plugin that needs one of them is written
+against [`ados-sdk`](/developers/sdk-rust).
 
 ### A real skeleton
 

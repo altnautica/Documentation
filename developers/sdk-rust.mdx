@@ -211,8 +211,7 @@ call reaches a handler.
 | `ctx.msp` | Raw MSP to a Betaflight, iNav or KISS flight controller: `send`, `send_raw_rc`, `send_sticks`, `subscribe` | `msp.read` / `msp.write` |
 | `ctx.telemetry` | `extend(channel, payload)` to add a channel to the telemetry the GCS reads | `telemetry.extend` |
 | `ctx.flight` | `guided_setpoint(args)` and `rate_setpoint(args)` | `flight.guided_setpoint` / `flight.rate_setpoint` |
-| `ctx.peripheral_manager` | `register_*_driver(ref)`, `unregister(handle)`, `claim_camera(...)` | `sensor.<kind>.register` |
-| `ctx.camera` | `claim(path, exclusive)`, `release(path)`, `get_frame(...)` | The camera hardware capabilities |
+| `ctx.camera` | `set_controls(req)`: exposure, gain or auto exposure on a camera the vision engine owns | `camera.control.write` |
 | `ctx.vision` | Frame subscription, model registration, inference, detection publishing and subscription, designation, pose injection | `vision.*`, `estimator.pose.inject` |
 | `ctx.buttons` | Front-panel button presses; quiet on a board with no panel | `button.subscribe` |
 | `ctx.gpio` | `set(chip, pin, high)` and `beep(...)` | `hardware.gpio_out` |
@@ -225,7 +224,6 @@ call reaches a handler.
 | `ctx.process` | `spawn(basename, args, env)` to launch an allowlisted vendor binary | `process.spawn` |
 | `ctx.lifecycle` | `on_pause(cb)` and `on_resume(cb)` for GCS-side mount events | `event.subscribe` |
 
-`ctx.peripherals` is an alias for `ctx.peripheral_manager`.
 `ctx.ping_supervisor()` is a health probe, and `ctx.client()` returns the
 shared IPC client for a method no facade covers.
 

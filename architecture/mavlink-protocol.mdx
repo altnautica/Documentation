@@ -23,7 +23,7 @@ MAVLink v2 is a binary protocol. Every frame has the same layout:
 
 ### CRC_EXTRA
 
-Every MAVLink message definition has a CRC_EXTRA constant derived from its field layout. If the sender and the receiver disagree on a message's layout, the CRC fails and the frame is dropped. Mission Control keeps the CRC_EXTRA value and the full payload length for every message it decodes in `src/lib/protocol/mavlink-crc-extra.ts` (`CRC_EXTRA` and `PAYLOAD_LENGTHS`).
+Every MAVLink message definition has a CRC_EXTRA constant derived from its field layout. If the sender and the receiver disagree on a message's layout, the CRC fails and the frame is dropped. Mission Control keeps the CRC_EXTRA value and the full payload length for every message it decodes in `src/lib/protocol/mavlink-wire.generated.ts` (`CRC_EXTRA` and `PAYLOAD_LENGTHS`), generated from the MAVLink XML by the Drone Agent's code generator, which writes the agent's Rust and Python tables from the same source.
 
 ## Parser
 

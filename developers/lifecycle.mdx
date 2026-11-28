@@ -156,10 +156,10 @@ directory `/var/ados/plugin-data/<id>/` and its system user.
 
 ## Configuration changes
 
-On the agent side, `ctx.config` is the static dict loaded when the
+On the agent side, `ctx.static_config` is the static dict loaded when the
 process starts and passed to `on_configure`. To pick up a later edit
 without a restart, read live values with
-`await ctx.config_kv.get(key, default)` at the point of use rather than
+`await ctx.config.get(key, default)` at the point of use rather than
 caching the dict.
 
 On the GCS side, `ctx.config.onChange` delivers the plugin's config on
