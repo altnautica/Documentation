@@ -78,10 +78,10 @@ resolved role:             direct
 sudo ados profile set ground_station --role receiver
 ```
 
-`ados profile set` accepts `drone`, `ground_station` (and the `ground-station` spelling) and `visor`. It writes both `/etc/ados/profile.conf` and `agent.profile` in `/etc/ados/config.yaml`, then restarts `ados-wfb`, `ados-wfb-rx` and `ados-supervisor` so the new gates take effect. Pass `--no-restart` to skip that and restart yourself:
+`ados profile set` accepts `drone`, `ground_station` (and the `ground-station` spelling) and `visor`. It writes both `/etc/ados/profile.conf` and `agent.profile` in `/etc/ados/config.yaml`, then runs the supervisor's profile switch, which stops the services the old profile ran and starts the ones the new profile needs; the command waits for the switch and fails if it fails. Pass `--no-restart` to only save the choice and apply it later:
 
 ```bash
-sudo systemctl restart ados-supervisor
+sudo systemd-run --wait --collect /opt/ados/bin/ados-supervisor switch-profile
 ```
 
 <Warning>
