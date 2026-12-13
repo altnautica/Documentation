@@ -17,19 +17,22 @@ batman-adv runs on a second WFB-class adapter (RTL8812EU or RTL8812AU), separate
 
 The two adapters sit on separate bands so they do not interfere. If you change either channel, plan around the other.
 
-## Carrier: 802.11s or IBSS
+## Carrier: 802.11s, IBSS or raw
 
-The mesh rides on either **802.11s**, authenticated with SAE, or **IBSS**, authenticated with IBSS-RSN from the same shared key, for drivers without 802.11s support. Neither carrier allows an unauthenticated join; if the secure join cannot come up, the node stays off the mesh.
+The mesh rides on **802.11s**, authenticated with SAE, on **IBSS**, authenticated with IBSS-RSN from the same shared key, for drivers without 802.11s support, or on **raw** frames through the userspace radio driver. No carrier allows an unauthenticated join; if the secure join cannot come up, the node stays off the mesh.
 
 ```yaml
 ground_station:
   mesh:
-    carrier: "802.11s"   # or "ibss"
-    channel: 1           # 2.4 GHz channel for the mesh adapter
+    carrier: "802.11s"   # 802.11s | ibss | raw
+    channel: 1           # 2.4 GHz channel for the 802.11s and IBSS carriers
+    raw_channel: 36      # 5 GHz channel for the raw carrier
     bat_iface: "bat0"
 ```
 
-Both carriers use the stock `wpasupplicant` the installer adds. Every `ground_station.mesh` key is listed in [Drone Agent configuration](/drone-agent/configuration).
+The 802.11s and IBSS carriers use the stock `wpasupplicant` the installer adds.
+
+The raw carrier needs no kernel mesh support. It runs on an RTL8812EU adapter through the [userspace radio driver](/drone-agent/wfb-ng#radio-backend): each node sends encrypted raw frames under its own link id, and the key comes from the mesh's shared key, so pairing, key rotation and removing a node work exactly as on the other carriers. A node uses it automatically when it has no kernel-driven mesh radio. With no adapter of its own for the mesh, the carrier shares the video link's adapter and transmits only in the last part of each 50 ms cycle (`share_pct`, 5 to 50, default 20) while receiving throughout; the video link keeps control of channel, power and region. Every `ground_station.mesh` key is listed in [Drone Agent configuration](/drone-agent/configuration).
 
 ## Mesh id and shared key
 

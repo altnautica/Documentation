@@ -153,6 +153,52 @@ With `conservative` selected, explicit `mcs_index`, `fec_k` and `fec_n` values i
 
 `fleet_id` (1-65535) names the fleet and `fleet_slot` names the node in it: 0 for the ground station, 1-24 for drones. Together they form the WFB-ng link id, so two fleets can share a channel. The ground station issues a drone's slot at bind time and writes it into the drone's config; it is never negotiated at runtime. Two drones with the same slot thrash each other's FEC decoder, which looks like unexplained link loss. The [swarm bus](/drone-agent/swarm-bus#fleet-addressing) uses the same addressing.
 
+## Radio backend
+
+Two radio paths run the link. `video.wfb.backend` picks one:
+
+| Value | What runs the link |
+|---|---|
+| `auto` (default) | The userspace radio driver when it runs and offers a free adapter; otherwise the kernel driver. |
+| `kernel` | The kernel driver with monitor-mode injection. Linux only. |
+| `userspace` | The userspace radio driver (`ados-radiod`) and the agent's built-in link engine, on any host. |
+
+The userspace driver speaks the same over-the-air format, so a rig on either path talks to a rig on the other. It adds 5 and 10 MHz channels, LDPC and STBC, and up to 3 dB of extra power for control frames where the region's limit leaves room.
+
+On a drone or ground station the installer places the `ados-radiod` service, but it runs only with `backend: userspace`. Under `auto` a running driver would take the adapter from the kernel driver, so the service stays off until you choose `userspace`:
+
+```bash
+curl -s -X PUT http://192.168.1.50:8080/api/config \
+  -H "X-ADOS-Key: $ADOS_KEY" -H "Content-Type: application/json" \
+  -d '{"key": "video.wfb.backend", "value": "userspace"}'
+curl -sSL https://raw.githubusercontent.com/altnautica/ADOSDroneAgent/main/scripts/install.sh | sudo bash -s -- --upgrade
+```
+
+The upgrade unmasks the service and the supervisor starts it.
+
+### Adapter roles
+
+With several adapters, `radio.adapters` assigns each one a role by USB path or MAC: the link, the mesh, `survey` or `idle`. A `survey` adapter only listens: it walks the enabled channels and records how busy each one is, and on the userspace path hop decisions use that record while it is fresh. An `idle` adapter is left alone. Roles apply the next time the radio services start; Mission Control sets them from the adapter cards in node settings.
+
+## Relay through another drone
+
+A drone can relay another drone's link to the ground, to reach past a hill or a building. Give the relay drone the `relay` role:
+
+```yaml
+video:
+  wfb:
+    role: "relay"
+    relay:
+      upstream_slot: 2           # fleet slot of the drone being relayed
+      upstream_adapter: "auto"   # the adapter facing it, or a USB path
+      upstream_channel: 149
+      downstream_adapter: "auto" # the adapter facing the ground
+      downstream_channel: 157
+      mcs: 1
+```
+
+The relay forwards frames both ways without decoding them, so it never holds the relayed drone's keys, and it drops frames it has already forwarded, which also stops two relays bouncing frames between them. With two adapters it listens upstream and repeats downstream on separate channels. With one adapter it repeats on the upstream channel at once. The relay needs the userspace radio driver.
+
 ## Operating region
 
 By default the radio is unrestricted and you are responsible for compliance. Pin an operating region (`ados network regulatory region <CC>` or dashboard **Settings** → **Region**) to have the agent apply that country's channels and power limits.

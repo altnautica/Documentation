@@ -1,0 +1,90 @@
+---
+title: "USB radio in the desktop app"
+sidebarTitle: "USB radio"
+description: "Plug an RTL8812EU USB radio into the computer running the Mission Control desktop app and use it as the ground station: MAVLink, video and binding a drone, on Windows, macOS and Linux."
+icon: "tower-broadcast"
+keywords: ["ados", "mission control", "desktop", "usb radio", "rtl8812eu", "ground station", "zadig", "winusb", "bind"]
+---
+
+The desktop app can be the ground station itself. Plug an RTL8812EU USB radio into the computer and the app receives the drone's MAVLink and video over the long-range link, with no separate ground station box.
+
+The app bundles the pieces it needs and starts them when it opens: the radio driver, the ground link and a local video server. Nothing else needs installing on macOS. Windows needs a USB driver binding once, and Linux asks for your password once.
+
+## Supported radio
+
+| | |
+|---|---|
+| Chipset | RTL8812EU |
+| USB ID | `0bda:a81a` |
+| Bands | 5 GHz transmit and receive |
+
+Other Realtek radios sold under similar names (RTL8812AU, RTL8812BU) are not driven. A powered USB hub keeps the radio stable when the computer's port is weak.
+
+## Set up the computer
+
+<Tabs>
+  <Tab title="Windows">
+    Windows has to give the radio the WinUSB driver before the app can open it. Do this once per radio:
+
+    1. Download [Zadig](https://zadig.akeo.ie) and run it.
+    2. Plug in the radio, then choose **Options > List All Devices**.
+    3. Pick the device with USB ID `0BDA A81A`.
+    4. Choose **WinUSB** as the target driver and click **Replace Driver** (or **Install Driver**).
+
+    The radio then shows up in the app. To give it back to another driver later, use **Device Manager > Uninstall device** with **Delete the driver software** ticked, then replug.
+  </Tab>
+  <Tab title="macOS">
+    No setup. The app opens the radio directly.
+  </Tab>
+  <Tab title="Linux">
+    The first time the app starts with a radio bundled, it asks for your password once to install a udev rule that lets your user open the radio (`/etc/udev/rules.d/70-ados-radiod-desktop.rules`). The rule applies at once; there's no need to replug.
+
+    If you dismiss the prompt, the app asks again on its next start.
+  </Tab>
+</Tabs>
+
+## Connect
+
+1. Open the app with the radio plugged in.
+2. In the connect dialog, the **USB radio** card shows whether the radio driver and the ground link are running.
+3. Click **Use** on that card. Mission Control listens for the drone's MAVLink on the computer (`127.0.0.1:14550`). The drone's video is served on the computer as WHEP at `http://127.0.0.1:8889/main/whep`.
+
+The radio needs a drone it is paired with. If the drone has never been paired with this computer, bind it first.
+
+## Bind a drone
+
+Binding hands the drone a fresh link key and keeps the matching half on this computer.
+
+1. Put the drone in its bind window (from its own controls or the agent dashboard).
+2. On the **USB radio** card, click **Bind drone**.
+3. Wait up to 90 seconds. The card shows **Paired with the drone** or the reason the bind failed.
+
+The link pauses while the bind runs and starts again when it ends. A drone paired with another ground station before stays reachable from that one only until you bind it here.
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="The USB radio card does not appear">
+    The card appears only in builds that bundle the radio, and only in the desktop app (a browser cannot reach USB radios). Check that you installed the desktop app, not the web version.
+  </Accordion>
+  <Accordion title="The card says the radio is not running">
+    On Windows, check the WinUSB binding in Zadig: the device must show WinUSB as its driver. On Linux, check that `/etc/udev/rules.d/70-ados-radiod-desktop.rules` exists (restart the app to get the prompt again). On every system, try another USB port or a powered hub.
+  </Accordion>
+  <Accordion title="Bind failed: no drone answered on the bind channel">
+    The drone was not in its bind window, or it is too far away. Open the bind window and keep the drone within a few metres for the bind.
+  </Accordion>
+  <Accordion title="Connected, but no telemetry">
+    The drone and the computer are not paired, or they are on different channels. Bind again, and check that the drone's link channel is enabled in your region.
+  </Accordion>
+</AccordionGroup>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Desktop app" icon="desktop" href="/mission-control/desktop-app">
+    Download, install and update the desktop app.
+  </Card>
+  <Card title="WFB-ng link" icon="tower-broadcast" href="/drone-agent/wfb-ng">
+    Channels, TX power, FEC and the link keys.
+  </Card>
+</CardGroup>
