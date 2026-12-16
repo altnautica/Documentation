@@ -22,7 +22,7 @@ ados plugin install https://github.com/acme/acme-extensions/releases/download/my
 | Rule | Detail |
 |------|--------|
 | HTTPS only | Plain `http://` is rejected. |
-| Host allowlist | GitHub release hosts (`github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com`) and the cloud relay's archive hosts. S3 buckets, `localhost` and IP addresses are rejected. Matching is on a label boundary, and each redirect hop (up to five) is re-checked. |
+| Host allowlist | GitHub release hosts (`github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com`). S3 buckets, `localhost` and IP addresses are rejected. Matching is on a label boundary, and each redirect hop (up to five) is re-checked. |
 | Download size | Capped at the 50 MB archive limit; the download aborts one byte past it. |
 | Hash pin | When the caller supplies a SHA-256, the streamed bytes must match or the install aborts. |
 | Catalog installs | An install marked as from the catalog must carry a sha256 that matches a bundled catalog entry, or it fails with `sha256_required` or `catalog_mismatch`. |
@@ -30,9 +30,9 @@ ados plugin install https://github.com/acme/acme-extensions/releases/download/my
 
 A URL whose host is not on the allowlist is rejected before any bytes are downloaded.
 
-## Self-hosted release hosts
+## Other release hosts
 
-Self-hosted release hosts are not supported: the allowlist is compiled into the agent. Publish on a GitHub release, or copy the file to the node and use [local install](/developers/distribution-local-install).
+Release hosts of your own are not supported: the allowlist is compiled into the agent. Publish on a GitHub release, or copy the file to the node and use [local install](/developers/distribution-local-install).
 
 ## Integrity is identical to local install
 

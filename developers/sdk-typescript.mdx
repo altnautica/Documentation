@@ -98,7 +98,6 @@ interface PluginContext {
     listen<T>(topic: string, handler: (args: T) => void): Promise<() => void>;
     publish(topic: string, payload: unknown): Promise<unknown>;
   };
-  records: PluginRecordsApi;
   theme: {
     onChange(handler: (vars: Record<string, string>) => void): () => void;
   };
@@ -170,10 +169,6 @@ raise your own failure state rather than assuming level flight.
 `frameAgeMs` is `null` where the host has no frame-age estimate (the
 agent cockpit has none), and then `attitudeAtFrameTime` is `false`.
 
-`records` reads and writes the plugin's own cloud collection:
-`list(opts)`, `get(collection, key)`, `put(collection, key, data)` and
-`remove(collection, key)`.
-
 `definePlugin` builds the context for you. To build one by hand (in a
 test, for example), use `createPluginContext`:
 
@@ -202,7 +197,6 @@ their capabilities are on [GCS bridge methods](/developers/event-hooks).
 | `ctx.mission.write(update)` | `mission.write` | `mission.write` |
 | `ctx.events.listen(topic, h)` | `events.subscribe` | `event.subscribe` |
 | `ctx.events.publish(topic, payload)` | `events.publish` | `event.publish` |
-| `ctx.records.list/get/put/remove` | `records.list/get/put/remove` | `cloud.records` |
 | `ctx.config.onChange(h)` | host-pushed `config.changed` | none |
 | `ctx.theme.onChange(h)` | host-pushed `theme.changed` | none |
 | `ctx.videoOverlay.onProps(h)` | host-pushed `video.overlay.props` | `ui.slot.video-overlay` |
@@ -271,7 +265,7 @@ Branch on `code`; the `message` is for humans. The codes are listed on
 - `createWindowTransport`, `MemoryTransport`: the transports under
   `PluginClient`.
 - `PROTOCOL_VERSION`, `TELEMETRY_TOPICS` and the envelope, telemetry,
-  perception, records and contribution types.
+  perception and contribution types.
 
 ## Test harness
 

@@ -5,18 +5,18 @@ description: "A one-screen overview of how telemetry, commands and video move be
 icon: "gears"
 ---
 
-A drone running ADOS has two computers on board. The **flight controller** runs the autopilot: motors, stabilization, GPS and sensors. The **companion computer** runs the Drone Agent, which handles video, the radio link, the cloud relay and the REST API. On the ground, Mission Control runs in your browser, the desktop app or the Android GCS. For long-range video, a ground station running the Ground Agent sits between the radio and your devices.
+A drone running ADOS has two computers on board. The **flight controller** runs the autopilot: motors, stabilization, GPS and sensors. The **companion computer** runs the Drone Agent, which handles video, the radio link, remote access and the REST API. On the ground, Mission Control runs in your browser, the desktop app or the Android GCS. For long-range video, a ground station running the Ground Agent sits between the radio and your devices.
 
 ## Ways Mission Control reaches a drone
 
-Mission Control shows which path it is using for each node: **Direct FC**, **Direct · LAN**, a WFB path through a ground station, or **Cloud relay**.
+Mission Control shows which path it is using for each node: **Direct FC**, **Direct · LAN**, **Tailscale**, or a WFB path through a ground station.
 
 | Path | How it works | Use it for |
 |---|---|---|
 | Direct FC | A USB cable from your computer to the flight controller. Mission Control speaks MAVLink or MSP over WebSerial. No agent needed. | Bench work, configuration, calibration, firmware flashing |
 | Direct · LAN | Your computer and the agent share a network (Wi-Fi, Ethernet or USB tether). Mission Control uses the agent's REST API and MAVLink WebSocket, and plays video over WebRTC. | Field work at short range, development |
 | WFB via a ground station | The drone's radio sends video over WFB-ng to a ground station. Your devices join the ground station's Wi-Fi access point or USB tether. | Long-range flights |
-| Cloud relay | The agent connects out to an MQTT broker. Mission Control reaches it from anywhere. | Remote monitoring and fleet work over cellular or any internet uplink |
+| Tailscale | The agent joins your own Tailscale network and publishes itself over HTTPS. Mission Control reaches it from anywhere on your tailnet, with the same REST API, MAVLink WebSocket and video as on the LAN. | Remote monitoring and operation over cellular or any internet uplink |
 
 ## MAVLink
 
@@ -24,16 +24,11 @@ Flight controllers running ArduPilot and PX4 speak MAVLink; Betaflight and iNav 
 
 ## Video
 
-The agent captures a USB or MIPI CSI camera and encodes H.264 or H.265. The stream goes out over WFB-ng to a ground station, which serves it to browsers over WebRTC (WHEP). Over the cloud, video is negotiated through MQTT signaling. See [Video stack](/architecture/video-stack) for every hop and the latency figures.
+The agent captures a USB or MIPI CSI camera and encodes H.264 or H.265. The stream goes out over WFB-ng to a ground station, which serves it to browsers over WebRTC (WHEP). On the LAN or over Tailscale, browsers pull WebRTC or HLS straight from the agent. See [Video stack](/architecture/video-stack) for every hop and the latency figures.
 
-## Cloud relay
+## Local first
 
-The cloud relay is off by default: a fresh node runs **Local only**. When you choose **Altnautica cloud** or **Self-hosted**, the agent:
-
-- relays raw MAVLink frames over MQTT on `ados/{id}/mavlink/tx` (flight controller to Mission Control) and `ados/{id}/mavlink/rx` (Mission Control to flight controller), with the same shape for MSP on `ados/{id}/msp/tx` and `ados/{id}/msp/rx`. Mission Control decodes these frames directly, so telemetry arrives at the flight controller's own stream rate.
-- posts a status heartbeat over HTTPS every 5 seconds and polls for queued commands every 5 seconds.
-
-See [Cloud infrastructure](/architecture/cloud-infrastructure) for the full topic list, and [Self-hosting](/developers/self-hosting/overview) to run the cloud yourself.
+There are no accounts and no Altnautica servers in the control path. Each Mission Control pairs with a node directly and keeps its key, your flights and your settings on your own device. Remote reach is your own network: put the node on your tailnet with one action from any of its screens, or use a Cloudflare tunnel you run. See [Remote access](/drone-agent/remote-access).
 
 ## Ground stations
 

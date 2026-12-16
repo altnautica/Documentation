@@ -128,11 +128,10 @@ The adapters do not care how bytes arrive. Each transport implements the `Transp
 
 | Transport | File | Use |
 |-----------|------|-----|
-| WebSocket | `websocket.ts` | The agent's MAVLink WebSocket on `:8765` (HMAC ticket), a local MAVLink router, or the SITL bridge in `tools/sitl/` |
+| WebSocket | `websocket.ts` | The agent's MAVLink WebSocket on `:8765`, or `wss://<node>/api/mavlink/ws` for an HTTPS or tailnet address (HMAC ticket), a local MAVLink router, or the SITL bridge in `tools/sitl/` |
 | Web Serial | `webserial.ts` | A flight controller on USB, straight from the browser |
 | UDP and TCP | `net-mavlink.ts` | Classic UDP or TCP MAVLink links. The desktop app opens native sockets; in a browser the bytes go through a small local bridge over WebSocket |
 | Bluetooth | `ble.ts` | Web Bluetooth to flight controllers with a Nordic UART Service module |
-| MQTT (cloud) | `mqtt-mavlink.ts` | Raw MAVLink or MSP frames relayed through the cloud broker on `ados/{id}/mavlink/tx` and `/rx` (or the `msp` lane) when the node is not on your network |
 | CAN | `slcan.ts`, `can-transport.ts`, `mavlink-can-forward-transport.ts` | DroneCAN, either over SLCAN on the flight controller's USB port or tunnelled through MAVLink `CAN_FORWARD` |
 
 Demo mode does not use a transport to a real device. `MockProtocol` implements `DroneProtocol` directly and feeds the same stores a real connection would. The demo fleet is described on [Dashboard](/mission-control/dashboard).

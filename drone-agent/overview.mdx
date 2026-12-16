@@ -6,9 +6,9 @@ icon: "microchip"
 keywords: ["ados", "drone agent", "companion computer", "mavlink", "overview"]
 ---
 
-The ADOS Drone Agent is the software that runs on the companion computer inside your drone. It sits between the flight controller (ArduPilot, PX4, Betaflight or iNav) and everything else: your ground station, your phone and the cloud.
+The ADOS Drone Agent is the software that runs on the companion computer inside your drone. It sits between the flight controller (ArduPilot, PX4, Betaflight or iNav) and everything else: your ground station, your laptop and your phone.
 
-It is a hybrid system. The long-running services (the supervisor, MAVLink router, HTTP front, cloud relay, logging store, swarm bus, radio and video pipeline) are native Rust binaries. Python handles the NPU inference sidecars, hardware detection, first-boot bootstrap and the residual API behind the Rust front. The agent is licensed under GPLv3 and runs on single-board computers from Raspberry Pi to Rockchip to NVIDIA Jetson, plus x86_64 PCs.
+It is a hybrid system. The long-running services (the supervisor, MAVLink router, HTTP front, logging store, swarm bus, radio and video pipeline) are native Rust binaries. Python handles the NPU inference sidecars, hardware detection, first-boot bootstrap and the residual API behind the Rust front. The agent is licensed under GPLv3 and runs on single-board computers from Raspberry Pi to Rockchip to NVIDIA Jetson, plus x86_64 PCs.
 
 <Frame caption="The drone node dashboard home: status tiles, video, flight controller, hardware and services.">
   ![Drone Agent dashboard Home page on a drone-profile node with the flight controller connected and video live](/images/drone-agent/dashboard/home.png)
@@ -16,9 +16,9 @@ It is a hybrid system. The long-running services (the supervisor, MAVLink router
 
 ## What it does
 
-1. **MAVLink proxy.** Connects to your flight controller over serial and forwards MAVLink to WebSocket and TCP clients, so your ground control station and the cloud share one serial link. See [MAVLink proxy](/drone-agent/mavlink-proxy).
+1. **MAVLink proxy.** Connects to your flight controller over serial and forwards MAVLink to WebSocket and TCP clients, so several ground control stations and the agent's own services share one serial link. See [MAVLink proxy](/drone-agent/mavlink-proxy).
 2. **Video pipeline.** Detects your camera (CSI, USB or a network source), encodes H.264 or H.265 in hardware where the board has an encoder, serves it through a local MediaMTX server, and can transmit it over WFB-ng for long-range HD video. See [Video pipeline](/drone-agent/video-pipeline).
-3. **Cloud relay.** Opt-in and off by default. It posts a 5 s heartbeat and polls commands over Convex HTTP, relays raw MAVLink over MQTT (WSS 443), and relays WebRTC signaling so a remote browser can reach the drone. On the same LAN, Mission Control connects directly. See [Cloud relay](/drone-agent/cloud-relay).
+3. **Remote access.** Tailscale is built in: the agent installs it on request, joins your tailnet and publishes itself over HTTPS, so Mission Control reaches the drone from anywhere with the same REST API, MAVLink WebSocket and video as on the LAN. A Cloudflare tunnel is the alternative. No Altnautica servers are involved. See [Remote access](/drone-agent/remote-access).
 4. **Service supervisor.** Runs each job as its own systemd unit with automatic restart and memory limits, and starts only the units your node profile needs. See [Systemd services](/drone-agent/systemd-services).
 
 ## At a glance
@@ -43,7 +43,6 @@ ados-supervisor        # Rust: orchestrator (drives systemd)
   ├── ados-swarmbus    # Rust: swarm state bus
   ├── ados-control     # Rust: HTTP front on :8080 (dashboard and REST API)
   ├── ados-api         # Python: residual API behind the front
-  ├── ados-cloud       # Rust: MQTT and Convex cloud relay (opt-in)
   ├── ados-logd        # Rust: Black Box logging store (off by default)
   ├── ados-video       # Rust: camera, encoder and MediaMTX
   ├── ados-wfb         # Rust: WFB-ng transmitter
@@ -68,7 +67,7 @@ Which services run is decided by the node profile, not by the board. Each board 
 
 The same agent installs as one of five profiles:
 
-- **`drone`**: the companion computer on the aircraft. Runs the flight controller link, camera, video transmit and cloud relay.
+- **`drone`**: the companion computer on the aircraft. Runs the flight controller link, camera and video transmit.
 - **`ground_station`**: a ground-side board that receives WFB-ng video, runs a Wi-Fi hotspot, serves video to a laptop or phone, and can drive an HDMI display and a status screen. See [Ground Agent overview](/ground-agent/overview).
 - **`workstation`**: a desktop or laptop node for local compute and the Reconstruct extension. It has no flight controller link.
 - **`compute`**: a headless compute node for offloaded work, also without a flight controller link.

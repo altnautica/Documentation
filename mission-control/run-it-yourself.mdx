@@ -1,0 +1,77 @@
+---
+title: "Run Mission Control yourself"
+sidebarTitle: "Run it yourself"
+description: "Build and serve your own copy of Mission Control from source or Docker, control its local-network server routes, and serve it to your devices over Tailscale."
+icon: "server"
+keywords: ["run your own", "docker", "next.js", "tailscale serve", "ADOS_LOCAL_ROUTES", "build from source"]
+---
+
+Mission Control is a web app with no backend service. You can use the hosted copy at [command.altnautica.com](https://command.altnautica.com), the desktop app, or run your own copy from the open-source repository. Your own copy needs nothing else: no database, no account system. Flights, nodes and settings stay in each browser that opens it (see [Data and backup](/mission-control/flight-logs#data-and-backup)).
+
+Running your own copy on your network has one advantage over the hosted page: served over plain `http://` on your LAN, it reaches agents at plain LAN addresses in every browser, not only in Chrome.
+
+## Build from source
+
+Requires Node.js 22 or newer.
+
+```bash
+git clone https://github.com/altnautica/ADOSMissionControlGCS.git
+cd ADOSMissionControlGCS
+npm install
+npm run build && npm run start
+```
+
+Mission Control is now at `http://localhost:4000`. Open it from another device on your network at `http://<this-computer>:4000`.
+
+For development, `npm run dev` starts a hot-reloading server on the same port, and `npm run demo` starts it with a simulated fleet.
+
+## Run with Docker
+
+The repository's `Dockerfile` builds a standalone server on port 4000.
+
+```bash
+cd ADOSMissionControlGCS
+docker build -t ados-mission-control .
+docker run -d --name ados-mission-control -p 4000:4000 ados-mission-control
+```
+
+`NEXT_PUBLIC_*` values are fixed at build time; pass them with `--build-arg`:
+
+| Build arg | Purpose |
+|---|---|
+| `NEXT_PUBLIC_CESIUM_ION_TOKEN` | 3D terrain tiles. Optional. |
+| `NEXT_PUBLIC_DEMO_MODE` | `true` ships the build with the demo fleet. |
+| `NEXT_PUBLIC_ADOS_REGISTRY_URL` | Extension registry and "What's new" origin. Defaults to `https://registry.altnautica.com`. |
+
+## Local-network server routes
+
+A few features run on the Mission Control server itself: the LAN pairing proxy (which lets a page reach agents on the server's network) and the local MCP activity feed. They answer only callers on the server's own network:
+
+- The request's host must be a loopback name, a private IP, a `.local` name, or a name listed in `ADOS_LOCAL_ROUTE_HOSTS` (comma-separated, for example `ADOS_LOCAL_ROUTE_HOSTS=gcs.example.com,gcs-box:4000`).
+- Forwarded client addresses, when present, must be private.
+- `ADOS_LOCAL_ROUTES=off` turns them off entirely. Set it on any copy reachable under a public name.
+
+Refused calls return `403 {"error": "local_only"}`. Direct connections from the browser to agents do not use these routes and keep working.
+
+## Serve it over Tailscale
+
+To open your copy from anywhere on your tailnet over HTTPS, publish the port with `tailscale serve` on the machine running it:
+
+```bash
+tailscale serve --bg --https=443 http://127.0.0.1:4000
+```
+
+It is then at `https://<machine>.<tailnet>.ts.net`. HTTPS certificates must be enabled for your tailnet ([login.tailscale.com/admin/dns](https://login.tailscale.com/admin/dns)). Add that name to `ADOS_LOCAL_ROUTE_HOSTS` if you want the local-network server routes to answer it.
+
+Agents accept browser requests from any `https://*.ts.net` origin, so this copy can talk to nodes published on the same tailnet (`https://drone-1.example-tailnet.ts.net`). See [Remote access](/mission-control/remote-access).
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Remote access" icon="globe" href="/mission-control/remote-access">
+    Put nodes on your tailnet and reach them from anywhere.
+  </Card>
+  <Card title="Installation" icon="download" href="/mission-control/installation">
+    Hosted, desktop and browser options.
+  </Card>
+</CardGroup>

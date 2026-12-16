@@ -1,16 +1,16 @@
 ---
 title: "ADOS system overview"
 sidebarTitle: "System overview"
-description: "How the drone, the ground station and the optional cloud fit together, the protocol on every link, and the repositories that hold the code."
+description: "How the drone, the ground station and your own remote network fit together, the protocol on every link, and the repositories that hold the code."
 icon: "sitemap"
 keywords: ["ados", "architecture", "system overview", "protocols", "repositories"]
 ---
 
-ADOS has three tiers: the Drone Agent on the aircraft, a Ground Agent on a nearby single-board computer, and optional cloud services for remote access. Each tier works on its own. You can fly with the first two and no internet at all.
+ADOS has two tiers: the Drone Agent on the aircraft and a Ground Agent on a nearby single-board computer, plus the clients that connect to them. There is no Altnautica server in the control path: remote access runs over your own Tailscale network (or a Cloudflare tunnel you run). You can fly with no internet at all.
 
 The Drone Agent and the Ground Agent are the same software. The installer's `--profile` choice (`drone` or `ground_station`) decides which services run. See [Node profiles](/getting-started/node-profiles).
 
-## The three tiers
+## The tiers
 
 ```mermaid
 %%{init: {'theme': 'dark'}}%%
@@ -45,9 +45,8 @@ flowchart TB
         Control --> HDMI
     end
 
-    subgraph Cloud["Tier 3: Cloud (optional)"]
-        Convex["Convex backend<br/>(HTTP actions, reactive queries)"]
-        MQTT["MQTT broker"]
+    subgraph Tailnet["Your tailnet (optional)"]
+        TS["Tailscale<br/>(HTTPS publish on the node)"]
     end
 
     subgraph Clients["Clients"]
@@ -60,10 +59,9 @@ flowchart TB
     AP --> Browser
     AP --> Phone
 
-    Agent -.->|HTTPS status + command poll| Convex
-    Agent -.->|raw MAVLink frames, SDP signaling| MQTT
-    Convex --> Remote
-    MQTT --> Remote
+    Agent -.->|REST, MAVLink WebSocket, WHEP, HLS over HTTPS| TS
+    Control -.-> TS
+    TS --> Remote
 ```
 
 On the ground station the HDMI kiosk opens the on-box cockpit at `/cockpit/` on port 8080. The front panel shows link and node status on the attached OLED or LCD.
@@ -72,15 +70,15 @@ On the ground station the HDMI kiosk opens the on-box cockpit at `/cockpit/` on 
 
 ### Field mode (tiers 1 and 2)
 
-The drone and ground station talk directly over the WFB-ng radio. No internet and no cloud. This is the default for field operations and the shortest path ADOS has. The measured latency figures, and what they cover, are on [Video stack](/architecture/video-stack#what-is-measured-and-what-is-not).
+The drone and ground station talk directly over the WFB-ng radio. No internet. This is the default for field operations and the shortest path ADOS has. The measured latency figures, and what they cover, are on [Video stack](/architecture/video-stack#what-is-measured-and-what-is-not).
 
-### Cloud mode (tiers 1 and 3)
+### Remote mode (drone on your tailnet)
 
-The drone has its own internet uplink (for example a 4G modem) and reaches the cloud directly. A remote operator opens Mission Control in a browser and gets raw MAVLink over MQTT and video over WebRTC. The carrier network and the broker add to the path, so this is the slowest of the three. There is no WFB-ng link in this model.
+The drone has its own internet uplink (for example a 4G modem) and joins your Tailscale network. A remote operator opens Mission Control on a device on the same tailnet and reaches the drone at `https://<node>.<tailnet>.ts.net`: the REST API, MAVLink over `/api/mavlink/ws`, and WebRTC or HLS video, all on one HTTPS origin. The carrier network adds to the path. There is no WFB-ng link in this model. See [Remote access](/drone-agent/remote-access).
 
-### Hybrid mode (tiers 1, 2 and 3)
+### Hybrid mode (ground station on your tailnet)
 
-The ground station receives WFB-ng for local flight and, when it has an uplink, relays the drone's MAVLink and video signaling on to the cloud for remote viewers. The ground station's `ados-cloud` service carries that relay; there is no separate relay unit.
+The ground station receives WFB-ng for local flight and, when it has an uplink, is published on your tailnet. Remote viewers reach it, and the drones it carries, the same way they would on its LAN.
 
 ### Distributed receive (several tier 2 nodes)
 
@@ -101,18 +99,13 @@ When one ground station cannot see the whole flight area, two or three Ground Ag
 | Ground to browser, telemetry | WebSocket on `:8765` (short-lived HMAC ticket) | Binary MAVLink |
 | Client to agent, control | HTTP REST on `:8080` (`ados-control`) | JSON |
 | Agent log and telemetry query | HTTP on `:8090` and a Unix socket (`ados-logd`, off by default) | JSON |
-| Agent to cloud, status | HTTPS POST `/agent/status` every 5 s | JSON |
-| Agent to cloud, commands | HTTPS GET `/agent/commands` every 5 s | JSON |
-| Agent to cloud, telemetry | MQTT `ados/{deviceId}/mavlink/tx` and `/rx` | Raw MAVLink frames, batched |
-| Agent to cloud, video | WebRTC, SDP relayed over MQTT | H.264 RTP |
-
-The MQTT topics are listed on [Cloud infrastructure](/architecture/cloud-infrastructure#mqtt-topics).
+| Remote client to agent | HTTPS on `https://<node>.<tailnet>.ts.net` (Tailscale TLS, handed to the agent with the caller's tailnet address) | REST, MAVLink WebSocket at `/api/mavlink/ws`, WHEP and HLS |
 
 ## Repositories
 
 | Repository | What it holds | Licence |
 |------------|---------------|---------|
-| [ADOSMissionControlGCS](https://github.com/altnautica/ADOSMissionControlGCS) | Mission Control: the web and desktop ground control station, its Convex backend and the self-host tools | GPLv3 |
+| [ADOSMissionControlGCS](https://github.com/altnautica/ADOSMissionControlGCS) | Mission Control: the web and desktop ground control station | GPLv3 |
 | [ADOSDroneAgent](https://github.com/altnautica/ADOSDroneAgent) | The Drone Agent and Ground Agent (one codebase, selected by profile), the installer and the plugin SDKs | GPLv3 |
 | [ADOSExtensions](https://github.com/altnautica/ADOSExtensions) | First-party Extensions and the plugin authoring packages | GPLv3 |
 | [ADOS-MCP](https://github.com/altnautica/ADOS-MCP) | The MCP server that lets AI assistants read and command ADOS nodes | MIT |
@@ -125,7 +118,7 @@ Directory layouts for each repository are on [Project structure](/architecture/p
 
 **Multi-process over single-process.** Each agent function runs as its own systemd unit with its own cgroup limits. A crashed video encoder does not take down the MAVLink router. See [Agent services](/architecture/agent-services).
 
-**Rust for the long-running services.** The supervisor, MAVLink router, HTTP front, cloud relay, video pipeline, radio and ground receiver are native Rust binaries. Python remains for the residual API, setup, HAL board detection and AI sidecars.
+**Rust for the long-running services.** The supervisor, MAVLink router, HTTP front, video pipeline, radio and ground receiver are native Rust binaries. Python remains for the residual API, setup, HAL board detection and AI sidecars.
 
 **Web first for the operator.** Mission Control runs in a browser: WebSerial and WebSocket for the flight controller, WebRTC for video, the Gamepad API for sticks. An Electron build adds native UDP and TCP links on the desktop. See [State management](/architecture/state-management).
 
@@ -145,7 +138,7 @@ Directory layouts for each repository are on [Project structure](/architecture/p
   <Card title="Video stack" icon="video" href="/architecture/video-stack">
     Camera to browser, hop by hop, with the measured latency.
   </Card>
-  <Card title="Cloud infrastructure" icon="cloud" href="/architecture/cloud-infrastructure">
-    Convex status, MQTT relay and WebRTC signaling.
+  <Card title="Remote access" icon="globe" href="/drone-agent/remote-access">
+    Tailscale on every node and the tailnet trust rule.
   </Card>
 </CardGroup>

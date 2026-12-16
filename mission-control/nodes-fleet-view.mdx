@@ -14,17 +14,17 @@ The Dashboard has four views: **Grid**, **Overview**, **Nodes** and **Swarm** (s
 
 ### Reach
 
-Every node is shown with the path Mission Control uses to reach it, so a direct link, a cloud link and a relayed link never look alike.
+Every node is shown with the path Mission Control uses to reach it, so a LAN link, a Tailscale link and a radio-relayed link never look alike.
 
 | Reach chip | Meaning |
 |---|---|
 | **Direct · LAN** | Mission Control talks to the node on your network. Commands return the vehicle's own acknowledgement. |
 | **WFB** or **WFB · via {node}** | The node is reached over the WFB-ng radio through a ground station. A mark shows the radio state: ✓ verified, ? unverified, ~ stale, ✕ down. Verified and stale links show the RSSI in dBm. |
-| **Cloud relay** | Reached through the cloud relay. Commands are queued and the vehicle acknowledges later. |
+| **Tailscale** | Mission Control talks to the node over your tailnet (a `.ts.net` or `100.x` address). Commands return the vehicle's own acknowledgement. |
 | **Direct FC** | A flight controller connected straight to Mission Control. |
 | **Unreachable** | No live path right now. |
 
-A node reachable by a second path shows a secondary chip such as **+WFB**. The toolbar filters by reach: **All**, **LAN**, **Cloud**, **WFB relay**, **Direct FC** and **Unreachable**, each with a count, next to a **Search nodes** box.
+A node reachable by a second path shows a secondary chip such as **+WFB**. The toolbar filters by reach: **All**, **LAN**, **Tailscale**, **WFB relay**, **Direct FC** and **Unreachable**, each with a count, next to a **Search nodes** box.
 
 ### The table
 
@@ -57,7 +57,7 @@ Tick rows to open the bulk bar. **Flight action** offers the five mode presets, 
 
 **Fleet actions** in the toolbar has **Return all to launch**, which sends Return to Home to every node that can take it after a typed confirmation, and **Add a node**, which opens the Add a node dialog.
 
-Each command travels over whichever path reaches the node: the LAN, the cloud config path, or, for a drone reached only over the radio, the tunnel through its ground station.
+Each command travels over whichever path reaches the node: the LAN, your tailnet, or, for a drone reached only over the radio, the tunnel through its ground station.
 
 ### Mesh & reach
 

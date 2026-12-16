@@ -86,7 +86,7 @@ Setting `relay` or `receiver` is covered on [Build a mesh](/ground-agent/mesh-se
 
 ## Run the setup wizard
 
-Open the reach URL and work down the steps. On a ground station with a cloud posture there are eleven steps; the default local-only posture hides the Mission Control pairing step, leaving ten. An optional step never blocks the finish.
+Open the reach URL and work down the steps. A ground station has nine steps. An optional step never blocks the finish.
 
 <Steps>
   <Step title="Welcome">
@@ -101,12 +101,6 @@ Open the reach URL and work down the steps. On a ground station with a cloud pos
   <Step title="Hardware check">
     Sweeps the components the role needs: the board, the radio adapter, a display, a gamepad, and the second adapter for mesh roles. Resolve anything reported missing before you continue; optional items can be skipped.
   </Step>
-  <Step title="Cloud posture">
-    The default is **local only**: Mission Control reaches the node over the LAN by hostname or IP and stores the key locally. Pick the cloud relay or a self-hosted backend only when you need access from another network.
-  </Step>
-  <Step title="Pair with Mission Control">
-    Shown only for a cloud or self-hosted posture. See [Pair with Mission Control](#pair-with-mission-control).
-  </Step>
   <Step title="Video">
     Confirms WHEP video is live. On a ground station, that means the received stream is being served.
   </Step>
@@ -117,7 +111,7 @@ Open the reach URL and work down the steps. On a ground station with a cloud pos
     Shown on every ground station. Sets up an attached SPI LCD and runs the nine-point touch calibration.
   </Step>
   <Step title="Remote access">
-    Optional. Configure a tunnel for reaching the node from outside the local network.
+    Optional. Put the node on your Tailscale network, or configure a Cloudflare tunnel, to reach it from outside the local network. See [Remote access](/drone-agent/remote-access).
   </Step>
   <Step title="Finish">
     Marks setup complete. The first-time sign-in responder on the access point stops from here on.
@@ -130,9 +124,7 @@ Once the node is in Mission Control, its node panel is the richest management su
 
 <PairingKinds />
 
-**Local only** (the default): add the node in Mission Control by its hostname or IP over the LAN.
-
-**Cloud or self-hosted**: the agent shows a six-character pairing code. Enter it in Mission Control to claim the node.
+In Mission Control, open **Add a node**, pick the ground station from the list discovered on your network (or enter its hostname or IP, `192.168.4.1` on its access point), and click **Pair**. No account or code is needed. A ground station on your tailnet can be added by its `https://<node>.<tailnet>.ts.net` address instead.
 
 See [Connect Mission Control](/mission-control/connecting) and [Pairing](/drone-agent/pairing).
 

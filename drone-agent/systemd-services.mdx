@@ -11,7 +11,7 @@ import AgentUnitsGroundStation from "/snippets/generated/agent-units-ground-stat
 import AgentUnitsWorkstation from "/snippets/generated/agent-units-workstation.mdx";
 import AgentUnitsVisor from "/snippets/generated/agent-units-visor.mdx";
 
-The agent runs as a set of systemd units, one per job: MAVLink, video, radio, cloud, logging and so on. The supervisor (`ados-supervisor`, a native Rust orchestrator) starts, watches and restarts the other units through systemd. Every long-running unit runs inside the `ados.slice` cgroup.
+The agent runs as a set of systemd units, one per job: MAVLink, video, radio, logging and so on. The supervisor (`ados-supervisor`, a native Rust orchestrator) starts, watches and restarts the other units through systemd. Every long-running unit runs inside the `ados.slice` cgroup.
 
 The unit names are a stable interface: you type the same `systemctl restart ados-<name>` whichever language a unit runs. This page is the canonical unit list. For why the services are split this way, see [Agent services](/architecture/agent-services).
 
@@ -61,11 +61,11 @@ A lean headless node boots only the Rust core. Enable it with `agent.headless: t
 
 ## Start order
 
-The supervisor starts units by category: Core (for example mavlink, swarmbus, api, cloud, logd) → Hardware (video, wfb, vision, ground station units) → OnDemand (for example control). Hardware units start when their hardware is present; `ados-video`, for example, starts when a camera or a network video source is configured.
+The supervisor starts units by category: Core (for example mavlink, swarmbus, api, logd) → Hardware (video, wfb, vision, ground station units) → OnDemand (for example control). Hardware units start when their hardware is present; `ados-video`, for example, starts when a camera or a network video source is configured.
 
 Unit files add these orderings:
 
-- `ados-video`, `ados-wfb`, `ados-cloud`, `ados-control` and `ados-plugin-host` are `After=ados-mavlink.service`.
+- `ados-video`, `ados-wfb`, `ados-control` and `ados-plugin-host` are `After=ados-mavlink.service`.
 - `ados-control` and `ados-plugin-host` are owned by systemd: the installer enables them and they start with the supervisor. The supervisor watches them but does not start them itself.
 - Units that can have nothing to do on a node (for example `ados-swarmbus` with no fleet slot, or `ados-logd` with the store off) exit 0 and stay idle instead of restarting.
 

@@ -15,8 +15,7 @@ Home is the landing page at `/` and `/home`. It opens with the **Enter Cockpit**
 | HW | Required components ok/total, with the names of any that fail. |
 | VID | Bitrate, or the video pipeline state. |
 | NET | Uplink kind and RSSI in dBm. |
-| CLD | The chosen cloud posture (local, cloud, self_hosted). The relay's live link state is not reported here. |
-| PAIR | `paired · linked` once the node is paired with Mission Control (over the LAN or the relay), otherwise the current pairing code, `n/a · local mode` for an unpaired local node, or `unpaired`. |
+| PAIR | `paired · linked` once the node is paired with Mission Control, otherwise `unpaired`. |
 
 The tiles are status only; they do not link to other pages.
 
@@ -37,7 +36,7 @@ Four 60-second charts: Battery (V), RC RSSI (%), Bitrate (kbps), CPU (%). Headli
     - **Video:** the live stream with an HLS / WebRTC transport chip. The drone tries WebRTC (WHEP) first. If neither plays, the panel falls back to a still frame from `GET /api/video/snapshot`. See [Video](/drone-agent/dashboard-video#player).
     - **Flight Controller:** vehicle, firmware, mode with ARMED or disarmed, gps (sats · hdop), battery (V · %), rc, port. A Betaflight or iNav FC shows firmware, `telemetry via MSP` and port.
     - **WFB Transmit:** interface, channel (MHz), bandwidth, tx power and its maximum, MCS, domain, bitrate, packets, restarts. See [WFB Transmit](/drone-agent/dashboard-transmit).
-    - **Cloud Relay:** mode, broker, status post and Pairing. In local posture it reads "Relay disabled. Mission Control reaches this drone over the LAN."
+    - **Remote access:** the Tailscale state and the node's HTTPS tailnet address when it is published, or "Not set up" with a link to **Settings → Remote access**. See [Remote access](/drone-agent/remote-access).
     - **Hardware:** detected components with their state, and a **Rescan** button.
     - **Network:** the active uplink and its interfaces.
     - **Services:** each agent unit with its state.
@@ -47,7 +46,7 @@ Four 60-second charts: Battery (V), RC RSSI (%), Bitrate (kbps), CPU (%). Headli
       ![Agent dashboard Home on a ground station showing tiles, charts, Video and WFB Receive panels](/images/ground-agent/dashboard/home.png)
     </Frame>
 
-    Same tiles and charts as the drone. Panels: Video, WFB Receive, Cloud Relay, then Mesh (relay, receiver) and Sources (receiver), Hardware, Network, Services.
+    Same tiles and charts as the drone. Panels: Video, WFB Receive, Remote access, then Mesh (relay, receiver) and Sources (receiver), Hardware, Network, Services.
 
     - **Video** tries HLS first and reads "Waiting for WFB stream from drone." until frames arrive.
     - **WFB Receive** fields are on [WFB Receive](/ground-agent/dashboard-receive#fields).
@@ -71,11 +70,10 @@ Four 60-second charts: Battery (V), RC RSSI (%), Bitrate (kbps), CPU (%). Headli
 | `GET /api/v1/setup/status` | layout, video URLs | 8 s |
 | `GET /api/status` | CPU chart, top bar | 5 s |
 | `GET /api/wfb` | WFB Transmit, WFB Receive | 2 s |
-| `GET /api/cloud/link` | Cloud Relay | 5 s |
+| `GET /api/remote-access/tailscale` | Remote access | 5 s |
 | `GET /api/services` | Services | 4 s |
 | `GET /api/video/snapshot` | Video still-frame fallback | on fallback |
 | `POST /api/v1/setup/hardware-check/refresh` | Hardware **Rescan** | on click |
-| `GET /api/v1/setup/nudges` | cloud-posture nudge | on load |
 | `GET /api/v1/ground-station/mesh` | Mesh (ground) | 2 s |
 | `GET /api/v1/ground-station/wfb/receiver/combined`, `.../relays` | Sources (ground receiver) | 2 s |
 
@@ -91,9 +89,6 @@ Four 60-second charts: Battery (V), RC RSSI (%), Bitrate (kbps), CPU (%). Headli
   </Accordion>
   <Accordion title="Camera does not appear">
     The Video panel reads "No camera detected." and the Video page reads "No cameras detected." Plug the camera in and open Video → **Rescan**. If it still does not appear, check Peripherals and restart the video service from Diagnostics.
-  </Accordion>
-  <Accordion title="Cloud Relay says awaiting code…">
-    The node is in a cloud posture, unpaired, and you are not on its own network. Open the dashboard from the node's LAN, hotspot or USB link to see the code.
   </Accordion>
 </AccordionGroup>
 

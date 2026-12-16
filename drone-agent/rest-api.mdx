@@ -37,7 +37,7 @@ curl http://localhost:8080/api/status \
 
 Three more rules apply at the auth edge:
 
-- **Public routes.** A few routes answer without a key so an unpaired node can be found and paired: `/api/pairing/info`, `/api/pairing/claim`, `/api/pairing/code`, `/api/ping`, `/api/version`, `/healthz` and the dashboard PIN routes. The full list is in [Public routes](#public-routes).
+- **Public routes.** A few routes answer without a key so an unpaired node can be found and paired: `/api/pairing/info`, `/api/pairing/claim`, `/api/ping`, `/api/version`, `/healthz` and the dashboard PIN routes. The full list is in [Public routes](#public-routes).
 - **The unpaired gate.** While a node is unpaired, its data routes answer on-box callers and the first-boot lifelines (link-local, the node's own hotspot at `192.168.4.1` and USB tether at `192.168.7.1`), require a dashboard PIN session from other callers on the operator LAN, and refuse remote callers. The pairing claim is refused to remote callers.
 - **Dashboard PIN session.** The browser dashboard exchanges its PIN at `POST /api/dashboard/pin/verify` and then sends the session in the `x-ados-dashboard-session` header instead of a key. The dashboard PIN itself is covered on [Agent dashboard overview](/drone-agent/dashboard-overview#access-and-authentication).
 
@@ -79,7 +79,9 @@ A browser cannot set `X-ADOS-Key` on a WebSocket handshake. Mint a short-lived t
 | Extensions | `/api/plugins`, `/api/v1/plugins/catalog` | Extension lifecycle, permissions, config, state, and each extension's own API under `/api/plugins/{id}/x/` |
 | Services | `/api/services` | Unit states and restart |
 | System | `/api/system`, `/api/v1/setup/reboot`, `/api/v1/system/restart-supervisor` | Resource reads; reboot and supervisor restart (both refused while armed) |
-| Cloud | `/api/cloud/link`, `/api/relay/peer-secret` | Cloud link state; relay peer secret |
+| Remote access | `/api/remote-access/tailscale` | Tailscale state, install, connect, HTTPS publish and logout. See [Remote access](/drone-agent/remote-access#rest-api) |
+| Relay | `/api/relay/peer-secret` | Relay peer secret |
+| MAVLink WebSocket | `/api/mavlink/ws` | The MAVLink WebSocket on the HTTP origin, for HTTPS and tailnet clients; needs a ticket |
 | Fleet | `/api/fleet` | Fleet enrolment and peers |
 | Swarm | `/api/swarm/neighbors` | The swarm neighbour table |
 | MCP | `/api/mcp/status`, `/api/mcp/tokens`, `/api/mcp/revoke` | AI-control token posture and lifecycle |
@@ -91,7 +93,7 @@ A browser cannot set `X-ADOS-Key` on a WebSocket handshake. Mint a short-lived t
 | Network | `/api/v1/network` | MAC pinning, Wi-Fi client |
 | Display | `/api/v1/display` | Ground-station display page, snapshot, calibration |
 | Ground station | `/api/v1/ground-station` | Ground-station status, network, PIC, mesh, UI, recording, WFB invites |
-| Setup | `/api/v1/setup` | Setup facade: status, apply, cloud choice, Cloudflare, hardware check |
+| Setup | `/api/v1/setup` | Setup facade: status, apply, Cloudflare, hardware check |
 | CAN | `/api/can/passthrough` | Answers `501`; CAN passthrough is not served |
 
 ## Examples

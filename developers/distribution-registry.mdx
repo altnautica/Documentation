@@ -51,7 +51,7 @@ The same daily cycle fetches the registry's revocation list and merges it into t
 
 ## Registry API
 
-The registry is served from the Convex backend's HTTP routes:
+The registry is served at `https://registry.altnautica.com`. The read routes are anonymous and send `Access-Control-Allow-Origin: *`, so Mission Control browses them with a plain request and the agent fetches revocations without sending its key. The agent reads the base from `plugins.registry_url`; Mission Control from `NEXT_PUBLIC_ADOS_REGISTRY_URL`.
 
 | Route | Purpose |
 |-------|---------|
@@ -72,8 +72,6 @@ The registry is served from the Convex backend's HTTP routes:
 }
 ```
 
-A self-hosted Convex backend serves its own catalog; see [Self-hosting](/developers/self-hosting/overview).
-
 ## Submit a plugin
 
 Third-party submission is not open. This section describes the endpoint as it ships.
@@ -83,7 +81,7 @@ Third-party submission is not open. This section describes the endpoint as it sh
 `scripts/submit.sh` in ADOSExtensions derives every required field from a signed archive and sends it:
 
 ```bash
-ADOS_REGISTRY_URL=https://cloud.example.com \
+ADOS_REGISTRY_URL=https://registry.altnautica.com \
 ADOS_REGISTRY_TOKEN=<token> \
   ./scripts/submit.sh extensions/my-plugin/dist/com.example.my-plugin-1.0.0.signed.adosplug \
   --category drivers --repo-url https://github.com/acme/acme-extensions
@@ -92,7 +90,7 @@ ADOS_REGISTRY_TOKEN=<token> \
 The equivalent `curl`:
 
 ```bash
-curl -X POST https://cloud.example.com/v1/plugins/submit \
+curl -X POST https://registry.altnautica.com/v1/plugins/submit \
   -H "Authorization: Bearer <token>" \
   -F archive=@com.example.my-plugin-1.0.0.signed.adosplug \
   -F plugin_id=com.example.my-plugin \

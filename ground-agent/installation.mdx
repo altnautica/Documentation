@@ -37,7 +37,7 @@ Useful flags for a ground station:
 | Flag | Use |
 |---|---|
 | `--name <hostname>` | Set the mDNS hostname, so the node answers at `<hostname>.local`. |
-| `--pair <code>` | Pair with Mission Control during the install. |
+| `--tailscale-auth-key <key>` | Install Tailscale, join your tailnet and publish the node over HTTPS during the install. See [Remote access](/drone-agent/remote-access). |
 | `--display <auto\|none\|id>` | Display selection. `auto` is the ground-station default and detects a supported panel. |
 | `--no-reboot` | Skip the single automatic reboot when provisioning needs one. |
 | `--tile-pack <url\|path>` | Place a field tile pack (`<name>.pmtiles`) in the tiles directory. See [Field tile packs](#field-tile-packs). |
@@ -88,7 +88,7 @@ SSH back into the board and run:
 ados status
 ```
 
-The first line reads `ADOS  <device> · <profile>` followed by the version. Below it are the setup progress and pairing state, the addresses that reach this node, and rows for the MAVLink flight controller, Video, Cloud relay and Cloudflare, ending with a `Next:` hint. On a ground station with no flight controller attached, `MAVLink FC` reads `not connected`.
+The first line reads `ADOS  <device> · <profile>` followed by the version. Below it are the setup progress and pairing state, the addresses that reach this node, and rows for the MAVLink flight controller, Video, Remote access and Cloudflare, ending with a `Next:` hint. On a ground station with no flight controller attached, `MAVLink FC` reads `not connected`.
 
 To see the running services:
 

@@ -31,7 +31,7 @@ Not sure which software goes where? See [Choose what to install](/getting-starte
     The ground control station. Configure, plan, simulate and fly from a browser tab or the desktop app. ArduPilot, PX4, Betaflight and iNav.
   </Card>
   <Card title="Drone Agent" icon="microchip" href="/drone-agent/overview">
-    Runs on the companion computer aboard the drone. Native Rust services handle the HTTP front, MAVLink routing, video, cloud relay and radio. Python handles vision, hardware detection and the plugin runtime.
+    Runs on the companion computer aboard the drone. Native Rust services handle the HTTP front, MAVLink routing, video, remote access and radio. Python handles vision, hardware detection and the plugin runtime.
   </Card>
   <Card title="Ground Agent" icon="tower-broadcast" href="/ground-agent/overview">
     The same agent installed with the `ground_station` profile. Receives long-range video and serves it to laptops, phones and an HDMI monitor, with an OLED, buttons and an optional touch LCD.
@@ -82,7 +82,7 @@ flowchart LR
     GS -->|Wi-Fi AP / USB tether| BROWSER
     GS -->|Wi-Fi AP| PHONE
     GS -->|HDMI| MONITOR
-    SBC -->|LAN or cloud relay| BROWSER
+    SBC -->|LAN or Tailscale| BROWSER
 ```
 
 <Note>
@@ -104,7 +104,7 @@ You do not need every product at once. Mission Control works on its own with a U
 ## What each product does
 
 ### Mission Control
-- Connects to ArduPilot, PX4, Betaflight or iNav over USB (WebSerial), the LAN or the cloud relay
+- Connects to ArduPilot, PX4, Betaflight or iNav over USB (WebSerial), the LAN or your Tailscale network
 - Flight controller configuration panels and calibration wizards
 - Mission planning with pattern generators, 3D mission simulation, geofences and rally points
 - A per-node cockpit with live video, gamepad and HOTAS control

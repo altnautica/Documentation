@@ -98,8 +98,6 @@ There is no separate setup web app. Onboarding lives in the CLI installer, and t
 | `profile` | Profile | every profile |
 | `region` | Operating region | every profile |
 | `hardware_check` | Hardware check | every profile |
-| `cloud_choice` | Cloud posture | every profile |
-| `pair` | Pair with Mission Control | cloud and self-hosted postures only |
 | `mavlink` | Flight controller | drone |
 | `video` | Video | every profile |
 | `ground_receiver` | Ground receiver | ground station |
@@ -109,9 +107,11 @@ There is no separate setup web app. Onboarding lives in the CLI installer, and t
 
 Each step reports a state (`complete`, `needs_action` or `optional`) and a detail line. On the dashboard, Home's status tiles cover the same ground: a red HW tile names the missing required component.
 
-### Remote access through Cloudflare
+### Remote access
 
-The agent can run a remotely managed Cloudflare Tunnel. Install its token, or the install command Cloudflare gives you, through the setup API:
+Tailscale is the built-in remote path: **Settings → Remote access** installs it, connects the node to your tailnet and publishes it over HTTPS. See [Remote access](/drone-agent/remote-access).
+
+The agent can also run a remotely managed Cloudflare Tunnel. Install its token, or the install command Cloudflare gives you, through the setup API:
 
 ```bash
 curl -X POST http://192.168.1.50:8080/api/v1/setup/remote-access/cloudflare \
@@ -120,7 +120,7 @@ curl -X POST http://192.168.1.50:8080/api/v1/setup/remote-access/cloudflare \
   -d '{"token_or_script": "<cloudflare-tunnel-token>"}'
 ```
 
-The dashboard also accepts the token in **Settings → Cloud**, in the set-only **Tunnel token** field of the **Remote access** card, which never displays a stored value. `GET /api/v1/setup/cloudflare/verify` confirms the tunnel routes back to the agent.
+The dashboard also accepts the token in **Settings → Remote access**, in the set-only **Tunnel token** field of the Cloudflare card, which never displays a stored value. `GET /api/v1/setup/cloudflare/verify` confirms the tunnel routes back to the agent.
 
 ## Safety interlocks
 
@@ -141,10 +141,10 @@ Overriding the interlock can drop the link to an armed aircraft. Read [Safety](/
 
 <Steps>
   <Step title="Check Home">
-    Open Home. Check the six status tiles (MAV, HW, VID, NET, CLD, PAIR) and the 60-second charts below them (Battery, RC RSSI, Bitrate, CPU). A red HW tile names the failing required component; open the Hardware panel for the fix.
+    Open Home. Check the five status tiles (MAV, HW, VID, NET, PAIR) and the 60-second charts below them (Battery, RC RSSI, Bitrate, CPU). A red HW tile names the failing required component; open the Hardware panel for the fix.
   </Step>
   <Step title="Pair with Mission Control">
-    Local-only node (default): in Mission Control open **Pair New Node** and enter the node's hostname or IP. Cloud-relay node: copy the six-character code from Pairing and enter it in Mission Control, or paste a code Mission Control shows into **Accept from Mission Control**. The PAIR tile reads paired once linked.
+    In Mission Control open **Add a node**, pick the node from the list discovered on your network or enter its hostname or IP, and click **Pair**. The PAIR tile reads paired once linked.
   </Step>
   <Step title="Set a dashboard PIN">
     Open the dashboard from another device on your LAN and set a PIN, so later visits from the LAN need it.

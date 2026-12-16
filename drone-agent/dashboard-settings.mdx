@@ -6,7 +6,7 @@ icon: "settings"
 keywords: ["ados", "drone agent", "dashboard", "settings", "profile", "network", "security"]
 ---
 
-Settings lives under `/settings/<section>`; `/settings` opens Profile. The nav groups sixteen sections under five headers (Identity, Link & network, Video & vision, Cloud & remote, System & safety), and each section shows its one-line blurb under its name.
+Settings lives under `/settings/<section>`; `/settings` opens Profile. The nav groups sixteen sections under five headers (Identity, Link & network, Video & vision, Remote access, System & safety), and each section shows its one-line blurb under its name.
 
 ## Profile visibility
 
@@ -23,7 +23,7 @@ Sections are filtered by profile like the pages are. A drone sees 15 sections an
 | Vision | Video & vision | yes | no |
 | Camera | Video & vision | yes | no |
 | Swarm | Video & vision | yes | no |
-| Cloud | Cloud & remote | yes | yes |
+| Remote access | Remote access | yes | yes |
 | Region | System & safety | yes | yes |
 | Battery | System & safety | yes | no |
 | Self-heal | System & safety | yes | yes |
@@ -48,7 +48,7 @@ Writes go through `POST /api/v1/setup/apply` and `PUT /api/config`, plus section
 Drone or ground station, role, restart on apply.
 
 - **Current:** `<profile> / role <role> · source <profile_source>`. The source is one of detected, tiebreaker, override, default or user.
-- **Profile cards:** Drone ("Air-side companion. Routes MAVLink, streams video, talks to the cloud relay.") or Ground station ("Ground-side receiver. Hosts WFB-rx, displays the video feed, optionally bridges over mesh.").
+- **Profile cards:** Drone (the air-side companion that routes MAVLink and streams video) or Ground station ("Ground-side receiver. Hosts WFB-rx, displays the video feed, optionally bridges over mesh.").
 - **Role cards:** shown after you pick Ground station: **Direct** ("Single ground node receiving the drone link directly."), **Relay** ("Forwards a drone link to another ground node, optional batman-adv bridge.") or **Receiver** ("Aggregates streams from multiple relay nodes.").
 - **Restart services after apply:** on by default.
 
@@ -110,23 +110,14 @@ Image orientation: rotation, hflip, vflip. Rotate by quarter turns or upside dow
 
 Swarm participation and formation defaults: **Swarm participation**, **Role**, the default formation and **Default spacing (metres)**. This section stores configuration only; no running service acts on it. See [Swarm bus](/drone-agent/swarm-bus).
 
-## Cloud and remote
+## Remote access
 
-### Cloud
+### Remote access
 
-Altnautica relay, self-hosted, or local-only.
+Route `/settings/remote-access`. Two cards:
 
-<Frame caption="Settings → Cloud with Self-hosted selected.">
-  ![Agent dashboard Settings Cloud section with Self-hosted selected and its Convex URL, MQTT broker, Port and API key fields](/images/drone-agent/dashboard/settings-cloud.png)
-</Frame>
-
-- **Local only** (default): no cloud uplink. Mission Control reaches the node over the LAN.
-- **Altnautica relay:** use the public Altnautica cloud relay for telemetry and video.
-- **Self-hosted:** point at your own Convex backend and MQTT broker. Fields: **Convex URL**, **MQTT broker**, **Port** (default 8883) and **API key**, the self-hosted backend's write-only key, stored as a root-owned secret.
-
-Press **Save cloud** and confirm **Switch cloud posture?**. See [Cloud relay](/drone-agent/cloud-relay).
-
-The **Remote access** card below the postures takes a Cloudflare tunnel token, or the whole `cloudflared service install` command from the Cloudflare dashboard, in the **Tunnel token** field. Press **Set token**: the agent stores it, enables the tunnel and restarts it. A stored token is never shown.
+- **Tailscale**: installs Tailscale, connects the node to your tailnet (login link or auth key), publishes it over HTTPS at `https://<node>.<tailnet>.ts.net`, and stops publishing or disconnects with a confirmation. The card follows the node's Tailscale state; the full state table and troubleshooting are on [Remote access](/drone-agent/remote-access).
+- **Cloudflare**: takes a Cloudflare tunnel token, or the whole `cloudflared service install` command from the Cloudflare dashboard, in the **Tunnel token** field. Press **Set token**: the agent stores it, enables the tunnel and restarts it. A stored token is never shown.
 
 ## System and safety
 
@@ -178,7 +169,7 @@ The dashboard has no factory reset; see [Hardening](/operations/hardening).
 | --- | --- |
 | `GET /api/v1/setup/status` | current profile, role, network and posture |
 | `GET /api/config`, `PUT /api/config` | per-key config reads and writes |
-| `POST /api/v1/setup/apply` | profile, network, cloud and advanced writes |
+| `POST /api/v1/setup/apply` | profile, network and advanced writes |
 | `/api/v1/network/client/*` | Wi-Fi scan, join and forget |
 | `/api/v1/network/mac/*` | MAC pinning |
 | `/api/v1/ground-station/network*` | ground-station uplinks |

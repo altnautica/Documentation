@@ -28,7 +28,6 @@ import AgentConfigRadio from "/snippets/generated/agent-config-radio.mdx";
 import AgentConfigRemoteAccess from "/snippets/generated/agent-config-remote-access.mdx";
 import AgentConfigSecurity from "/snippets/generated/agent-config-security.mdx";
 import AgentConfigSensors from "/snippets/generated/agent-config-sensors.mdx";
-import AgentConfigServer from "/snippets/generated/agent-config-server.mdx";
 import AgentConfigSimulation from "/snippets/generated/agent-config-simulation.mdx";
 import AgentConfigStorage from "/snippets/generated/agent-config-storage.mdx";
 import AgentConfigSwarm from "/snippets/generated/agent-config-swarm.mdx";
@@ -123,49 +122,28 @@ Empty is the default and means "generate a per-unit passphrase on first use". Th
 A configured value takes precedence over the generated one, so naming a passphrase here gives every unit in your fleet the same key. Set it only to pin a deliberate shared passphrase.
 </Warning>
 
-### Cloud server mode
+### Remote access
 
 ```yaml
-server:
-  mode: "local"              # local | cloud | self_hosted
-  cloud:
-    url: "https://convex-site.altnautica.com"
-    mqtt_broker: "mqtt.altnautica.com"
-    mqtt_port: 443
-  self_hosted:
-    url: "https://cloud.example.com:3211"    # Convex site origin (HTTP actions)
-    mqtt_broker: "mqtt.example.com"
-    mqtt_port: 8883
-    api_key: ""
+remote_access:
+  provider: "tailscale"     # tailscale | cloudflare
+plugins:
+  registry_url: "https://registry.altnautica.com"
 ```
 
-- **local** (default): no cloud connectivity; Mission Control reaches the node over the LAN.
-- **cloud**: connects to the hosted backend shown under `cloud:`.
-- **self_hosted**: connects to your own broker and Convex deployment.
+Tailscale state lives in Tailscale itself, not in this file: install, connect and publish from **Settings → Remote access** or `ados remote tailscale`. See [Remote access](/drone-agent/remote-access). `plugins.registry_url` is the extension registry the agent checks for revocations and opt-in updates whenever it has internet; it sends no key.
 
-The heartbeat runs every 5 seconds and is fixed; there is no setting for it or for the telemetry publish rate.
-
-<Warning>
-For `self_hosted`, `url` must point at the Convex **site** origin on `:3211` (HTTP actions: pairing register, heartbeat, command poll), not the client API on `:3210`. A `:3210` URL sends the register call to the wrong origin and returns 404. See [Self-hosting: Agent](/developers/self-hosting/agent).
-</Warning>
-
-### Pairing backend URL
-
-`pairing.convex_url` is the origin the pairing beacon and heartbeat call. A self-hosted deployment must set it to its own site origin: setting `server.mode: self_hosted` and filling `server.self_hosted` is not enough on its own. See [Self-hosting: Agent](/developers/self-hosting/agent).
-
-### MQTT broker TLS
-
-The telemetry gateway always connects to the broker over TLS, verified against the system trust store, and authenticates as the device id unless `server.mqtt_username` names another user. `server.mqtt_plaintext_dev: true` turns TLS off for a development broker; the password then crosses the network in clear text.
+Older configs that still carry the retired `server:` block or the old pairing-backend and video-relay keys are cleaned on upgrade: the agent drops those keys when it loads the file.
 
 ### LAN transport
 
-The HTTP API on port 8080 is plain HTTP on the LAN, with the pairing key at the auth edge. There is no device TLS or WireGuard setting: keep the node on a network you trust, or reach it through the cloud relay or a tunnel. See [Hardening](/operations/hardening).
+The HTTP API on port 8080 is plain HTTP on the LAN, with the pairing key at the auth edge. There is no device TLS or WireGuard setting: keep the node on a network you trust, or reach it over your tailnet, where Tailscale encrypts every connection and the HTTPS publish adds TLS. See [Hardening](/operations/hardening).
 
 ### Video mode and codec
 
 ```yaml
 video:
-  mode: "wfb"      # wfb (radio; boots the thumbnail profile until a hero is chosen) | disabled | other values run LAN/cloud-only at full rate
+  mode: "wfb"      # wfb (radio; boots the thumbnail profile until a hero is chosen) | disabled | other values run LAN-only at full rate
   camera:
     codec: "h264"
 ```
@@ -206,7 +184,7 @@ Each table is generated from the config schema. Secret keys show "Secret, not sh
 | `mcp` | [MCP server](/developers/mcp-server) |
 | `network` | [Wi-Fi access point](/ground-agent/wifi-ap) |
 | `radio` | [ELRS and CRSF control lane](/ground-agent/elrs-crsf-control-lane) |
-| `remote_access`, `server` | [Cloud relay](/drone-agent/cloud-relay) |
+| `remote_access` | [Remote access](/drone-agent/remote-access) |
 | `storage` | [Drone Agent diagnostics](/drone-agent/diagnostics) |
 | `swarm` | [Swarm bus](/drone-agent/swarm-bus) |
 | `ui` | [Agent dashboard: Settings](/drone-agent/dashboard-settings) |
@@ -279,9 +257,6 @@ Each table is generated from the config schema. Secret keys show "Secret, not sh
   </Accordion>
   <Accordion title="sensors">
     <AgentConfigSensors />
-  </Accordion>
-  <Accordion title="server">
-    <AgentConfigServer />
   </Accordion>
   <Accordion title="simulation">
     <AgentConfigSimulation />

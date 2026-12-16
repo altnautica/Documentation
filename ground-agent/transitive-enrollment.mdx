@@ -12,10 +12,10 @@ You do not add the drone by hand. While the chain is up, it enrolls itself.
 
 ```text
 Mission Control  ->  Ground station  ->  (WFB-ng radio)  ->  Drone
-   (LAN or cloud)        (paired)                         (linked over the air)
+   (LAN or Tailscale)    (paired)                         (linked over the air)
 ```
 
-You pair with the ground station once, by hostname or IP on the LAN or through the cloud relay. The ground station is already linked to the drone over the radio. Mission Control reads the drone's identity from the ground station's status and registers the drone as its own node.
+You pair with the ground station once, by hostname or IP on the LAN, or by its address on your tailnet. The ground station is already linked to the drone over the radio. Mission Control reads the drone's identity from the ground station's status and registers the drone as its own node.
 
 ## What you see
 
@@ -29,7 +29,7 @@ The drone's video and telemetry, which already reach the ground station over the
 
 ## Reach provenance
 
-Every node states how it is reached, so you can tell a direct link, a cloud link and a relayed link apart. A relayed node also shows the health of the radio hop: a stale hop renders as stale, and a link whose radio reception is not confirmed renders as "WFB link unverified" rather than healthy.
+Every node states how it is reached, so you can tell a LAN link, a Tailscale link and a radio-relayed link apart. A relayed node also shows the health of the radio hop: a stale hop renders as stale, and a link whose radio reception is not confirmed renders as "WFB link unverified" rather than healthy.
 
 ## Several drones
 
@@ -46,6 +46,6 @@ If you later pair directly with a drone that enrolled transitively (it joins you
     Where relayed nodes and their reach appear.
   </Card>
   <Card title="Connect Mission Control" icon="plug" href="/mission-control/connecting">
-    Direct and cloud connections.
+    LAN and Tailscale connections.
   </Card>
 </CardGroup>

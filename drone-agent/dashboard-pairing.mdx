@@ -1,18 +1,18 @@
 ---
 title: "Agent dashboard: Pairing"
 sidebarTitle: "Pairing"
-description: "Link this node to its Mission Control owner, accept a code, approve phone receivers, or unpair."
+description: "See whether this node is paired with Mission Control, find the address to add it with, approve phone receivers, or unpair."
 icon: "link"
 ---
 
 import PairingKinds from "/snippets/pairing-kinds.mdx";
 
-Link this node to its Mission Control owner. An unpaired node publishes a code here; pairing binds it to one owner until it is unpaired. A node has one owner at a time.
+Link this node to its Mission Control owner. Pairing binds the node to one owner until it is unpaired. A node has one owner at a time.
 
 <PairingKinds />
 
 <Frame caption="Pairing on an unpaired drone, opened from its LAN.">
-  ![Agent dashboard Pairing page with the awaiting pair badge, the pairing code and the Accept from Mission Control form](/images/drone-agent/dashboard/pairing.png)
+  ![Agent dashboard Pairing page for an unpaired drone](/images/drone-agent/dashboard/pairing.png)
 </Frame>
 
 ## Pairing
@@ -20,20 +20,11 @@ Link this node to its Mission Control owner. An unpaired node publishes a code h
 The **Pairing** card shows one of two states:
 
 - **paired:** the owner id and the time it was paired, plus an **Unpair** button.
-- **awaiting pair:** the pairing code. The code is reported only while the node is unpaired, and only to a browser on the node's own networks. Elsewhere the card reads "The code is shown only on this node's own networks. Open the dashboard from the node's LAN, hotspot or USB link to read it."
+- **awaiting pair:** "Add this node in Mission Control:" followed by the node's address (its `.local` name or LAN IP, or its Tailscale HTTPS address when published), with a copy button.
 
-How you pair depends on the cloud posture set in [Settings → Cloud](/drone-agent/dashboard-settings#cloud):
+To pair, open **Add a node** in Mission Control, pick the node from the list discovered on your network or enter that address, and click **Pair**. No account or code is involved. See [Pairing](/drone-agent/pairing).
 
-- **Local only (default):** in Mission Control open **Pair New Node** and enter the node's hostname or IP. Until then the PAIR tile on Home reads `n/a · local mode`.
-- **Altnautica relay or self-hosted:** enter the code from this page in Mission Control, or use **Accept from Mission Control** below.
-
-Once linked, the PAIR tile on Home and the Cloud Relay panel show the paired state.
-
-## Accept from Mission Control
-
-Shown only while the node is unpaired. Paste the code Mission Control shows into **Accept code from Mission Control** and press **Pair**.
-
-This works in a cloud or self-hosted posture only. In local mode the agent refuses with `no_backend` and tells you to pair directly from Mission Control by hostname or IP instead.
+Once linked, the PAIR tile on Home shows the paired state.
 
 ## Phone receivers (ground station)
 
@@ -47,8 +38,7 @@ Press **Unpair** and confirm **Unpair this drone?** (or **Unpair this ground sta
 
 | Endpoint | Used for |
 | --- | --- |
-| `GET /api/pairing/info` | pairing state, owner and code (every 5 s) |
-| `POST /api/pairing/accept` | Accept from Mission Control |
+| `GET /api/pairing/info` | pairing state and owner (every 5 s) |
 | `POST /api/pairing/unpair` | Unpair |
 | `GET /api/v1/ground-station/wfb/invite` | waiting phones (ground station) |
 | `POST /api/v1/ground-station/wfb/invite/{id}/approve`, `.../reject` | phone decisions (ground station) |
@@ -56,11 +46,11 @@ Press **Unpair** and confirm **Unpair this drone?** (or **Unpair this ground sta
 ## Troubleshooting
 
 <AccordionGroup>
-  <Accordion title="No code is shown">
-    The node is already paired, or your browser is not on the node's own network. Open the dashboard from the node's LAN, hotspot or USB link. A local-only node pairs from Mission Control by hostname or IP and needs no code.
+  <Accordion title="Mission Control does not list the node">
+    Check that the computer running Mission Control is on the same network, and enter the address shown on this page by hand. mDNS (`.local`) names do not cross routed networks or some guest Wi-Fi; use the IP instead.
   </Accordion>
-  <Accordion title="Accept says This device is already paired">
-    Unpair first, then accept the new code.
+  <Accordion title="Pair is refused">
+    The node is already paired (unpair it first), or the request reached it from outside its own networks, for example through a Cloudflare tunnel. Pair from the node's LAN, hotspot, USB link or tailnet.
   </Accordion>
 </AccordionGroup>
 

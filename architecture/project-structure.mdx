@@ -11,7 +11,7 @@ ADOS spans several repositories. Their licences are listed on [Open source](/get
 
 **Repository:** [github.com/altnautica/ADOSMissionControlGCS](https://github.com/altnautica/ADOSMissionControlGCS)
 
-**Stack:** Next.js 16, React 19, TypeScript, Zustand 5, Tailwind CSS 4, Leaflet, CesiumJS, Convex, Electron.
+**Stack:** Next.js 16, React 19, TypeScript, Zustand 5, Tailwind CSS 4, Leaflet, CesiumJS, Electron. No backend service.
 
 ```text
 ADOSMissionControlGCS/
@@ -44,7 +44,7 @@ ADOSMissionControlGCS/
 │   ├── stores/                  # Zustand stores
 │   ├── lib/                     # Core libraries
 │   │   ├── protocol/            # MAVLink and MSP: parser, adapters, encoders, transports
-│   │   ├── video/               # WebRTC (WHEP and MQTT-signalled) and MSE playback
+│   │   ├── video/               # WebRTC (WHEP) and HLS playback
 │   │   ├── agent/               # Agent client: pairing, status, capabilities
 │   │   ├── plugins/             # Extension runtime, capabilities, slot registry
 │   │   ├── dronecan/, can/      # DroneCAN
@@ -55,15 +55,10 @@ ADOSMissionControlGCS/
 │   ├── i18n.ts                  # Translation setup
 │   └── types/
 ├── locales/                     # Translations, one JSON file per language (en.json is the source)
-├── convex/                      # Convex backend: schema, HTTP actions, cloud relay tables
 ├── electron/                    # Desktop app (main process, native UDP and TCP sockets, updater)
 ├── tools/
 │   ├── sitl/                    # ArduPilot SITL launcher and WebSocket bridge
-│   ├── mavlink-bridge/          # Local bridge for UDP and TCP links from a browser
-│   ├── mqtt-bridge/             # Mosquitto broker deployment
-│   ├── video-relay/             # RTSP to fragmented MP4 over WebSocket
-│   ├── selfhost/                # All-in-one self-host stack
-│   └── deploy/                  # Self-host deploy tool
+│   └── mavlink-bridge/          # Local bridge for UDP and TCP links from a browser
 ├── public/                      # Static assets
 ├── scripts/                     # Build and maintenance scripts
 ├── tests/
@@ -88,9 +83,7 @@ ADOSMissionControlGCS/
 | `src/hooks/use-panel-params.ts` | The parameter hook every configuration panel uses |
 | `src/components/drone-detail/fc-nav-items.tsx` | The list of flight controller configuration panels |
 | `src/components/drone-detail/FcPanelRouter.tsx` | Maps a panel id to its component |
-| `src/lib/video/webrtc-client.ts` | WHEP and MQTT-signalled WebRTC client |
-| `convex/schema.ts` | Convex database schema |
-| `convex/http.ts` | Convex HTTP actions the agent calls (`/agent/status`, `/agent/commands`, ...) |
+| `src/lib/video/webrtc-client.ts` | WHEP WebRTC client |
 
 ## Drone Agent and Ground Agent
 
@@ -104,7 +97,7 @@ ADOSDroneAgent/
 │   ├── ados-supervisor/             # Gates, starts and supervises the systemd units
 │   ├── ados-mavlink-router/         # FC serial link, MAVLink IPC fan-out, vehicle-state snapshot, :8765 WebSocket
 │   ├── ados-control/                # Native HTTP front on :8080
-│   ├── ados-cloud/                  # Cloud relay: status heartbeat, command poll, MQTT relays, WebRTC signaling
+│   ├── ados-tailscale/              # Tailscale detection, install, login and HTTPS publish
 │   ├── ados-video/                  # Video pipeline: ffmpeg, MediaMTX and radio tap supervision
 │   ├── ados-radio/                  # WFB-ng link: adapter selection, monitor mode, TX, frequency hopping
 │   ├── ados-groundlink/             # Ground data plane: WFB receive, video fan-out, mesh
@@ -182,7 +175,6 @@ ADOSDroneAgent/
 | `crates/ados-supervisor/src/registry.rs` | The unit catalog: categories, profile and role gates, crash-loop handling |
 | `crates/ados-protocol/contracts.toml` | Every IPC contract and its version |
 | `crates/ados-control/src/routing.rs` | Which routes are native and which prefixes go to the residual API |
-| `crates/ados-cloud/src/mqtt/mod.rs` | The MQTT topics and broker selection |
 | `src/ados/bootstrap/profile_detect.py` | The fallback hardware fingerprint used when no profile is set |
 | `src/ados/hal/boards/*.yaml` | Board profiles |
 | `data/systemd/*.service` | The unit files |
@@ -245,7 +237,7 @@ ADOS-MCP/
 ADOSAndroidGCS/
 ├── app/                 # Application module
 ├── feature/             # Screens: cockpit, configure, connect, fleet, logs, node, plan, settings
-├── core/                # Shared modules: agent, cloud, data, database, designsystem, extensions, link, map, mavlink, model, skills, video
+├── core/                # Shared modules: agent, data, database, designsystem, extensions, link, map, mavlink, model, skills, video
 ├── radio/               # Radio modules: rx, usb
 ├── build-logic/         # Gradle convention plugins
 ├── baselineprofile/

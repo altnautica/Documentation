@@ -8,8 +8,8 @@ One airframe can carry several cameras: an EO, a wide EO, a thermal, a
 down-facing landing cam. Each one is a **leg**, and each leg is served as its own
 mediamtx path.
 
-Exactly one leg is the **primary**. It is the leg that rides the radio and the
-cloud relay. Every other leg is served over the LAN only.
+Exactly one leg is the **primary**. It is the leg that rides the radio. Every other leg is served directly by the
+agent only (over the LAN or Tailscale).
 
 ## One camera, or legs
 
@@ -74,7 +74,7 @@ regenerate it.
 |---|---|---|
 | `id` | `main` | The leg's immutable logical identity, its mediamtx path name and its WHEP id. |
 | `source` | `csi` | A device hint (`csi`, `usb`, `ip`), a device path, or a network URL. |
-| `role` | absent | `primary` designates the WFB and cloud stream. Any other value, or absent, is a LAN-WHEP-only secondary. |
+| `role` | absent | `primary` designates the WFB stream. Any other value, or absent, is a WHEP-only secondary. |
 | `match` | absent | A physical fingerprint (`usb`, `csi_sensor`, `csi_port`) that re-pins `source` back to `id` when a hot-plug renames the device node. |
 
 A `source` starting `rtsp://`, `rtsps://`, `http://` or `https://` is a network
@@ -125,7 +125,6 @@ be the detect source.
 | mediamtx path | Always `main`, whatever `id` you wrote | Its declared `id` |
 | WHEP URL | `http://<node>:8080/whep` | `http://<node>:8080/whep?camera=<id>` |
 | Rides the WFB radio | Yes | No |
-| Rides the cloud relay | Yes | No |
 | Carries the SEI metadata | Yes | No |
 | Attention switching | Yes | No |
 | Encoder | Agent-owned | Agent-owned for a local device; a mediamtx on-demand pull for a network URL |
@@ -137,7 +136,7 @@ Selection rules, in order:
 2. If no leg declares `role: primary`, the **first** leg in the list is the
    primary.
 
-The primary's path id is rewritten to `main` so the radio, the cloud relay and
+The primary's path id is rewritten to `main` so the radio and
 every downstream consumer keep one fixed path name. Its *declared* role string is
 preserved for the Mission Control label map, so a primary declared as `role: eo`
 still renders as an EO leg while being served at `main`.

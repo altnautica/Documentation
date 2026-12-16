@@ -31,7 +31,7 @@ This page covers the `ados` command on the node. Building and signing extensions
 Behaviour the table does not show:
 
 - `ados --version` prints the same value as `ados version`.
-- `ados pair` without options shows this node's Mission Control pairing information. `ados pair --role <drone|gs>` binds the WFB radio in that role instead. See [Pairing](/drone-agent/pairing) and [WFB-ng pairing](/drone-agent/wfb-pairing).
+- `ados pair` without options shows this node's pairing state and the address to add it with in Mission Control (`Add in Mission Control: <host>`). `ados pair --role <drone|gs>` binds the WFB radio in that role instead. See [Pairing](/drone-agent/pairing) and [WFB-ng pairing](/drone-agent/wfb-pairing).
 - `ados unpair --radio` also wipes the WFB bind; `--all` releases both.
 - `ados support-bundle` writes one redacted archive locally and sends nothing anywhere. `-o <path>` chooses where it lands.
 - `ados update --profile <drone|ground-station|workstation|compute|visor>` re-runs the upgrade against a different node profile. On a drone or ground station the update is refused while the vehicle is armed or its arm state is unknown; `--force-armed` overrides that refusal here and in the installer. See [Updating](/drone-agent/updating).
@@ -44,13 +44,14 @@ Behaviour the table does not show:
 | `ados config` | Inspect and migrate the on-disk agent config. |
 | `ados diag` | Per-hop verdicts on the video pipeline, the radio link, and storage wear. |
 | `ados hardware` | Inspect the persisted hardware snapshot and clear the hardware-check cache. |
-| `ados logs` | Query, tail, aggregate, export, and push the Black Box store. |
+| `ados logs` | Query, tail, aggregate and export the Black Box store. |
 | `ados mcp` | Manage AI-control (MCP) access tokens. |
 | `ados network` | Stable-MAC pinning, the operating-region posture, and the access point passphrase. |
 | `ados plugin` | Install, enable, disable, remove, inspect and read logs for extensions. |
 | `ados profile` | Show or override the node profile. |
 | `ados radio` | Inspect and tune the WFB-ng radio link, including pairing and the driver build. |
 | `ados record` | Start, stop, list, and clip ground-station recordings. |
+| `ados remote tailscale` | Install Tailscale, connect to your tailnet, publish over HTTPS, log out. See [Remote access](/drone-agent/remote-access). |
 
 <Note>
 Every subgroup except `ados logs` is hidden from `ados --help` so the first-run surface stays short. All of them are supported, and `ados <group> --help` works for each one.
@@ -82,7 +83,7 @@ Example output:
 
 ```text
 ▌ ADOS  my-drone · drone   v<version>
-  setup         67%    ● code 4F2K9B (enter in Mission Control)
+  setup         67%    ● unpaired: add in Mission Control at my-drone.local
 
 ▌ Reach this agent
   ➜  http://my-drone.local:8080
@@ -90,7 +91,7 @@ Example output:
 
   MAVLink FC    not connected
   Video         running  encoder=v4l2m2m  http://127.0.0.1:8889/main/
-  Cloud relay   configured (https://cloud.example.com)
+  Remote access tailscale running https://my-drone.example-tailnet.ts.net
   Cloudflare    disabled
 
 Next: Connect or configure the flight controller
@@ -157,9 +158,21 @@ Query the Black Box store: logs, telemetry history, discrete events and hardware
 
 The store is off by default. With it off, these commands print how to read the journal instead (`journalctl -u ados-supervisor -f`, or any `ados-*` unit), which is the log of record. Turn it on with `logging.store.enabled: true`; see [Black Box](/drone-agent/black-box).
 
-`ados logs push` uploads to **your** paired cloud account. For a support case use `ados support-bundle`, which writes a redacted archive locally and sends nothing.
+For a support case use `ados support-bundle`, which writes a redacted archive locally and sends nothing.
 
 `ados logs status --openapi` prints the OpenAPI document of the log query API.
+
+## `ados remote tailscale`
+
+```bash
+ados remote tailscale status
+sudo ados remote tailscale install
+sudo ados remote tailscale connect [--auth-key KEY]
+sudo ados remote tailscale https on|off
+sudo ados remote tailscale logout
+```
+
+`connect` prints a login link to approve the node in your Tailscale account, or logs in straight away with an auth key. `https on` publishes the node at `https://<node>.<tailnet>.ts.net`; it fails with `https_not_enabled_in_tailnet` until HTTPS certificates are enabled for your tailnet. See [Remote access](/drone-agent/remote-access).
 
 ## `ados network`
 

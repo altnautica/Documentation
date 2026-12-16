@@ -4,7 +4,7 @@ description: "SHA-256 signatures on every command sent to the flight controller,
 icon: "lock"
 ---
 
-MAVLink v2 includes an optional message-signing layer that stamps every outgoing frame with a 48-bit signature: the first 6 bytes of SHA-256 over a 32-byte shared secret, the frame, a link id and a timestamp. Once an ArduPilot flight controller holds a key, it rejects unsigned commands on every link except USB. A peer on the same WiFi, a compromised cloud relay or a rogue user on the local network then cannot inject arm, takeoff or parameter-write commands even if they reach the MAVLink stream.
+MAVLink v2 includes an optional message-signing layer that stamps every outgoing frame with a 48-bit signature: the first 6 bytes of SHA-256 over a 32-byte shared secret, the frame, a link id and a timestamp. Once an ArduPilot flight controller holds a key, it rejects unsigned commands on every link except USB. A peer on the same WiFi, a compromised remote path or a rogue user on the local network then cannot inject arm, takeoff or parameter-write commands even if they reach the MAVLink stream.
 
 In ADOS, the signing key lives in the Mission Control browser as raw bytes in that browser's IndexedDB. The agent never persists the key. It exposes a small REST surface so Mission Control can detect capability, push the key to the flight controller once, and clear it again.
 
@@ -107,7 +107,7 @@ Signing is managed from the Mission Control signing panel. For SSH-only diagnost
 
 What signing protects against:
 
-- Unauthorized command injection over the cloud relay path.
+- Unauthorized command injection over a remote path such as a tunnel or a shared tailnet.
 - A WiFi peer on the same access point sending arm or takeoff commands to your drone.
 - A compromised agent host forging commands to the flight controller, because the agent does not hold the key.
 

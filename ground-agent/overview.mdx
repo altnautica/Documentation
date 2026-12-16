@@ -14,7 +14,7 @@ It is the ADOS Drone Agent running with the `ground_station` profile. Same insta
 
 1. **Receives the drone link.** The ground node runs the WFB-ng radio receive path, so your laptop or phone never needs radio drivers.
 2. **Serves video and telemetry.** WebRTC (WHEP) for video, a MAVLink WebSocket for telemetry, and the agent's own dashboard and cockpit over HTTP.
-3. **Bridges to the cloud when you choose to.** The default cloud posture is local only. Once you pick a cloud or self-hosted posture in setup, telemetry flows to the cloud relay over whichever uplink is active (Ethernet, Wi-Fi client or a cellular modem).
+3. **Reachable from anywhere when you choose to.** Put the ground station on your Tailscale network from its dashboard, cockpit, terminal console or `ados remote tailscale`, and Mission Control reaches it, and the drones it carries, over whichever uplink is active (Ethernet, Wi-Fi client or a cellular modem). See [Remote access](/drone-agent/remote-access).
 
 ## How it fits together
 
@@ -26,7 +26,7 @@ flowchart LR
     GS -->|USB-C tether| Wired["Laptop or phone"]
     GS -->|HDMI| Monitor["Monitor and gamepad"]
     GS -->|Wi-Fi AP| Phone["Android GCS"]
-    GS -.->|Ethernet, Wi-Fi or cellular| Cloud["Cloud relay"]
+    GS -.->|Ethernet, Wi-Fi or cellular| Tailnet["Your tailnet"]
 ```
 
 ## Ways to connect

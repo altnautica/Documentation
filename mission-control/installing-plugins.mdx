@@ -28,10 +28,10 @@ A node with nothing installed shows "No extensions installed on this drone yet."
 
 | Source | How it reaches the node |
 |---|---|
-| Registry list | The node downloads the signed archive from its release URL. Mission Control needs a LAN path to the node. |
-| `.adosplug` file | Sent over the LAN when Mission Control can reach the node; otherwise uploaded and delivered through the cloud relay. |
+| Registry list | The node downloads the signed archive from its release URL. Mission Control needs a direct path to the node (LAN or Tailscale). |
+| `.adosplug` file | Sent straight to the node over the LAN or Tailscale. |
 
-You don't pick the transport; the dialog does, and names it while it installs ("LAN direct" or "cloud relay").
+Installs always go straight from Mission Control to the node; a node Mission Control cannot reach cannot be installed to.
 
 ## Review and install
 
@@ -44,9 +44,9 @@ Mission Control opens one review page before anything reaches the node. It shows
 - the flight controller parameters the extension expects and what it contributes to Mission Control;
 - its resource impact.
 
-Click **Install** to install and grant them; the button names how many permissions it grants. Progress then runs Uploading, Queued, Commanded, Downloading, Verifying, Installing, Enabling, Completed over the cloud relay, or Verifying, Installing, Enabling, Completed over the LAN. Verifying is where the node checks the signature; see [Signatures and trust](/drone-agent/plugins#signatures-and-trust).
+Click **Install** to install and grant them; the button names how many permissions it grants. Progress then runs Verifying, Installing, Enabling, Completed. Verifying is where the node checks the signature; see [Signatures and trust](/drone-agent/plugins#signatures-and-trust).
 
-When the install finishes, the dialog tells you whether the extension is enabled. A cloud install is queued until the node next checks in.
+When the install finishes, the dialog tells you whether the extension is enabled.
 
 If the vehicle is armed, Mission Control asks you to confirm ("Vehicle is armed") before it installs, enables, disables or removes an extension, because the action can drop the link or change flight behaviour.
 

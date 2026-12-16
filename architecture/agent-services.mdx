@@ -22,7 +22,7 @@ With one unit per function, a crashed `ados-video` restarts on its own and the M
 
 ## Rust and Python
 
-The long-running and safety-critical services are native Rust binaries in `/opt/ados/bin/`: the supervisor, the MAVLink router, the HTTP front, the cloud relay, the video pipeline, the radio, the ground receiver, the uplink router, the display, the logging daemon and the vision engine. Python, in the virtual environment at `/opt/ados/venv/`, carries the residual API behind the HTTP front, the setup webapp, HAL board detection and profile seeding, and AI sidecars such as the RKNN inference unit.
+The long-running and safety-critical services are native Rust binaries in `/opt/ados/bin/`: the supervisor, the MAVLink router, the HTTP front, the video pipeline, the radio, the ground receiver, the uplink router, the display, the logging daemon and the vision engine. Python, in the virtual environment at `/opt/ados/venv/`, carries the residual API behind the HTTP front, the setup webapp, HAL board detection and profile seeding, and AI sidecars such as the RKNN inference unit.
 
 Many unit names are older than their Rust binaries and stay stable so the commands you type keep working:
 
@@ -112,7 +112,7 @@ All sockets live in `/run/ados/` (override with `ADOS_RUN_DIR`). Every length-pr
 | LENGTH (4 bytes, big-endian) | MAVLink v1 or v2 frame (LENGTH bytes) |
 ```
 
-The router fans every frame from the flight controller out to all connected readers, such as the cloud relay and the HTTP front. It is a publish-subscribe socket: every reader gets every frame. Versioning follows MAVLink itself.
+The router fans every frame from the flight controller out to all connected readers, such as the HTTP front and the vision services. It is a publish-subscribe socket: every reader gets every frame. Versioning follows MAVLink itself.
 
 ### Vehicle-state socket
 

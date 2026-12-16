@@ -21,8 +21,8 @@ Navigation installs on one drone at a time. Each drone keeps its own permission 
 
 1. Open the drone, go to **Agent**, and under **Software** click **Extensions**. A drone with nothing installed shows "No extensions installed on this drone yet."
 2. Pick the source:
-   - **From the registry.** Find **ADOS Navigation** in the list of available extensions and click **Install**. The drone fetches the signed archive itself, so this needs a LAN path from Mission Control to the drone.
-   - **From a file.** Click **Install extension on this drone** (or **Install from file**) and choose a downloaded `.adosplug`. Mission Control sends it over the LAN when it can reach the drone, and through the cloud relay when it can't.
+   - **From the registry.** Find **ADOS Navigation** in the list of available extensions and click **Install**. The drone fetches the signed archive itself, so this needs a direct path (LAN or Tailscale) from Mission Control to the drone.
+   - **From a file.** Click **Install extension on this drone** (or **Install from file**) and choose a downloaded `.adosplug`. Mission Control sends it straight to the drone over the LAN or Tailscale.
 3. Read the review page. It shows the description, compatibility, the permissions, the flight controller parameters the extension expects, the publisher and signer, and the resource impact.
 4. Click **Install**. The button names how many permissions the install grants.
 
@@ -30,7 +30,7 @@ Navigation installs on one drone at a time. Each drone keeps its own permission 
   ![Mission Control install review page for ADOS Navigation with its permissions, details and the Install button that grants 11 permissions](/images/extensions/navigation/install-review.png)
 </Frame>
 
-Progress runs Uploading, Queued, Commanded, Downloading, Verifying, Installing, Enabling, Completed over the cloud relay. A LAN install skips the first four and runs Verifying, Installing, Enabling, Completed.
+Progress runs Verifying, Installing, Enabling, Completed.
 
 The extension is **high** risk because it writes MAVLink that the flight controller fuses for position hold. It requests these permissions:
 

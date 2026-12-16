@@ -198,7 +198,7 @@ agent:
 | Field | Required | Notes |
 |-------|----------|-------|
 | `path` | yes | Destination inside the plugin's install directory. A relative path; each `path` appears once. |
-| `source` | yes | An `https://` URL. It must be on the same host allowlist as a URL install (GitHub release hosts, S3, the cloud relay's archive hosts, `localhost`), and every redirect hop is checked. |
+| `source` | yes | An `https://` URL. It must be on the same host allowlist as a URL install (GitHub release hosts, S3, `localhost`), and every redirect hop is checked. |
 | `sha256` | yes | 64 lowercase hex characters. |
 | `size_bytes` | yes | The exact size, 1 byte to 1 GiB. |
 | `profiles` | no | Node profiles that fetch it. Absent means every profile. |
@@ -460,8 +460,7 @@ and the `inlineSharedExternals()` esbuild plugin from
 `react-dom/client` and `react/jsx-runtime` imports at it. The `host` gives
 the module the same capability-gated context an iframe half gets, plus
 `agent.fetch` and `agent.websocket` against the plugin's own
-[HTTP passthrough](#plugin-http), `assetUrl` for files in `gcs/`, the
-plugin's cloud records, and navigation between its pages.
+[HTTP passthrough](#plugin-http), `assetUrl` for files in `gcs/`, and navigation between its pages.
 
 Before importing, Mission Control fetches the node's
 `GET /api/plugins/<id>/attestation` and `GET /api/plugins/<id>/manifest`
@@ -471,7 +470,7 @@ manifest's hash matches its attested digest and it declares
 `isolation: inline`, and the module's hash matches the digest listed for
 `gcs.entrypoint`. A module that fails any check shows an error card; it
 never falls back to an iframe. An inline half loads from the node over the
-LAN or the relay proxy, not from a cloud-stored bundle.
+LAN, the tailnet or the relay proxy, never from a remote server.
 
 ## All fields
 

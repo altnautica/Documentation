@@ -1,8 +1,8 @@
 ---
 title: "MCP tab"
-description: "The Mission Control MCP tab: connect an AI client to your drones over the LAN with the setup wizard, or mint scoped credentials for cloud reach."
+description: "The Mission Control MCP tab: connect an AI client to your drones over the LAN or your tailnet with the setup wizard."
 icon: "robot"
-keywords: ["ados", "mission control", "mcp", "ai", "claude", "credentials"]
+keywords: ["ados", "mission control", "mcp", "ai", "claude", "tailscale"]
 ---
 
 The **MCP** tab (`/mcp`) sets up ADOS MCP, a Model Context Protocol connector you run on your own machine. With it, an AI client such as Claude Code, Cursor or Claude Desktop can read your drones and, within the scopes you grant, operate them. No model runs on the drone. The connector itself, its tools and the agent-side token settings are documented on [MCP server and AI control](/developers/mcp-server).
@@ -13,12 +13,7 @@ The **MCP** tab (`/mcp`) sets up ADOS MCP, a Model Context Protocol connector yo
 
 ## What it does
 
-Without any MCP credential, the tab shows the landing page: **Control your drones from your AI assistant**. It explains the three things the connector gives an AI client (**Read everything**, **Operate the fleet**, **Safe by design**) and offers two ways in:
-
-- **Connect a LAN drone**: the local setup wizard. No sign-in needed.
-- **Set up cloud access**: mint a credential for reach through the cloud relay. Needs sign-in.
-
-After you mint a credential, the tab becomes the MCP console.
+The tab opens on the landing page: **Control your drones from your AI assistant**. It explains the three things the connector gives an AI client (**Read everything**, **Operate the fleet**, **Safe by design**) and opens the setup wizard. No account is needed: the connector talks to each node directly with that node's own pairing key.
 
 <Warning>
 An AI client with flight scope can command a real aircraft. Grant the narrowest access that does the job, and read [Safety](/operations/safety) before you allow flight actions.
@@ -26,7 +21,7 @@ An AI client with flight scope can command a real aircraft. Grant the narrowest 
 
 ## Setup wizard
 
-**Connect a LAN drone** opens **Set up ADOS MCP**, five steps:
+The wizard, **Set up ADOS MCP**, has five steps:
 
 1. **Before you start**: pick how to run the server with the **Docker** / **From source** toggle. Docker (the default) needs only Docker and an MCP client. From source needs Node.js 20 or newer, git, pnpm (`npm install -g pnpm`), and an MCP client.
 2. **Get the server**: with Docker, create the data folder and pull the image:
@@ -44,22 +39,9 @@ An AI client with flight scope can command a real aircraft. Grant the narrowest 
    ./scripts/setup.sh
    ```
 
-3. **Pick your drones**: **Control all my drones** (the default) or **Choose specific drones instead**, plus **Also auto-adopt new drones on my LAN** (off unless you turn it on). Only drones paired over the LAN are listed; each connection uses that drone's own pairing key, so nothing routes through the cloud.
+3. **Pick your drones**: **Control all my drones** (the default) or **Choose specific drones instead**, plus **Also auto-adopt new drones on my LAN** (off unless you turn it on). Only drones you have paired are listed; each connection uses that drone's own pairing key and goes straight to the drone.
 4. **Add it to your client**: one drone gives a `claude mcp add` command for `--target agent <host>` with the pairing key in `ADOS_MCP_AGENT_KEY`. Several drones give one command for `--target local-fleet` with every drone's address and key in `ADOS_MCP_FLEET`, or a downloadable `ados-fleet.json` instead. Each has a `.mcp.json` alternative that reads the secret from your environment, so the file is safe to commit. Docker recipes forward each key into the container with `-e NAME`, so it never appears in the `docker` arguments, and mount `~/.ados/mcp` so the audit trail persists and the activity rail works.
 5. **Check the connection**: probes each drone over the LAN and reports **Reachable** or **Unreachable**, with **Check again**. The command it shows runs the connector with `--verify`, which checks auth and reachability, prints the result and exits.
-
-## Credentials console
-
-Signed in with at least one credential, the tab shows the console. Its sidebar has:
-
-- **Overview**: credential count, active count and last activity.
-- **Connect**: the LAN recipe again, and **Manage from anywhere** with the Claude Code command and a `.mcp.json` snippet for cloud reach. The same **Docker** / **From source** toggle picks how the recipes launch the connector.
-- **Credentials**: every credential with created and last-used dates, status (**Active**, **Revoked** or **Expired**), **Details** and **Revoke**.
-- **Scopes & roles**: what each scope group allows: read, safe_write, admin, flight, destructive and secret_read.
-- **Built-in tools** and **Extensions**: the tools the connector exposes, including tools from installed extensions.
-- **Audit log**: every call with its outcome (**Allowed**, **Confirmed**, **Denied** or **No operator**).
-
-**Generate a credential** asks for a name, the access level (**Read only**, **Operate** or **Full control**), the nodes it may reach, and an expiry (**Never**, **In 24 hours**, **In 7 days** or **In 30 days**). The credential is shown once under **Copy your credential now**; copy it then, because only a hash is stored. The connector uses it in `ADOS_MCP_TOKEN` with `--target fleet --gcs prod`.
 
 ## Activity rail
 
@@ -67,7 +49,7 @@ The **MCP** button on the right rail opens **MCP Activity**: live tool calls as 
 
 ## Remote reach
 
-A credential minted here reaches your fleet through the cloud relay, so the AI client works when you are off the drone's network. Each request is checked against the credential's scope and allowed nodes, and recorded in the audit log. Revoking a credential cuts it off immediately. Tools that need a direct connection to the agent are not available through a cloud credential.
+The connector reaches nodes the same way Mission Control does: directly. To use it away from the drone's network, run it on any machine on your tailnet and point it at the node's `.ts.net` address (for example `--target agent https://drone-1.example-tailnet.ts.net`). See [Remote access](/mission-control/remote-access) and [MCP server and AI control](/developers/mcp-server).
 
 ## Next steps
 
@@ -75,7 +57,7 @@ A credential minted here reaches your fleet through the cloud relay, so the AI c
   <Card title="MCP server and AI control" icon="robot" href="/developers/mcp-server">
     The connector, its tools and the agent's token settings.
   </Card>
-  <Card title="Cloud features" icon="cloud" href="/mission-control/cloud-features">
-    Sign-in, roles and the cloud relay.
+  <Card title="Remote access" icon="globe" href="/mission-control/remote-access">
+    Put nodes on your tailnet and reach them from anywhere.
   </Card>
 </CardGroup>

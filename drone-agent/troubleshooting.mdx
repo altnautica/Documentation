@@ -1,7 +1,7 @@
 ---
 title: "Drone Agent troubleshooting"
 sidebarTitle: "Troubleshooting"
-description: "Fix common Drone Agent problems: flight controller not detected, no video, radio link down, cloud disconnected, agent not starting."
+description: "Fix common Drone Agent problems: flight controller not detected, no video, radio link down, remote access not working, agent not starting."
 icon: "wrench"
 ---
 
@@ -178,46 +178,34 @@ With the [Black Box store](/drone-agent/black-box) turned on, use `ados logs que
   </Accordion>
 </AccordionGroup>
 
-## Cloud disconnected
+## Remote access not working
 
-**Symptoms:** The drone does not appear in Mission Control over the cloud. `ados` shows cloud disconnected.
+**Symptoms:** The node is not reachable at its Tailscale address, or the Remote access card is stuck.
 
 <AccordionGroup>
-  <Accordion title="Check internet connectivity">
+  <Accordion title="Check the Tailscale state">
+    ```bash
+    ados remote tailscale status
+    ```
+
+    `NeedsLogin`: run `sudo ados remote tailscale connect` and open the login link. `NeedsMachineAuth`: approve the node at [login.tailscale.com/admin/machines](https://login.tailscale.com/admin/machines). Not installed: `sudo ados remote tailscale install`; the log is at `/var/log/ados/tailscale-install.log`.
+  </Accordion>
+
+  <Accordion title="HTTPS publish refused">
+    `https_not_enabled_in_tailnet` means HTTPS certificates are off for your tailnet. Enable them at [login.tailscale.com/admin/dns](https://login.tailscale.com/admin/dns) and run `sudo ados remote tailscale https on` again. The first request after publishing can take about 20 seconds while the certificate is issued.
+  </Accordion>
+
+  <Accordion title="Check internet connectivity and the clock">
     ```bash
     ping -c 3 example.com
-    ping -c 3 mqtt.example.com   # your configured MQTT broker host
+    date
     ```
 
-    If both fail, the board has no internet. Check WiFi, Ethernet or cellular.
+    No reply means the board has no internet: check Wi-Fi, Ethernet or cellular. TLS and Tailscale login need an accurate clock; if `date` is off by more than a few minutes, run `sudo timedatectl set-ntp true`.
   </Accordion>
 
-  <Accordion title="Check pairing">
-    Run `ados`. If the agent is not paired with Mission Control, follow [Pairing](/drone-agent/pairing).
-  </Accordion>
-
-  <Accordion title="Check the MQTT connection">
-    ```bash
-    sudo journalctl -u ados-cloud -n 50
-    ```
-
-    Common causes: DNS resolution failure (check `/etc/resolv.conf`), TLS certificate errors from clock skew, or an API key mismatch.
-  </Accordion>
-
-  <Accordion title="Check clock synchronization">
-    TLS needs an accurate clock. If `date` is off by more than a few minutes, enable NTP:
-
-    ```bash
-    sudo timedatectl set-ntp true
-    ```
-  </Accordion>
-
-  <Accordion title="Check server mode">
-    ```bash
-    ados status --json
-    ```
-
-    The agent is local-only by default. To use the cloud relay or a self-hosted server, open dashboard **Settings** → **Cloud** (see [Agent dashboard: Settings](/drone-agent/dashboard-settings)) and choose the server mode.
+  <Accordion title="Check the device you connect from">
+    The computer or phone running Mission Control must run Tailscale on the same tailnet. Check that `https://<node>.<tailnet>.ts.net/api/ping` opens in a browser on it. See [Remote access](/drone-agent/remote-access#troubleshooting).
   </Accordion>
 </AccordionGroup>
 
@@ -287,9 +275,9 @@ With the [Black Box store](/drone-agent/black-box) turned on, use `ados logs que
 
 <AccordionGroup>
   <Accordion title="Check which path the GCS is using">
-    `controlRttMs` is the round-trip time of the control link, measured against the agent's `GET /api/ping`. A few tens of milliseconds is a healthy LAN link. Hundreds of milliseconds points to the MQTT relay or a busy network. Seconds means the GCS is on the cloud command-queue path, which suits monitoring but not hands-on flying.
+    `controlRttMs` is the round-trip time of the control link, measured against the agent's `GET /api/ping`. A few tens of milliseconds is a healthy LAN link. A tailnet link adds the internet path between you and the node; hundreds of milliseconds points to a relayed Tailscale connection or a busy network.
 
-    For low-latency control, connect over the LAN: serve Mission Control over plain HTTP (`http://localhost:4000` or `http://<lan-ip>:4000`) and pair the agent by IP so the GCS uses the direct WebSocket path.
+    For low-latency control, connect over the LAN: use the desktop app or a Mission Control served on the LAN, and add the node by IP so the GCS uses the direct WebSocket path. `tailscale status` on either end shows whether the tailnet path is direct or relayed.
   </Accordion>
 
   <Accordion title="Confirm the agent is reachable directly">
@@ -299,7 +287,7 @@ With the [Black Box store](/drone-agent/black-box) turned on, use `ados logs que
     curl -s -o /dev/null -w "%{time_total}\n" http://192.168.1.50:8080/api/ping
     ```
 
-    Well under a second confirms a healthy direct link. If this is slow or times out while the cloud path works, fix LAN reachability to get the fast path back.
+    Well under a second confirms a healthy direct link. If this is slow or times out while the tailnet path works, fix LAN reachability to get the fast path back.
   </Accordion>
 </AccordionGroup>
 
@@ -320,6 +308,6 @@ See [Support](/operations/support) for what the bundle contains and what makes a
     Every `ados diag` verdict and what it measures.
   </Card>
   <Card title="Troubleshooting by area" icon="life-ring" href="/operations/troubleshooting">
-    Ground station, mesh, extensions and self-hosting problems.
+    Ground station, mesh, extensions and remote access problems.
   </Card>
 </CardGroup>

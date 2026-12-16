@@ -1,14 +1,14 @@
 ---
 title: "Mission Control video"
 sidebarTitle: "Video feed"
-description: "Where live video appears in Mission Control, the Auto, LAN Direct, P2P MQTT and Off transports, the video card controls and troubleshooting."
+description: "Where live video appears in Mission Control, the Auto, LAN Direct and Off transports, video over Tailscale, the video card controls and troubleshooting."
 icon: "video"
 ---
 
 Mission Control plays live H.264 video from a Drone Agent over WebRTC. The agent encodes with the board's hardware encoder when one is present, and falls back to software libx264 otherwise. Encoder and camera settings are per node; see [Video pipeline](/drone-agent/video-pipeline).
 
 <Frame caption="The video card with the transport switcher open.">
-  ![Mission Control video card showing live demo video and the transport menu with Auto, LAN Direct, P2P MQTT and Off](/images/mission-control/video-transport.png)
+  ![Mission Control video card showing live demo video and the transport menu](/images/mission-control/video-transport.png)
 </Frame>
 
 ## Where video appears
@@ -21,24 +21,27 @@ Mission Control plays live H.264 video from a Drone Agent over WebRTC. The agent
 
 ## Transports
 
-The video card's transport switcher has four options:
+The video card's transport switcher has three options:
 
 | Option | What it does |
 |---|---|
-| **Auto (best of LAN, P2P)** | The default. Tries LAN Direct, then P2P MQTT. |
-| **LAN Direct** | WebRTC (WHEP) straight to the agent on your network. Unavailable with **No agent on LAN**. |
-| **P2P MQTT** | WebRTC with the offer and answer relayed through the MQTT broker; media still flows peer to peer. Needs a paired agent; unavailable with **Agent not paired**. |
+| **Auto** | The default. Tries direct WebRTC to the agent, then HLS from the same agent. |
+| **LAN Direct** | WebRTC (WHEP) straight to the agent, on your network or over your tailnet. Unavailable when Mission Control has no direct path to the agent. |
 | **Off** | No video. |
 
 The pill on the card shows the active transport (for example **AUTO · LAN DIRECT**), the link latency, and states such as **CONNECTING…**, **RETRYING IN {n}s** or **AUTO · FAILED**. Your choice persists across sessions.
 
+Video always comes straight from the agent. There is no relay server in the path.
+
 ### Auto cascade
 
-1. **LAN Direct**, with a 10 second timeout. Skipped when Mission Control is served over HTTPS, because the page cannot fetch the agent's plain-HTTP endpoint.
-2. **P2P MQTT**, with a 35 second timeout (broker connect, answer and first frame).
+1. **WebRTC (WHEP)** to the agent's address, with a 10 second timeout.
+2. **HLS** from the same address, when WebRTC cannot form a media path (for example over some tailnet or cellular paths). HLS adds a few seconds of latency.
 3. If both fail, the pill reads **AUTO · FAILED** and the menu shows each transport's error.
 
-There is no cloud video rung in the cascade. On networks that block peer-to-peer (for example symmetric NAT on some cellular carriers), P2P MQTT fails; use a network without symmetric NAT.
+### Over Tailscale
+
+For a node published on your tailnet, WHEP and HLS ride the node's HTTPS address, for example `https://drone-1.example-tailnet.ts.net/whep`. The agent offers its Tailscale address as a WebRTC candidate. See [Remote access](/mission-control/remote-access).
 
 ### LAN Direct
 
@@ -50,7 +53,7 @@ A drone that shares the WFB radio channel boots on the low-rate `thumbnail` prof
 
 ### ICE
 
-The agent's WebRTC media uses UDP port 8189 on every interface. On the LAN profile it offers host candidates only. The cloud-relay profile adds five STUN servers (`stun.l.google.com`, `stun1.l.google.com` and `stun2.l.google.com` on 19302, `stun.cloudflare.com` and `global.stun.twilio.com` on 3478) and a TCP candidate on 8189. Candidate gathering times out after 2 seconds.
+The agent's WebRTC media uses UDP port 8189 on its LAN interfaces and its Tailscale interface, with host candidates only. Candidate gathering times out after 2 seconds.
 
 Expected latency per path is on [Video stack](/architecture/video-stack).
 
@@ -76,10 +79,10 @@ For an HDMI screen on a ground station, use the agent's own on-box cockpit at `h
     On the agent, run `ados diag video` and check that a camera is detected and the video service is running. See [Video pipeline](/drone-agent/video-pipeline).
   </Accordion>
   <Accordion title="LAN Direct is unavailable">
-    Mission Control has no reachable agent on the LAN for this drone, or the page is served over HTTPS. Pair the agent by hostname or IP from a page served over plain HTTP, or use the desktop app.
+    Mission Control has no direct path to this agent. On an HTTPS page in a browser other than Chrome, plain LAN addresses are blocked: use the desktop app, a copy served over plain HTTP, or the node's Tailscale HTTPS address.
   </Accordion>
-  <Accordion title="P2P MQTT fails">
-    The agent must be paired to your account and the MQTT broker reachable from both ends. Symmetric NAT blocks the peer-to-peer media path.
+  <Accordion title="Video plays only as HLS">
+    WebRTC could not form a media path, often over cellular or some tailnet paths. Check that UDP 8189 is not blocked between you and the node. HLS keeps working with a few seconds more latency.
   </Accordion>
   <Accordion title="High latency on LAN Direct">
     Check for Wi-Fi congestion and the node's encoder settings. Compare against the figures on [Video stack](/architecture/video-stack).

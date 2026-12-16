@@ -25,15 +25,14 @@ The install needs root. It installs to `/opt/ados/`, writes config to `/etc/ados
 
 ## Setup wizard
 
-On a fresh interactive install with none of the identity flags set, the installer opens a setup wizard in the terminal. After a welcome screen it walks seven screens. Each one shows the detected default, and Esc goes back a step:
+On a fresh interactive install with none of the identity flags set, the installer opens a setup wizard in the terminal. After a welcome screen it walks six screens. Each one shows the detected default, and Esc goes back a step:
 
-1. **Role**: pick what the device is: `drone`, `ground_station` or `workstation`. A `compute` or `visor` node is chosen with `--profile`.
+1. **Role**: pick what the device is: `drone`, `ground_station` or `workstation`. A `compute` or `visor` node is chosen with `--profile`. Tick **Reach it from anywhere (Tailscale)** to install Tailscale; the login link prints at the end.
 2. **Hardware**: a scan of the hardware categories that matter for that profile, each marked found or not detected.
 3. **Features**: a checklist of optional components, such as the Reconstruct extension.
 4. **Wi-Fi**: join a Wi-Fi network (including a hidden one), so the wired cable can be unplugged afterwards.
 5. **Name**: the node's hostname, which is also its `.local` mDNS name.
-6. **Pairing**: an optional Mission Control pairing code. This screen appears only for `drone` and `ground_station`.
-7. **Review**: confirm the answers and install, or jump back to change one.
+6. **Review**: confirm the answers (including **Reach**: Tailscale or on my network) and install, or jump back to change one.
 
 The wizard is skipped when a decisive flag is given, under `--yes`, `--non-interactive`, `--json` or `--quiet`, or when no terminal is attached.
 
@@ -49,7 +48,7 @@ The wizard is skipped when a decisive flag is given, under `--yes`, `--non-inter
   </Step>
 
   <Step title="Create the runtime">
-    Builds a Python virtual environment at `/opt/ados/venv/` for the Python-backed services, and fetches the prebuilt Rust service binaries (supervisor, MAVLink router, control front, cloud relay, video, radio, logging store and the rest) into `/opt/ados/bin/`.
+    Builds a Python virtual environment at `/opt/ados/venv/` for the Python-backed services, and fetches the prebuilt Rust service binaries (supervisor, MAVLink router, control front, video, radio, logging store and the rest) into `/opt/ados/bin/`.
   </Step>
 
   <Step title="Generate device identity">
@@ -69,15 +68,15 @@ The wizard is skipped when a decisive flag is given, under `--yes`, `--non-inter
   </Step>
 </Steps>
 
-## Install with pairing
+## Install with Tailscale
 
-If you have a pairing code from Mission Control, pass it during install:
+To install the agent, put it on your tailnet and publish it over HTTPS in one unattended pass, pass a Tailscale auth key:
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/altnautica/ADOSDroneAgent/main/scripts/install.sh | sudo bash -s -- --pair YOUR_CODE
+curl -sSL https://raw.githubusercontent.com/altnautica/ADOSDroneAgent/main/scripts/install.sh | sudo bash -s -- --tailscale-auth-key <key>
 ```
 
-The node pairs to your Mission Control account during installation and appears in Mission Control as soon as it connects. See [Pairing](/drone-agent/pairing).
+The key can also come from `ADOS_TAILSCALE_AUTH_KEY`, and is never echoed. Then add the node in Mission Control by its `https://<node>.<tailnet>.ts.net` address. See [Remote access](/drone-agent/remote-access) and [Pairing](/drone-agent/pairing).
 
 ## Upgrade an existing installation
 
@@ -100,6 +99,7 @@ Notes on specific flags:
 - `--display <auto|none|id>`: auto-detect (ground station default), opt out, or a display id the board profile declares. An undeclared id is rejected.
 - `--wifi-pass-file <path>`: file whose first line is the password for `--wifi-ssid`; keeps the secret off the command line. Omit it for an open network. The join never touches the interface your SSH session uses.
 - `--profile` accepts `ground_station`; use that spelling in scripts.
+- `--tailscale-auth-key <key>` (or `ADOS_TAILSCALE_AUTH_KEY`): after install, installs Tailscale, logs the node in to your tailnet and publishes it over HTTPS. The key is never echoed. See [Remote access](/drone-agent/remote-access).
 
 ### Unattended install
 

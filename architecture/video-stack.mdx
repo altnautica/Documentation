@@ -220,10 +220,9 @@ webrtcICEServers2: []              # LAN profiles gather no STUN
 
 UDP ICE is pinned to a single port, 8189, so a firewall rule is one line.
 
-STUN is configured only on the cloud-relay profile. On a LAN session the browser
-connects on host candidates, so every STUN entry would be pure handshake latency
-before the first frame. The relay profile carries five STUN servers and a TCP ICE
-candidate on 8189, because a relay can face a network that blocks UDP.
+No STUN is configured. The browser connects on host candidates (LAN addresses,
+plus the node's Tailscale address when Tailscale is up), so every STUN entry
+would be pure handshake latency before the first frame.
 
 ## Stage 5: Browser decode
 
@@ -232,41 +231,22 @@ decoder. Mission Control's `src/lib/video/webrtc-client.ts` handles WHEP
 negotiation, ICE gathering, track attachment and connection health.
 
 Video reaches a browser either from the ground station over the radio hop above,
-or over the cloud relay described below.
+or straight from the agent on the LAN or over your tailnet.
 
 ## Video transport modes
 
-Mission Control's transport switcher offers four modes:
+Mission Control's transport switcher offers three modes:
 
 | Mode | How it works | When to use |
 |------|-------------|-------------|
-| `auto` | Tries LAN WHEP first, falls back to MQTT-signalled WebRTC | Default |
-| `lan-whep` | WebRTC WHEP straight to the ground station's LAN address | WiFi AP, USB tether, Ethernet |
-| `p2p-mqtt` | WebRTC with the SDP exchange relayed over MQTT | Remote access with no port forwarding |
+| `auto` | Tries WebRTC WHEP first, falls back to HLS from the same agent | Default |
+| `lan-whep` | WebRTC WHEP straight to the agent, on the LAN or over the tailnet | WiFi AP, USB tether, Ethernet, Tailscale |
 | `off` | No video | Telemetry-only monitoring |
 
-Under `p2p-mqtt` the browser and the agent's `ados-cloud` service exchange SDP
-over MQTT:
-
-```text
-ados/{deviceId}/webrtc/offer                  browser publishes {"sessionId", "sdp"}, or {"sessionId", "close": true}
-ados/{deviceId}/webrtc/answer/{sessionId}     agent publishes the SDP answer, or an error document
-```
-
-On an offer, the agent posts the SDP to its local WHEP endpoint
-(`http://localhost:8889/main/whep`) and publishes MediaMTX's answer on that
-session's own answer topic, so concurrent viewers never see each other's SDP.
-A close message, or the browser's MQTT last will when it vanishes, ends the WHEP
-session. Once the exchange completes the media flows peer-to-peer through
-STUN-negotiated NAT traversal; the broker carries signalling only, never video.
-The full topic list is on
-[Cloud infrastructure](/architecture/cloud-infrastructure#mqtt-topics).
-
-<Note>
-`p2p-mqtt` needs internet access on both sides. Behind symmetric NAT, which some
-cellular carriers use, ICE negotiation can fail outright. The transport switcher
-reports the failing stage.
-</Note>
+Over Tailscale, WHEP and HLS ride the node's HTTPS address
+(`https://<node>.<tailnet>.ts.net/whep`). Video always comes straight from the
+agent; no relay server carries it. When WebRTC cannot form a media path, HLS on
+the same origin keeps video playing with a few seconds more latency.
 
 ## What is measured, and what is not
 
@@ -328,7 +308,7 @@ disk is the pre-roll ring, and clips are cut out of it after the fact with
   <Card title="Diagnostics" icon="stethoscope" href="/drone-agent/diagnostics">
     Run the per-hop video verdict with `ados diag video`.
   </Card>
-  <Card title="Cloud infrastructure" icon="cloud" href="/architecture/cloud-infrastructure">
-    The MQTT topics and the Convex status path.
+  <Card title="Remote access" icon="globe" href="/drone-agent/remote-access">
+    Video and control over your tailnet.
   </Card>
 </CardGroup>

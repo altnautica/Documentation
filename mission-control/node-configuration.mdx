@@ -28,7 +28,7 @@ Which pages appear depends on the node's profile. Configuration pages need a com
 | Fleet | **Swarm** | Drones that advertise swarm support |
 | Video & vision | **Cameras** (with a **Video** setup segment) | Drones |
 | | **Perception** (with a **Perception setup** segment) | Drones |
-| Cloud & remote | **Cloud relay** | Every node |
+| Remote access | **Remote access** (Tailscale and Cloudflare tunnel) | Every node |
 | System & safety | **Display** | Ground stations |
 | | **Operating region** | Drones and ground stations |
 | | **Self-heal**, **Security**, **Advanced** | Every node |
@@ -48,13 +48,12 @@ Each field confirms its write by reading the value back from the node, so a sett
 
 Some writes are refused while the drone is armed, for example changes that would restart the radio or MAVLink services. The page shows the refusal; disarm and try again.
 
-## Three ways to reach a node
+## Two ways to reach a node
 
 The Agent tab works over whichever path Mission Control has to the node:
 
-1. **LAN**: Mission Control talks to the agent directly.
-2. **Cloud relay**: reads and writes go through the cloud config path.
-3. **Radio**: a drone reached only through a ground station is configured over a tunnel that carries the request across the radio link to the drone.
+1. **Direct**: Mission Control talks to the agent on the LAN or over Tailscale.
+2. **Radio**: a drone reached only through a ground station is configured over a tunnel that carries the request across the radio link to the drone.
 
 ## Next steps
 

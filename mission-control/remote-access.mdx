@@ -1,0 +1,99 @@
+---
+title: "Remote access with Tailscale"
+sidebarTitle: "Remote access"
+description: "Reach your nodes from anywhere over your own Tailscale network: turn it on from Mission Control, publish the node over HTTPS, add it remotely and share it with another device."
+icon: "globe"
+keywords: ["remote access", "tailscale", "tailnet", "https", "vpn", "share node"]
+---
+
+Mission Control talks to your nodes directly. On the same network that is the node's LAN address. Away from it, the remote path is your own private network: ADOS supports [Tailscale](https://tailscale.com) on every surface. There is no Altnautica account and no relay server in between; traffic goes from your device to the node over your tailnet.
+
+Once a node is on your tailnet and published over HTTPS, it has an address like `https://drone-1.example-tailnet.ts.net`. Telemetry, MAVLink, video and the REST API all ride that one HTTPS origin, so it works from the hosted Mission Control, the desktop app, a self-run copy and the Android GCS.
+
+## What you need
+
+- A Tailscale account (free for personal use) and Tailscale installed on the computer or phone running Mission Control.
+- The node on any network with internet access during setup.
+- For HTTPS: **HTTPS certificates** enabled for your tailnet at [login.tailscale.com/admin/dns](https://login.tailscale.com/admin/dns). This is a one-time tailnet setting.
+
+## Turn on remote access for a node
+
+Open the node, then **Settings → Remote access**. The same card appears in the node's browser dashboard (**Settings → Remote access**), on the HDMI cockpit, in the terminal console and through `ados remote tailscale` on the node (see [Drone Agent remote access](/drone-agent/remote-access)). The Tailscale card sits above the Cloudflare tunnel card.
+
+The card follows the node's Tailscale state:
+
+| State | Card shows | Action |
+|---|---|---|
+| Not installed | "Tailscale is not installed on this node." | **Install Tailscale** runs Tailscale's official install script as a background job and shows progress and the last log lines. If it fails, the card shows the log tail and the manual command. |
+| Installing | Spinner and log tail | Wait |
+| Installed, not connected | "Tailscale is installed but not connected." | **Connect** shows a login link (open, copy or scan the QR): approve the node in your Tailscale account. Or expand **Use an auth key** and paste a key from your Tailscale admin console. |
+| Waiting for approval | "Waiting for your tailnet admin to approve this node." | Approve it at [login.tailscale.com/admin/machines](https://login.tailscale.com/admin/machines) |
+| Connected, HTTPS off in the tailnet | Node name, tailnet and `100.x` address; "HTTPS is off in your tailnet." | Enable HTTPS certificates at [login.tailscale.com/admin/dns](https://login.tailscale.com/admin/dns), then **Check again** |
+| Connected, not published | Node name, tailnet and address | **Publish over HTTPS** |
+| Published | `https://<node>.<tailnet>.ts.net` with copy, open and QR | **Use this address for this node**, **Stop publishing**, **Disconnect** |
+
+**Use this address for this node** saves the HTTPS address on the node's record in Mission Control so it can fall back to it when the LAN address is unreachable.
+
+**Stop publishing** and **Disconnect** ask for confirmation. Disconnect logs the node out of your tailnet, and Mission Control loses remote access to it. If you are connected through Tailscale at the time, the confirmation warns that you will lose this connection.
+
+<Note>
+The first request after publishing can take around 20 seconds while Tailscale issues the node's certificate.
+</Note>
+
+## How Mission Control picks an address
+
+Each node record holds its LAN address and, optionally, its Tailscale address.
+
+- On an `https:` page (such as the hosted Mission Control), only `https:` addresses are used directly, plus plain LAN addresses where the browser allows it (see below).
+- In the desktop app and on `http:` pages, Mission Control tries the LAN address first and the Tailscale address when the LAN probe fails.
+
+The connection chip on the node says which path is live: **LAN** or **Tailscale**. The Nodes view shows the reach as **Tailscale** for nodes reached over the tailnet.
+
+## Add a node you have never seen on your LAN
+
+1. Install Tailscale on this computer and log in to the same tailnet as the node.
+2. Put the node on your tailnet from its screen, its browser dashboard, or with `ados remote tailscale connect` on the node, and publish it over HTTPS.
+3. In Mission Control, open **Add a node → Tailscale**, paste the node's address (for example `https://drone-1.example-tailnet.ts.net`) and click **Pair**.
+
+The node lets a caller on its own tailnet pair, the same as a caller on its LAN. See [Pairing](/drone-agent/pairing).
+
+### Chrome's local network permission
+
+Chrome treats Tailscale addresses and private LAN addresses as your local network. The first time a page such as `https://command.altnautica.com` reaches a node there, Chrome asks for permission to access devices on your local network. Allow it; the Tailscale tab explains this before the first probe. If you blocked it, re-enable **Local network access** for the site in Chrome's site settings.
+
+## Share a node with another device
+
+A node paired in one Mission Control can be added to another (a second browser, a laptop, the Android GCS) without pairing again:
+
+- **Share node** in the node's menu shows a link and a QR code. The link opens `/pair#import=…` and carries the node's name, device ID, LAN address, Tailscale address and access key. The data sits in the URL fragment, so it never reaches a web server.
+- Or export a backup with **Include paired nodes** and import it on the other device. See [Data and backup](/mission-control/flight-logs#data-and-backup).
+
+<Warning>
+The share link contains the node's access key. Anyone with it can control the node. Send it only over a channel you trust.
+</Warning>
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| **Publish over HTTPS** fails with `https_not_enabled_in_tailnet` | HTTPS certificates are off for the tailnet. Enable them at [login.tailscale.com/admin/dns](https://login.tailscale.com/admin/dns) and click **Check again**. |
+| Card stays on "Waiting for your tailnet admin to approve this node" (`NeedsMachineAuth`) | Your tailnet requires device approval. Approve the node at [login.tailscale.com/admin/machines](https://login.tailscale.com/admin/machines). |
+| Login link expired | Click **Connect** again for a fresh link, or use an auth key. |
+| Probe from the hosted site fails before any prompt | Tailscale is not running on this computer, or this computer is on a different tailnet. Check that `https://<node>.<tailnet>.ts.net` opens in a new tab. |
+| Telemetry works but live video does not start | WebRTC could not find a path over the tailnet. Mission Control falls back to HLS video over the same HTTPS address, with a few seconds more latency. |
+| Install fails | The card shows the install log. Install Tailscale by hand on the node with `curl -fsSL https://tailscale.com/install.sh \| sh`, then click **Connect**. |
+
+## Alternative: Cloudflare tunnel
+
+If you already run Cloudflare, the Cloudflare tunnel card below the Tailscale card connects the node to your own Cloudflare tunnel with a token. See [Drone Agent remote access](/drone-agent/remote-access#cloudflare-tunnel).
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Connecting" icon="plug" href="/mission-control/connecting">
+    Add nodes on your network or over Tailscale.
+  </Card>
+  <Card title="Run Mission Control yourself" icon="server" href="/mission-control/run-it-yourself">
+    Build and serve your own copy, including over your tailnet.
+  </Card>
+</CardGroup>

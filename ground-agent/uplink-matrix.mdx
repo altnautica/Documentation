@@ -21,13 +21,13 @@ The [Wi-Fi access point](/ground-agent/wifi-ap) serves phones and laptops on the
 
 **Local client traffic** between the ground station and its laptops, phones and the HDMI kiosk stays on the local network and never needs the internet. A client on the access point gets full video even when the modem is down.
 
-**Cloud traffic** (the cloud relay, telemetry and status) leaves over the active uplink, once you have chosen a cloud or self-hosted posture.
+**Internet traffic** (remote access over Tailscale or a Cloudflare tunnel, extension registry checks and updates) leaves over the active uplink.
 
 ## Priority and failover
 
 The default order is `eth0`, `wlan0_client`, `wwan0`, `usb0`. The router uses the first uplink in that order that works.
 
-Every 15 seconds the router opens a TCP connection to the cloud relay on port 443, bound to the active uplink. Three failures in a row switch to the next working uplink. Three successes in a row on a higher-priority uplink switch back. Switches are at least 30 seconds apart, so two flaky uplinks do not flap. When the active uplink disappears outright (unplugged, or its carrier lost), the router moves to the best remaining uplink on the next check, with no failure count and no 30-second wait.
+Every 15 seconds the router opens a TCP connection to `one.one.one.one` on port 443, bound to the active uplink. Three failures in a row switch to the next working uplink. Three successes in a row on a higher-priority uplink switch back. Switches are at least 30 seconds apart, so two flaky uplinks do not flap. When the active uplink disappears outright (unplugged, or its carrier lost), the router moves to the best remaining uplink on the next check, with no failure count and no 30-second wait.
 
 Change the order from Mission Control (node panel, **Network**) or over REST. The list must name distinct uplinks from the table above:
 
@@ -83,7 +83,7 @@ With sharing on, every phone on the access point can use the ground station's ce
 
 ## Mesh gateway (relay and receiver)
 
-In a mesh, the cloud uplink can come from any node: a relay with a modem can carry the whole mesh's cloud traffic. See [Cloud gateway election](/ground-agent/batman-adv#cloud-gateway-election).
+In a mesh, the internet uplink can come from any node: a relay with a modem can carry the whole mesh's internet traffic. See [Cloud gateway election](/ground-agent/batman-adv#cloud-gateway-election).
 
 ## Next steps
 

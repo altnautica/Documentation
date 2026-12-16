@@ -54,7 +54,7 @@ do not claim full validation success.
 - Ground Agent docs: `ground-agent/`
 - Extensions tab: `drone-agent/extensions-catalog.mdx`, `drone-agent/plugins.mdx`, `drone-agent/navigation-*.mdx`, `drone-agent/extensions/`, and `mission-control/installing-plugins.mdx`
 - Operations: `operations/`
-- Platform tab: `architecture/`, `developers/self-hosting/`, `developers/mcp-server.mdx`
+- Platform tab: `architecture/`, `developers/mcp-server.mdx`; running Mission Control yourself and remote access live in `mission-control/run-it-yourself.mdx`, `mission-control/remote-access.mdx` and `drone-agent/remote-access.mdx`
 - Developer guides (plugin SDK and distribution): `developers/`
 - Shared snippets: `snippets/`; generated reference tables: `snippets/generated/` (written by `scripts/gen-reference.mjs` from `reference-sources.json`; never edit by hand)
 - Images: `images/<product>/` (`mission-control/`, `drone-agent/`, `ground-agent/`, `extensions/`, `developers/`)

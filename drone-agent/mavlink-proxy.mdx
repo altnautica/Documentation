@@ -6,7 +6,7 @@ icon: "satellite-dish"
 
 import AgentConfigMavlink from "/snippets/generated/agent-config-mavlink.mdx";
 
-The MAVLink proxy is the agent's core service, a native Rust router (`ados-mavlink-router`) that runs as the `ados-mavlink` systemd service. It opens the flight controller link, parses MAVLink frames and distributes them to the rest of the system: Mission Control over WebSocket, other services over IPC sockets, the cloud relay and the terminal status page.
+The MAVLink proxy is the agent's core service, a native Rust router (`ados-mavlink-router`) that runs as the `ados-mavlink` systemd service. It opens the flight controller link, parses MAVLink frames and distributes them to the rest of the system: Mission Control over WebSocket, other services over IPC sockets, and the terminal status page.
 
 <Warning>
 Anything that reaches the proxy can command the flight controller, including arming and mode changes. Read [Safety](/operations/safety) before you open the proxy to a LAN or fly with it.
@@ -74,7 +74,7 @@ Flight controller (UART, USB, UDP or TCP)
        ├── /run/ados/state.sock      (IPC, msgpack vehicle state, about 10 Hz)
        ├── WebSocket :8765           (Mission Control, browser clients)
        ├── TCP 5760, UDP 14550/14551 (raw MAVLink for desktop ground stations)
-       └── ados-cloud                (MQTT relay, when the cloud relay is on)
+       └── /api/mavlink/ws on :8080   (the same WebSocket on the HTTP origin, ticket required)
 ```
 
 ### IPC sockets
@@ -83,7 +83,7 @@ Two Unix domain sockets carry data between services:
 
 **`/run/ados/mavlink.sock`** (binary): raw MAVLink frames with a 4-byte big-endian length prefix before each frame. Any service or script can connect and receive the full MAVLink stream.
 
-**`/run/ados/state.sock`** (msgpack): the vehicle state as length-prefixed msgpack (contract `state.v2`), a 4-byte big-endian length followed by a body `{v, s}`, published at about 10 Hz. `s` holds attitude, position, speed, battery, GPS and armed state. The health service, cloud relay and TUI read it. The frame format is documented in [Agent services](/architecture/agent-services).
+**`/run/ados/state.sock`** (msgpack): the vehicle state as length-prefixed msgpack (contract `state.v2`), a 4-byte big-endian length followed by a body `{v, s}`, published at about 10 Hz. `s` holds attitude, position, speed, battery, GPS and armed state. The health service and TUI read it. The frame format is documented in [Agent services](/architecture/agent-services).
 
 ### WebSocket endpoint
 

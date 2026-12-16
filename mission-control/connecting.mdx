@@ -1,7 +1,7 @@
 ---
 title: "Connect Mission Control to a drone"
 sidebarTitle: "Connecting"
-description: "Open the Add a node dialog and link a flight controller directly, or add a Drone Agent or Ground Agent node by hostname, IP or pairing code."
+description: "Open the Add a node dialog and link a flight controller directly, or add a Drone Agent or Ground Agent node found on your network, by hostname or IP, or by its Tailscale address."
 icon: "plug"
 ---
 
@@ -110,12 +110,17 @@ A Bluetooth link cannot be re-dialled in the background, because the browser ope
 
 The **Companion computer** column adds a node running the Drone Agent or Ground Agent.
 
+The **Add a node** dialog has three tabs for agent nodes:
+
 <Tabs>
-  <Tab title="Add a drone">
-    On the same network as the node, type its hostname or IP (for example `ados-9f2c1a.local` or `192.168.1.50`) and click **Pair**. A new agent also shows a 6-character code in `ados status`; you can type that code instead. No account is needed and nothing is stored in the cloud. Agents found by the LAN scan are listed below the field.
+  <Tab title="On this network">
+    Agents found on your network by mDNS are listed; click one, or type a hostname or IP (for example `ados-9f2c1a.local` or `192.168.1.50`). Mission Control probes the node and shows its card; click **Pair**. No account and no code are needed, and nothing leaves your network.
   </Tab>
-  <Tab title="Generate a code">
-    Needs sign-in and a cloud backend. Mission Control shows a pairing code that expires after 15 minutes, plus an install command for the node. Run the command on the node; it installs the agent if needed and pairs it with this code. The node appears when it connects.
+  <Tab title="Tailscale">
+    Paste the node's Tailscale HTTPS address, for example `https://drone-1.example-tailnet.ts.net`, and click **Pair**. Use this for a node on another network that you have put on your tailnet. Chrome asks once for permission to reach devices on your local network. See [Remote access](/mission-control/remote-access).
+  </Tab>
+  <Tab title="This computer">
+    Adds an agent running on the same computer as Mission Control (a ground station on your laptop, for example) with one button.
   </Tab>
 </Tabs>
 
@@ -123,11 +128,20 @@ The **Companion computer** column adds a node running the Drone Agent or Ground 
 
 A ground station on its own access point is reached at `192.168.4.1`, or `192.168.7.1` over USB tether.
 
-### Cloud relay
+### From another network
 
-When the node is on a different network (for example a cellular uplink), sign in and pair it to your account. Mission Control then reaches it through the cloud relay: status and commands go through Convex, live telemetry through MQTT, and video through WebRTC with MQTT signalling. See [Cloud features](/mission-control/cloud-features).
+When the node is on a different network (for example a cellular uplink), reach it over your own Tailscale network: put the node on your tailnet, publish it over HTTPS, and add or update the node with its `https://<node>.<tailnet>.ts.net` address. A node paired on the LAN can keep both addresses: in the desktop app and on `http:` pages Mission Control tries the LAN address first and the Tailscale address when the LAN is unreachable. The connection chip shows **LAN** or **Tailscale**. See [Remote access](/mission-control/remote-access).
 
-Prefer the LAN path whenever you can. A page served over HTTPS (including the hosted version) cannot fetch a plain-HTTP agent, because browsers block mixed content. To work with a LAN agent, serve Mission Control over plain HTTP (`http://localhost:4000` or `http://<lan-ip>:4000`) or use the desktop app.
+### Plain LAN addresses from an HTTPS page
+
+The hosted Mission Control is served over HTTPS. In Chrome it can still reach agents at private IP addresses and `.local` names on your network after you allow Chrome's local network access prompt. In other browsers, an HTTPS page cannot reach a plain-HTTP agent: use the desktop app, [run Mission Control yourself](/mission-control/run-it-yourself) over plain HTTP on the LAN, or use the node's Tailscale HTTPS address.
+
+### Add the same node on another device
+
+A node belongs to whichever Mission Control holds its key. To use it from a second browser, laptop or the Android GCS:
+
+- Open the node's menu, choose **Share node**, and open the link (or scan the QR) on the other device. The link carries the node's addresses and access key in the URL fragment, which never reaches a web server. Anyone with the link can control the node, so share it only over a channel you trust.
+- Or export a backup with **Include paired nodes** under **Settings → Data** and import it on the other device. See [Data and backup](/mission-control/flight-logs#data-and-backup).
 
 ## Connection health
 
@@ -148,8 +162,8 @@ After connecting, the node header shows a connection quality meter. A telemetry 
   <Accordion title="Bridge not reachable">
     Check that `mavlink-bridge` is running and that the Bridge URL includes the `?token=` it printed.
   </Accordion>
-  <Accordion title="Mission Control uses the cloud instead of my LAN agent">
-    The page is served over HTTPS, so it cannot reach a plain-HTTP agent. Serve Mission Control over plain HTTP on the LAN, or use the desktop app, and pair the agent by hostname or IP.
+  <Accordion title="The hosted page cannot reach my LAN agent">
+    The page is served over HTTPS. In Chrome, allow local network access when prompted (or in the site settings). In other browsers, use the desktop app, serve Mission Control over plain HTTP on the LAN, or use the node's Tailscale HTTPS address.
   </Accordion>
 </AccordionGroup>
 
