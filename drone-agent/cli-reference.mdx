@@ -31,7 +31,7 @@ This page covers the `ados` command on the node. Building and signing extensions
 Behaviour the table does not show:
 
 - `ados --version` prints the same value as `ados version`.
-- `ados pair` without options shows this node's pairing state and the address to add it with in Mission Control (`Add in Mission Control: <host>`). `ados pair --role <drone|gs>` binds the WFB radio in that role instead. See [Pairing](/drone-agent/pairing) and [WFB-ng pairing](/drone-agent/wfb-pairing).
+- `ados pair` without options shows this node's pairing state and, while unpaired, the address to add it with in Mission Control (`Add in Mission Control: <host>   (port 8080)`), plus `Add in Mission Control (Tailscale tab): <https address>` when the node is published on a tailnet. `ados pair --role <drone|gs>` binds the WFB radio in that role instead. See [Pairing](/drone-agent/pairing) and [WFB-ng pairing](/drone-agent/wfb-pairing).
 - `ados unpair --radio` also wipes the WFB bind; `--all` releases both.
 - `ados support-bundle` writes one redacted archive locally and sends nothing anywhere. `-o <path>` chooses where it lands.
 - `ados update --profile <drone|ground-station|workstation|compute|visor>` re-runs the upgrade against a different node profile. On a drone or ground station the update is refused while the vehicle is armed or its arm state is unknown; `--force-armed` overrides that refusal here and in the installer. See [Updating](/drone-agent/updating).
@@ -83,7 +83,7 @@ Example output:
 
 ```text
 ▌ ADOS  my-drone · drone   v<version>
-  setup         67%    ● unpaired: add in Mission Control at my-drone.local
+  setup 67%    ● not paired
 
 ▌ Reach this agent
   ➜  http://my-drone.local:8080
@@ -91,8 +91,7 @@ Example output:
 
   MAVLink FC    not connected
   Video         running  encoder=v4l2m2m  http://127.0.0.1:8889/main/
-  Remote access tailscale running https://my-drone.example-tailnet.ts.net
-  Cloudflare    disabled
+  Remote access  tailscale running https://my-drone.example-tailnet.ts.net
 
 Next: Connect or configure the flight controller
 ```
@@ -165,14 +164,14 @@ For a support case use `ados support-bundle`, which writes a redacted archive lo
 ## `ados remote tailscale`
 
 ```bash
-ados remote tailscale status
-sudo ados remote tailscale install
-sudo ados remote tailscale connect [--auth-key KEY]
-sudo ados remote tailscale https on|off
-sudo ados remote tailscale logout
+ados remote tailscale status [--json]
+ados remote tailscale install
+ados remote tailscale connect [--auth-key KEY]
+ados remote tailscale https on|off [--yes]
+ados remote tailscale logout [--yes]
 ```
 
-`connect` prints a login link to approve the node in your Tailscale account, or logs in straight away with an auth key. `https on` publishes the node at `https://<node>.<tailnet>.ts.net`; it fails with `https_not_enabled_in_tailnet` until HTTPS certificates are enabled for your tailnet. See [Remote access](/drone-agent/remote-access).
+`status` prints `Tailscale: running` with the node's name, address, HTTPS address and version, or the next command to run (`Tailscale: not installed. Run: ados remote tailscale install`). `install` runs Tailscale's official install script and follows it until it finishes. `connect` prints "Approve this node in your Tailscale account:" and a login link, or logs in straight away with `--auth-key` (or `ADOS_TAILSCALE_AUTH_KEY`; the key is never echoed). `https on` publishes the node at `https://<node>.<tailnet>.ts.net`; while HTTPS certificates are off for your tailnet it fails with "HTTPS certificates are off in your tailnet. Enable them at https://login.tailscale.com/admin/dns, then run this again." `https off` and `logout` ask for confirmation unless you pass `--yes`. The commands call the agent over loopback; if it asks for the pairing key, re-run with `sudo`. See [Remote access](/drone-agent/remote-access).
 
 ## `ados network`
 

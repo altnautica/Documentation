@@ -27,7 +27,7 @@ Mission Control probes the node and shows its card; click **Pair** to claim it. 
 
 An unpaired node with a front panel display shows a QR code that encodes this link, so scanning it with a phone opens Mission Control on the node. The link points at `api.mission_control_url` from the node's config, or `https://command.altnautica.com` when that is empty. It carries `?url=` when the node is published on a tailnet over HTTPS, and `?host=` with its LAN name otherwise.
 
-The node's dashboard, cockpit, terminal console and `ados status` show the same address as "Add this node in Mission Control: `<host>`".
+The node's browser dashboard (Pairing page) shows "Add this node in Mission Control:" with its address, the HDMI cockpit and the terminal console's Pairing page show the same hint, and `ados pair` prints `Add in Mission Control: <host>` (plus the Tailscale address when the node is published).
 
 ## Import a shared node
 
@@ -37,7 +37,7 @@ The node's dashboard, cockpit, terminal console and `ados status` show the same 
 { "v": 1, "name": "drone-1", "deviceId": "abc123", "host": "http://192.168.1.50:8080", "tailnetUrl": "https://drone-1.example-tailnet.ts.net", "apiKey": "..." }
 ```
 
-Opening the link on another Mission Control (or the Android GCS) checks the key against the node and saves it. A node already present with the same device ID is updated after you confirm. The fragment is then cleared from the address bar. Browsers never send the fragment to the web server.
+Opening the link on another Mission Control (or the Android GCS) checks the key against the node ("Checking … with the shared key…") and saves it. A node already saved with the same device ID but a different address or key is replaced only after you choose **Replace** (or **Keep current**). The page clears the fragment from the address bar as soon as it reads it. Browsers never send the fragment to the web server.
 
 <Warning>
 A share link contains the node's access key. Anyone with it can control the node.

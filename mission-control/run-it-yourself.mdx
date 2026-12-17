@@ -8,11 +8,11 @@ keywords: ["run your own", "docker", "next.js", "tailscale serve", "ADOS_LOCAL_R
 
 Mission Control is a web app with no backend service. You can use the hosted copy at [command.altnautica.com](https://command.altnautica.com), the desktop app, or run your own copy from the open-source repository. Your own copy needs nothing else: no database, no account system. Flights, nodes and settings stay in each browser that opens it (see [Data and backup](/mission-control/flight-logs#data-and-backup)).
 
-Running your own copy on your network has one advantage over the hosted page: served over plain `http://` on your LAN, it reaches agents at plain LAN addresses in every browser, not only in Chrome.
+Running your own copy on your network has one advantage over the hosted page: served over plain `http://` on your LAN, it reaches agents at plain LAN addresses in every browser, not only in Chromium-based browsers that support local network access.
 
 ## Build from source
 
-Requires Node.js 22 or newer.
+Requires Node.js 20 or newer (the Docker image uses Node 22).
 
 ```bash
 git clone https://github.com/altnautica/ADOSMissionControlGCS.git
@@ -45,7 +45,7 @@ docker run -d --name ados-mission-control -p 4000:4000 ados-mission-control
 
 ## Local-network server routes
 
-A few features run on the Mission Control server itself: the LAN pairing proxy (which lets a page reach agents on the server's network) and the local MCP activity feed. They answer only callers on the server's own network:
+A few features run on the Mission Control server itself: the LAN pairing proxy and network discovery under `/api/lan-pair/*` (which let a page reach and list agents on the server's network), the local MCP activity feed, and the AI PID tuning suggestions. They answer only callers on the server's own network:
 
 - The request's host must be a loopback name, a private IP, a `.local` name, or a name listed in `ADOS_LOCAL_ROUTE_HOSTS` (comma-separated, for example `ADOS_LOCAL_ROUTE_HOSTS=gcs.example.com,gcs-box:4000`).
 - Forwarded client addresses, when present, must be private.

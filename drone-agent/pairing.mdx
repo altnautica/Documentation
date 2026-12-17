@@ -20,7 +20,7 @@ ADOS is local-first. There is no account and no code: Mission Control pairs with
     In Mission Control, open **Add a node** and stay on the **On this network** tab.
   </Step>
   <Step title="Pick the node">
-    Pick it from the nodes discovered on your network, or type its hostname, IP address or `.local` name (for example `ados-9f2c1a.local` or `192.168.1.50`). The node's screens, dashboard and `ados status` show the address to use.
+    Pick it from the nodes discovered on your network (listed in the desktop app and in a Mission Control you run on your own network), or type its hostname, IP address or `.local` name (for example `ados-9f2c1a.local` or `192.168.1.50`). The node's dashboard Pairing page, its terminal console and `ados pair` show the address to use.
   </Step>
   <Step title="Pair">
     Mission Control probes `/api/pairing/info`, claims the node with `/api/pairing/claim`, and stores the returned API key in the browser. No account or internet connection is needed.
@@ -37,14 +37,14 @@ A node on another network can be paired over your tailnet:
 
 <Steps>
   <Step title="Put the node on your tailnet">
-    From the node's dashboard, cockpit or display, or with `sudo ados remote tailscale connect`, connect it to your tailnet and publish it over HTTPS. Or install it unattended with `--tailscale-auth-key`. See [Remote access](/drone-agent/remote-access).
+    From the node's browser dashboard, HDMI cockpit or terminal console (**Remote access**), or with `ados remote tailscale connect` and `ados remote tailscale https on`, connect it to your tailnet and publish it over HTTPS. Or install it unattended with `--tailscale-auth-key`. See [Remote access](/drone-agent/remote-access).
   </Step>
   <Step title="Add it in Mission Control">
-    Open **Add a node → Tailscale**, paste the node's address (for example `https://drone-1.example-tailnet.ts.net`) and click **Pair**.
+    Open **Add a node → Tailscale**, paste the node's address into **Node address on your tailnet** (for example `https://drone-1.example-tailnet.ts.net`) and click **Pair**.
   </Step>
 </Steps>
 
-The node treats a caller that reaches it on its own Tailscale address from another tailnet address as local, so the claim succeeds. See [Tailnet trust rule](/drone-agent/remote-access#tailnet-trust-rule).
+The node treats a caller that reaches it on its own Tailscale address from another tailnet address as local, so the claim succeeds. Over the HTTPS address this needs Tailscale 1.90 or newer on the node; see [What runs over the tailnet](/drone-agent/remote-access#what-runs-over-the-tailnet) and [Tailnet trust rule](/drone-agent/remote-access#tailnet-trust-rule).
 
 ## Add the node on a second device
 

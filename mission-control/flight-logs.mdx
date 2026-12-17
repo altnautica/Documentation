@@ -77,13 +77,14 @@ Each drone's **Logs** tab in the node detail panel shows the same flights filter
 
 Mission Control has no account and no server-side storage. Flight records, aircraft, batteries, signing keys, settings and paired nodes live on the device you use: in browser storage for the web app, and in the app's own storage for the desktop app. Clearing site data, using a private window or switching browsers starts from empty, so keep a backup.
 
-The banner that says your data is saved in this browser has a **Back up now** action. It opens **Settings → Data**, where you can:
+The banner "Your data is saved in this browser only." has a **Back up now** action. It opens **Settings → Data** (`/config/data`), where the **Backup** card offers:
 
-- **Export backup**: download a ZIP with your flights (optionally with full telemetry) and the rest of what Mission Control keeps in this browser.
-- **Include paired nodes (contains access keys)**: off by default. When on, the backup also carries each paired node's address, Tailscale address, device ID and access key, so restoring it on another device adds the nodes ready to connect. Treat a backup with this option as a secret.
-- **Import backup**: restore a ZIP. Flights merge with the ones already present; nodes merge by device ID.
+- **Include telemetry recordings (larger file)**: adds full telemetry so restored flights keep replay and charts.
+- **Include paired nodes (contains access keys)**: off by default. When on, the backup also carries each paired node's name, address, Tailscale address, device ID and access key, so restoring it on another device adds the nodes ready to connect. Treat a backup with this option as a secret.
+- **Export backup**: download a ZIP with your flights and the rest of what Mission Control keeps in this browser.
+- **Restore from backup**: restore a ZIP. Flights merge with the ones already present; nodes merge by device ID.
 
-The same backup and restore actions are on the Logs toolbar. To move a single node to another device without a full backup, use **Share node** (see [Connecting](/mission-control/connecting#add-the-same-node-on-another-device)).
+The Logs toolbar has **Backup** and **Restore** buttons too, with a **With telemetry** toggle; a backup exported there never includes paired nodes. To move a single node to another device without a full backup, use **Share node** (see [Connecting](/mission-control/connecting#add-the-same-node-on-another-device)).
 
 ## Next steps
 

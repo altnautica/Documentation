@@ -114,13 +114,13 @@ The **Add a node** dialog has three tabs for agent nodes:
 
 <Tabs>
   <Tab title="On this network">
-    Agents found on your network by mDNS are listed; click one, or type a hostname or IP (for example `ados-9f2c1a.local` or `192.168.1.50`). Mission Control probes the node and shows its card; click **Pair**. No account and no code are needed, and nothing leaves your network.
+    Type a hostname or IP (for example `ados-9f2c1a.local` or `192.168.1.50`) and click **Pair**. In the desktop app and in a Mission Control you run on your own network, unpaired agents found by mDNS are also listed; click one to fill it in. Mission Control probes the node and shows its card. No account and no code are needed, and nothing leaves your network.
   </Tab>
   <Tab title="Tailscale">
-    Paste the node's Tailscale HTTPS address, for example `https://drone-1.example-tailnet.ts.net`, and click **Pair**. Use this for a node on another network that you have put on your tailnet. Chrome asks once for permission to reach devices on your local network. See [Remote access](/mission-control/remote-access).
+    Under **Add a node on your tailnet**, paste the node's address into **Node address on your tailnet** (for example `https://drone-1.example-tailnet.ts.net`) and click **Pair**. Use this for a node on another network that you have put on your tailnet and published over HTTPS. Chrome may ask the first time to let the site reach devices on your local network; allow it, because Tailscale addresses count as local. See [Remote access](/mission-control/remote-access).
   </Tab>
   <Tab title="This computer">
-    Adds an agent running on the same computer as Mission Control (a ground station on your laptop, for example) with one button.
+    **Use this computer as ground station** adds an agent running on the same computer as Mission Control (a ground station on your laptop, for example). See [Pairing links and this computer](/mission-control/pairing-links#use-this-computer-as-ground-station).
   </Tab>
 </Tabs>
 
@@ -130,7 +130,7 @@ A ground station on its own access point is reached at `192.168.4.1`, or `192.16
 
 ### From another network
 
-When the node is on a different network (for example a cellular uplink), reach it over your own Tailscale network: put the node on your tailnet, publish it over HTTPS, and add or update the node with its `https://<node>.<tailnet>.ts.net` address. A node paired on the LAN can keep both addresses: in the desktop app and on `http:` pages Mission Control tries the LAN address first and the Tailscale address when the LAN is unreachable. The connection chip shows **LAN** or **Tailscale**. See [Remote access](/mission-control/remote-access).
+When the node is on a different network (for example a cellular uplink), reach it over your own Tailscale network: put the node on your tailnet, publish it over HTTPS, and add or update the node with its `https://<node>.<tailnet>.ts.net` address. A node paired on the LAN can keep both addresses: in the desktop app and on `http:` pages Mission Control tries the LAN address first and the Tailscale address when the LAN is unreachable. In the Nodes view, a node reached over the tailnet shows **Tailscale** where a LAN node shows **Direct · LAN**. See [Remote access](/mission-control/remote-access).
 
 ### Plain LAN addresses from an HTTPS page
 
@@ -140,8 +140,8 @@ The hosted Mission Control is served over HTTPS. In Chrome it can still reach ag
 
 A node belongs to whichever Mission Control holds its key. To use it from a second browser, laptop or the Android GCS:
 
-- Open the node's menu, choose **Share node**, and open the link (or scan the QR) on the other device. The link carries the node's addresses and access key in the URL fragment, which never reaches a web server. Anyone with the link can control the node, so share it only over a channel you trust.
-- Or export a backup with **Include paired nodes** under **Settings → Data** and import it on the other device. See [Data and backup](/mission-control/flight-logs#data-and-backup).
+- Right-click the node in the Fleet sidebar, choose **Share node**, and open the link (or scan the QR code) on the other device. The link carries the node's addresses and access key in the URL fragment, which never reaches a web server. Anyone with the link can control the node, so share it only over a channel you trust.
+- Or export a backup with **Include paired nodes (contains access keys)** under **Settings → Data** and restore it on the other device. See [Data and backup](/mission-control/flight-logs#data-and-backup).
 
 ## Connection health
 

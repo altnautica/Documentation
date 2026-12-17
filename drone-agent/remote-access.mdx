@@ -13,12 +13,12 @@ Every operator surface shows the same Tailscale card, above the Cloudflare tunne
 
 | Surface | Where |
 |---|---|
-| Mission Control | Node → **Settings → Remote access** (see [Mission Control remote access](/mission-control/remote-access)) |
+| Mission Control | The node's **Agent** tab → **Remote access** (see [Mission Control remote access](/mission-control/remote-access)) |
 | Browser dashboard | **Settings → Remote access** (`/settings/remote-access`); the home page shows a Remote access panel with the state and address |
-| HDMI cockpit | Settings → **Remote access** |
+| HDMI cockpit | Settings → **Remote access** ("Tailscale and Cloudflare tunnel"); publishing, stopping and disconnecting are slide-to-confirm actions (**Slide to publish over HTTPS**, **Slide to stop publishing**, **Slide to disconnect**) |
 | Terminal console | **REMOTE ACCESS** group |
-| Android GCS | Node → **Remote access** |
-| Front-panel display | The uplink tile shows whether Tailscale is up and the node's short name |
+| Android GCS | The node's **Remote access** section |
+| Front-panel display | The uplink tile shows `TAILSCALE UP` with the node's short tailnet name, `AWAITING APPROVAL`, `TAILSCALE DOWN` or `ON MY NETWORK` (read-only) |
 | CLI | `ados remote tailscale …` and the Remote access row of `ados status` |
 
 The states and actions are the same everywhere: **Install Tailscale** when it is missing, **Connect** (login link or auth key) when installed, approval when your tailnet requires it, **Publish over HTTPS** when connected, then **Stop publishing** and **Disconnect**. The full state table is in [Mission Control remote access](/mission-control/remote-access#turn-on-remote-access-for-a-node).
@@ -26,18 +26,18 @@ The states and actions are the same everywhere: **Install Tailscale** when it is
 ## CLI
 
 ```bash
-ados remote tailscale status                  # state, tailnet name, 100.x address, HTTPS address
-sudo ados remote tailscale install            # run Tailscale's official install script
-sudo ados remote tailscale connect            # prints a login link to approve the node
-sudo ados remote tailscale connect --auth-key KEY
-sudo ados remote tailscale https on           # publish https://<node>.<tailnet>.ts.net
-sudo ados remote tailscale https off
-sudo ados remote tailscale logout
+ados remote tailscale status [--json]          # state, name, 100.x address, HTTPS address, version
+ados remote tailscale install                  # run Tailscale's official install script, follow it to the end
+ados remote tailscale connect                  # prints a login link to approve the node
+ados remote tailscale connect --auth-key KEY   # or set ADOS_TAILSCALE_AUTH_KEY
+ados remote tailscale https on                 # publish https://<node>.<tailnet>.ts.net
+ados remote tailscale https off [--yes]        # asks to confirm unless --yes
+ados remote tailscale logout [--yes]           # asks to confirm unless --yes
 ```
 
-`ados status` shows a line such as `Remote access: tailscale running https://drone-1.example-tailnet.ts.net`.
+The commands call the node's own REST routes over loopback. If the agent answers that it needs the pairing key, re-run with `sudo` so the CLI can read it. `connect` prints "Approve this node in your Tailscale account:" and the link when a login is needed. `ados status` shows a **Remote access** row such as `tailscale running https://drone-1.example-tailnet.ts.net`, `tailscale not connected`, `tailscale waiting for approval`, a `cloudflare …` part when the tunnel is on, or `off`.
 
-The node joins the tailnet with a hostname derived from its agent name (lowercase letters, digits and dashes). The agent always runs `tailscale up` with `--accept-dns=false`, so the node's own DNS resolver is left untouched. Install output goes to `/var/log/ados/tailscale-install.log`.
+The node joins the tailnet with a hostname derived from its agent name (lowercase letters, digits and single dashes, at most 63 characters; `ados-` and the start of the device ID when nothing usable is left). The agent always runs `tailscale up` with `--accept-dns=false`, so the node's own DNS resolver is left untouched. Install output goes to `tailscale-install.log` in the agent's log directory (`/var/log/ados/` on Linux).
 
 ## Install unattended
 
@@ -54,17 +54,24 @@ The key can also come from the environment as `ADOS_TAILSCALE_AUTH_KEY`. The ins
 
 | Method and path | Purpose |
 |---|---|
-| `GET /api/remote-access/tailscale` | Current state: `installed`, `version`, `backend_state`, `auth_url`, `dns_name`, `tailnet`, `ips`, `https_available`, `serve`, `install_job` |
-| `POST /api/remote-access/tailscale/install` | Start the install job. `202`; `409 already_installed` |
-| `POST /api/remote-access/tailscale/connect` | Body `{"auth_key": "..."}` optional. Returns `{status, auth_url}`; `409 not_installed` |
-| `POST /api/remote-access/tailscale/https` | Body `{"enabled": true}`. `412 https_not_enabled_in_tailnet` with `admin_url` when HTTPS certificates are off |
-| `POST /api/remote-access/tailscale/logout` | Leave the tailnet |
+| `GET /api/remote-access/tailscale` | Current state: `schema`, `installed`, `version`, `backend_state`, `auth_url`, `dns_name`, `tailnet`, `ips`, `https_available`, `serve` (`enabled`, `url`, `mode`), `install_job` (`state`, `log_tail`), `updated_at_ms` |
+| `POST /api/remote-access/tailscale/install` | Start the install job. `202` with the state; `409 already_installed`, `409 install_running` |
+| `POST /api/remote-access/tailscale/connect` | Body `{"auth_key": "..."}` optional. Returns `{status, auth_url}`; `auth_url` is set while a login is pending. `409 not_installed` |
+| `POST /api/remote-access/tailscale/https` | Body `{"enabled": true}` or `{"enabled": false}`. Returns the state. `409 not_connected` when the node is not on the tailnet; `412 https_not_enabled_in_tailnet` with `admin_url` when HTTPS certificates are off |
+| `POST /api/remote-access/tailscale/logout` | Leave the tailnet. Returns the state |
 
-The mutating routes need the paired API key or a dashboard PIN session, and are refused over the ground station's radio relay. `GET /api/status` carries a summary under `remote_access.tailscale` (`state`: `absent`, `needs_login`, `waiting_approval` or `running`; `url`).
+A failing `tailscale` command answers `502` with `{"error": "tailscale_failed", "message": "..."}`. The mutating routes need the paired API key or a dashboard PIN session, and are refused over the ground station's radio relay. `GET /api/status` carries a summary under `remote_access`: `tailscale.state` (`absent`, `needs_login`, `waiting_approval` or `running`), `tailscale.url` (the HTTPS address while published) and `cloudflare.enabled`.
 
 ## What runs over the tailnet
 
-When published, `https://<node>.<tailnet>.ts.net` serves the node's whole HTTP surface: the REST API, the dashboard, the MAVLink WebSocket at `/api/mavlink/ws`, WebRTC signalling (WHEP) and HLS video. Tailscale terminates TLS and hands each connection to the agent with the real tailnet address of the caller, so the agent knows who is connecting. WebRTC offers the node's tailnet address as a candidate; if no media path forms, clients fall back to HLS on the same address.
+When published, `https://<node>.<tailnet>.ts.net` serves the node's whole HTTP surface: the REST API, the dashboard, the MAVLink WebSocket at `/api/mavlink/ws`, WebRTC signalling (WHEP at `/whep`) and HLS (`/hls`). WebRTC offers the node's tailnet address as a candidate, and the agent restarts its video service when its tailnet addresses change so the new address is offered. Mission Control plays WebRTC only; HLS is there for players that use it, such as the node's own cockpit.
+
+How the node is published depends on the Tailscale version on it (the `serve.mode` field of the status):
+
+| Tailscale on the node | `serve.mode` | Effect |
+|---|---|---|
+| 1.90 or newer | `proxy-protocol` | Tailscale terminates TLS and hands each connection to the agent with the caller's real tailnet address, so a tailnet caller can pair the node over its HTTPS address. |
+| Older, or version unknown | `http` | Tailscale terminates TLS and proxies plain HTTP to the agent. Callers arrive through a proxy and count as remote, so pair the node on its LAN or at its tailnet IP first, then use the HTTPS address. |
 
 The node also answers on its tailnet IP directly (`http://100.64.0.1:8080`).
 
@@ -95,4 +102,4 @@ curl -X POST http://192.168.1.50:8080/api/v1/setup/remote-access/cloudflare \
 | State stays `NeedsMachineAuth` | Approve the node at [login.tailscale.com/admin/machines](https://login.tailscale.com/admin/machines). |
 | Install job failed | Read the log tail in the card or `/var/log/ados/tailscale-install.log`; install by hand with `curl -fsSL https://tailscale.com/install.sh \| sh` and run `ados remote tailscale connect`. |
 | First HTTPS request hangs | The certificate is being issued; it can take about 20 seconds. |
-| Video only plays as HLS over the tailnet | WebRTC did not find a path. Check that both ends show Tailscale as connected; HLS keeps working meanwhile. |
+| No live video over the tailnet | WebRTC did not find a path. Check that both ends show Tailscale as connected, and give the node a few seconds after connecting: it restarts its video service when its tailnet address changes. |
