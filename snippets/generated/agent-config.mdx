@@ -6,11 +6,7 @@
 | `agent.headless` | boolean | `false` | n/a | Headless |
 | `agent.name` | string | `"my-drone"` | n/a | Name |
 | `agent.profile` | string | `"auto"` | `"auto"`, `"drone"`, `"ground_station"`, `"workstation"`, `"compute"`, `"visor"` | Profile |
-| `agent.tier` | string | `"auto"` | n/a | Tier |
 | `api.mission_control_url` | string | `""` | n/a | Mission Control Url |
-| `api.rest.enabled` | boolean | `true` | n/a | Enabled |
-| `api.rest.host` | string | `"0.0.0.0"` | n/a | Host |
-| `api.rest.port` | integer | `8080` | 1 to 65535 | Port |
 | `battery.cell_divergence_mv` | integer | `50` | 10 to 500 | Cell Divergence Mv |
 | `battery.critical_cell_mv` | integer | `3300` | 2500 to 4000 | Critical Cell Mv |
 | `battery.enabled` | boolean | `true` | n/a | Enabled |
@@ -59,7 +55,6 @@
 | `control.mode` | string | `"ados"` | `"ados"`, `"fc_manual"`, `"elrs"` | Mode |
 | `control.rc_ados_position` | integer | `0` | 0 to 6 | Rc Ados Position |
 | `discovery.mdns_enabled` | boolean | `true` | n/a | Mdns Enabled |
-| `discovery.service_type` | string | `"_ados._tcp.local."` | n/a | Service Type |
 | `gnss.base.accuracy_m` | number | `2` | >= 0 | Accuracy M |
 | `gnss.base.h_ellipsoid_m` | number\|null | n/a | n/a | H Ellipsoid M |
 | `gnss.base.lat_deg` | number\|null | n/a | -90 to 90 | Lat Deg |
@@ -100,10 +95,7 @@
 | `ground_station.wfb_relay.receiver_port` | integer | `5800` | 1 to 65535 | Receiver Port |
 | `hardware.gpio_out_enabled` | boolean | `true` | n/a | Gpio Out Enabled |
 | `host.share_on_lan` | boolean | `false` | n/a | Lets phones and tablets on your network reach this computer's ground station. Off: only this computer can. |
-| `logging.flight_log_dir` | string | `"/var/ados/logs/flights"` | n/a | Flight Log Dir |
-| `logging.keep_count` | integer | `5` | 1 to 100 | Keep Count |
 | `logging.level` | string | `"info"` | `"debug"`, `"info"`, `"warning"`, `"error"`, `"critical"` | Level |
-| `logging.max_size_mb` | integer | `50` | 1 to 4096 | Max Size Mb |
 | `logging.store.enabled` | boolean | `false` | n/a | Enabled |
 | `lora.air_rate` | string | `"2.4k"` | n/a | Air Rate |
 | `lora.antenna_gain_dbi` | number | `2.15` | -10 to 20 | Antenna Gain Dbi |
@@ -152,8 +144,6 @@
 | `mavlink.system_id` | integer | `1` | 1 to 255 | System Id |
 | `mavlink.ws_proxy_enforce_auth` | boolean | `true` | n/a | Ws Proxy Enforce Auth |
 | `mcp.token_accept_enabled` | boolean | `false` | n/a | Token Accept Enabled |
-| `network.cellular.apn` | string | `""` | n/a | Apn |
-| `network.cellular.enabled` | boolean | `false` | n/a | Enabled |
 | `network.hotspot.channel` | integer | `6` | 1 to 196 | Channel |
 | `network.hotspot.enabled` | boolean | `false` | n/a | Enabled |
 | `network.hotspot.interface` | string | `""` | n/a | Interface |
@@ -188,9 +178,6 @@
 | `network.usb_rehome.healthy_reset_s` | integer | `120` | 0 to 9223372036854776000 | Healthy Reset S |
 | `network.usb_rehome.tick_interval_s` | integer | `5` | 0 to 9223372036854776000 | Tick Interval S |
 | `network.watchdog.enabled` | boolean | `false` | n/a | Enabled |
-| `network.wifi_client.enabled` | boolean | `false` | n/a | Enabled |
-| `network.wifi_client.password` | string | Secret, not shown | n/a | Password |
-| `network.wifi_client.ssid` | string | `""` | n/a | Ssid |
 | `network.wifi_powersave.enabled` | boolean | `true` | n/a | Enabled |
 | `network.wifi_powersave.fast_initial_tick_interval_s` | integer | `5` | 0 to 9223372036854776000 | Fast Initial Tick Interval S |
 | `network.wifi_powersave.fast_initial_window_s` | integer | `60` | 0 to 9223372036854776000 | Fast Initial Window S |
@@ -312,14 +299,11 @@
 | `swarm.flock.radius_m` | integer | `30` | 1 to 500 | Radius M |
 | `swarm.flock.separation_gain` | integer | `150` | 0 to 200 | Separation Gain |
 | `swarm.mode` | string | `"hold"` | `"hold"`, `"flocking"`, `"formation"` | Mode |
-| `swarm.role` | string | `"auto"` | n/a | Role |
 | `swarm.separation.hard_m` | integer | `4` | 1 to 200 | Hard M |
 | `swarm.separation.radius_m` | integer | `8` | 1 to 200 | Radius M |
 | `swarm.tasks.assigned_task_id` | string\|null | n/a | n/a | Assigned Task Id |
 | `swarm.tasks.bundle_position` | integer\|null | n/a | -9223372036854776000 to 9223372036854776000 | Bundle Position |
 | `swarm.tasks.enabled` | boolean | `false` | n/a | Enabled |
-| `swarm.wifi_direct.enabled` | boolean | `false` | n/a | Enabled |
-| `swarm.wifi_direct.interface` | string | `""` | n/a | Interface |
 | `ui.theme` | string | `"dark"` | `"dark"`, `"light"` | Theme |
 | `video.camera.bitrate_kbps` | integer | `4000` | 250 to 50000 | Bitrate Kbps |
 | `video.camera.codec` | string | `"h264"` | n/a | Codec |
@@ -338,9 +322,7 @@
 | `video.camera.thumbnail.width` | integer | `320` | 0 to 4294967295 | Width |
 | `video.camera.vflip` | boolean | `false` | n/a | Vflip |
 | `video.camera.width` | integer | `1280` | 160 to 3840 | Width |
-| `video.lcd_fps_cap` | integer | `15` | 1 to 60 | Lcd Fps Cap |
 | `video.mode` | string | `"wfb"` | n/a | Mode |
-| `video.prefer_hw_encoder` | boolean | `true` | n/a | Prefer Hw Encoder |
 | `video.profile` | string\|null | n/a | n/a | Profile |
 | `video.recording.enabled` | boolean | `false` | n/a | Enabled |
 | `video.recording.max_duration_minutes` | integer | `30` | 0 to 4294967295 | Max Duration Minutes |
@@ -365,7 +347,6 @@
 | `video.wfb.adapter` | string | `"auto"` | n/a | Adapter |
 | `video.wfb.adaptive_bitrate_enabled` | boolean | `true` | n/a | Adaptive Bitrate Enabled |
 | `video.wfb.adaptive_mcs_max` | integer | `3` | 0 to 255 | Adaptive Mcs Max |
-| `video.wfb.auto_channel_enabled` | boolean | `false` | n/a | Auto Channel Enabled |
 | `video.wfb.auto_hop_enabled` | boolean | `true` | n/a | Auto Hop Enabled |
 | `video.wfb.auto_pair_enabled` | boolean | `true` | n/a | Auto Pair Enabled |
 | `video.wfb.aux_enable` | boolean | `true` | n/a | Aux Enable |
@@ -390,7 +371,7 @@
 | `video.wfb.hop_mode` | string | `"coordinated"` | n/a | Hop Mode |
 | `video.wfb.hop_period_seconds` | integer | `60` | 5 to 3600 | Hop Period Seconds |
 | `video.wfb.hop_rssi_threshold_dbm` | number | `-75` | -100 to 0 | Hop Rssi Threshold Dbm |
-| `video.wfb.hop_set` | array | `[149,153,157,161,165]` | n/a | Hop Set |
+| `video.wfb.hop_set` | array | `[149,157,165]` | n/a | Hop Set |
 | `video.wfb.hop_slot_ms` | integer | `20` | 0 to 65535 | Hop Slot Ms |
 | `video.wfb.interface` | string | `""` | n/a | Interface |
 | `video.wfb.mcs_index` | integer | `1` | 0 to 11 | Mcs Index |

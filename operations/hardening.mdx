@@ -93,16 +93,20 @@ Loopback traffic is treated as on-box and bypasses API authentication, on the re
 
 ## Factory reset
 
-A factory reset returns a node to its first-boot posture: every standing credential, the node's identity, its configuration, and its logs are deleted. It does not wipe the filesystem and does not remove the agent. There are two ways to run one.
+A factory reset returns a node to its first-boot posture: every standing credential, the node's identity, its configuration, its logs, the flight log database, the saved Wi-Fi networks and the Tailscale login are deleted. It does not wipe the filesystem and does not remove the agent. There are two ways to run one.
 
-**The script**, `scripts/factory-reset.sh` in the ADOSDroneAgent repository, works on any profile. Run it as root on the node; it stops the supervisor, asks for confirmation (pass `--force` to skip the prompt), and deletes the files below.
+<Warning>
+A session over Wi-Fi or Tailscale ends when those are cleared. The reset still finishes; reconnect by cable or through the setup access point.
+</Warning>
+
+**The script**, `scripts/factory-reset.sh` in the ADOSDroneAgent repository, works on any profile. Run it as root on the node; it stops the agent's services, lists what it removes, asks for confirmation (pass `--force` to skip the prompt), and clears the items below.
 
 ```bash
 sudo bash factory-reset.sh
 sudo reboot
 ```
 
-**The API path**, `POST /api/v1/ground-station/factory-reset?confirm=<token>`, exists only on a ground station (any other profile answers `404`). It is refused with `403 E_NOT_ON_BOX` unless the caller is on the box itself, so a remote operator holding the pairing key cannot wipe a node, and it is refused over the radio relay. The `confirm` token is the installed fleet key's fingerprint (`ados radio pair status` prints it), or `factory-reset-unpaired` on a station that holds no fleet key; a mismatch answers `400 E_CONFIRM_MISMATCH`. While the vehicle state reads armed, the armed interlock refuses it. Before wiping, it moves the station to the `direct` mesh role and unpairs the radio; if the role change fails, nothing is wiped.
+**The API path**, `POST /api/v1/ground-station/factory-reset?confirm=<token>`, exists only on a ground station (any other profile answers `404`). It is refused with `403 E_NOT_ON_BOX` unless the caller is on the box itself, so a remote operator holding the pairing key cannot wipe a node, and it is refused over the radio relay. The `confirm` token is the installed fleet key's fingerprint (`ados radio pair status` prints it), or `factory-reset-unpaired` on a station that holds no fleet key; a mismatch answers `400 E_CONFIRM_MISMATCH`. While the drone it carries is armed, or was heard armed less than a minute ago, the armed interlock refuses it. Before wiping, it moves the station to the `direct` mesh role and unpairs the radio; if the role change fails, nothing is wiped. The reply lists what was cleared, and names anything that could not be under `not_removed`.
 
 ### What a factory reset clears
 
@@ -112,6 +116,7 @@ sudo reboot
 | Dashboard PIN | `/etc/ados/dashboard-pin.json` | cleared | cleared |
 | MCP token | `/etc/ados/mcp-token.json` | cleared | cleared |
 | AP passphrase | `/etc/ados/ap-passphrase` | cleared | cleared |
+| MAVLink signing key | `/etc/ados/mavlink-signing.key` | cleared | cleared |
 | Service secrets, including the relay peer secret | `/etc/ados/secrets/` | cleared | cleared |
 | Radio keys | `/etc/ados/wfb/`, `/etc/drone.key`, `/etc/gs.key` | cleared | cleared |
 | TLS certificates | `/etc/ados/certs/` | cleared | cleared |
@@ -119,7 +124,10 @@ sudo reboot
 | Device ID | `/etc/ados/device-id` | cleared | cleared |
 | Configuration | `/etc/ados/config.yaml` | cleared | cleared |
 | Logs | `/var/log/ados/` | cleared | cleared |
-| Mesh identity, revocations, role, and gateway pin | `/etc/ados/mesh/` | kept | cleared |
+| Flight log database | `/var/ados/logd/` | cleared | cleared |
+| Mesh identity, revocations, role, and gateway pin | `/etc/ados/mesh/` | cleared | cleared |
+| Saved Wi-Fi networks, with their passwords | NetworkManager connections | cleared | cleared |
+| Tailscale login | the node leaves its tailnet | cleared | cleared |
 | Profile | `/etc/ados/profile.conf` | **kept** | **kept** |
 | Hostname | system hostname | **kept** | **kept** |
 
@@ -133,7 +141,7 @@ After a reset, reboot. The box comes up in setup mode with auto-pair on and a fr
 2. Factory reset it.
 3. Confirm the pairing key, radio keys, and AP passphrase are gone.
 4. Re-pair the remaining fleet if that node held fleet radio keys. Its copy of the fleet key is what gave it the radio link to the others.
-5. Reflash if the node held anything you care about beyond what the reset deletes, such as recordings or flight logs outside `/var/log/ados/`.
+5. Reflash if the node held anything you care about beyond what the reset deletes, such as recordings.
 
 ## Next steps
 

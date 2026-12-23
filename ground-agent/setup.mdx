@@ -182,6 +182,9 @@ The reset, in order:
 2. Unpairs the air link.
 3. Deletes every standing credential, the device identity and `config.yaml`. `profile.conf` stays.
 4. Deletes the mesh identity, revocations, role file and gateway pin.
+5. Clears the flight log database, every saved Wi-Fi network and the Tailscale login. Each step has 20 seconds. One that fails does not stop the others, and the reply names it under `not_removed`.
+
+If you reach the box over Wi-Fi or Tailscale, that connection ends in the last step. The reset still finishes; reconnect by cable or through the setup access point.
 
 The node does not reboot on its own. Reboot it afterwards; it comes back in its first-boot state with a fresh access point passphrase. The full wipe list is on [Hardening](/operations/hardening).
 
