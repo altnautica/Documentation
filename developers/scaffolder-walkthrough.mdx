@@ -122,19 +122,33 @@ gcs:
         title: "tab.title"
         icon: "sparkles"
         order: 90
+    settings:
+      - id: behavior
+        title: "settings.behavior.title"
+        description: "settings.behavior.description"
+        icon: sliders-horizontal
+        visual: { kind: gauge, bind: { value: rate_hz } }
     parameters:
       - key: rate_hz
         binding: plugin.config
         schema: { type: number, minimum: 1, maximum: 20, step: 1, default: 5 }
-        ui: { widget: range, label: "settings.rate", group: "settings.group", order: 10 }
+        ui: { widget: range, label: "settings.rate", help: "settings.rateHelp", unit: Hz, group: behavior, order: 10 }
       - key: greeting
         binding: plugin.config
         schema: { type: string, enum: ["hello", "namaste", "hola"], default: "hello" }
-        ui: { widget: enum, label: "settings.greeting", group: "settings.group", order: 20 }
+        ui:
+          widget: segmented
+          label: "settings.greeting"
+          group: behavior
+          order: 20
+          options:
+            - { value: hello, label: "Hello" }
+            - { value: namaste, label: "Namaste" }
+            - { value: hola, label: "Hola" }
       - key: detector
         binding: engine.detector
         schema: { type: string, default: "coco-person" }
-        ui: { widget: model, task: detection, label: "settings.detector", group: "settings.group", order: 30 }
+        ui: { widget: model, task: detection, label: "settings.detector", group: behavior, order: 30 }
   locales:
     - en
 ```
@@ -155,9 +169,10 @@ board.
     `ui.slot.node-detail-tab` mounts the GCS bundle as a tab on the
     drone's detail panel. The bundle renders the agent's read-back.
   </Step>
-  <Step title="parameters: the native form">
-    Mission Control renders these controls itself; the bundle does not
-    draw them. `binding: plugin.config` writes the value to the plugin's
+  <Step title="settings and parameters: the native panel">
+    Mission Control draws these itself; the bundle does not. The
+    **Behavior** section holds the three settings, and its gauge follows
+    the rate. `binding: plugin.config` writes the value to the plugin's
     per-drone config, which the agent half reads live. The `detector`
     parameter binds to `engine.detector`, so picking a model switches the
     drone's shared vision detector.
@@ -325,8 +340,9 @@ permissions and enable the extension.
     read-back from the agent half.
   </Step>
   <Step title="Parameters">
-    The **Behavior** group shows the rate slider, the greeting dropdown
-    and the detector picker. Edits clamp to the schema bounds.
+    The **Behavior** section shows the rate slider with its gauge, the
+    three greetings and the detector. Drag the gauge: the slider follows,
+    and nothing is written until **Save**.
   </Step>
   <Step title="Target action">
     With a detector running, click a person in the cockpit video. The

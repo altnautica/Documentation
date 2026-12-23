@@ -1,190 +1,578 @@
 ---
-title: "Parameter schema"
-description: "The schema subset, the ui widgets (including bitmask and camera) and the bindings for a plugin's native parameters, with worked examples."
+title: "Settings and parameters"
+sidebarTitle: "Parameter schema"
+description: "Describe a plugin's settings in its manifest: sections, controls, drawings, conditions, presets and bindings, with one full example."
 ---
 
-A plugin declares parameters under `gcs.contributes.parameters[]` (or
-nested inside a `settings` section). The GCS renders each as a native,
-dark-themed control, validates and clamps the committed value against
-the schema, and writes it to the binding you name. No iframe, no custom
-form code.
+Mission Control draws a plugin's settings from its manifest. You choose the
+sections, the control for each setting and a drawing beside them; the host
+draws, checks, stages and saves the values. There is no form code to write and
+no code of yours runs in the panel.
 
-A parameter has three parts:
+<Frame caption="The [full example](#full-example) at the end of this page, as the operator sees it.">
+  <img src="/images/developers/settings/full-example.png" alt="A settings panel with two sections, each with a drawing" />
+</Frame>
 
-```yaml
-- key: standoff_distance_m     # the config key the value is written under
-  schema: { ... }              # the JSON-Schema data contract (what is valid)
-  ui: { ... }                  # how it renders (widget, label, grouping)
-  binding: plugin.config       # where the committed value is written
-```
+Two lists under `gcs.contributes` describe the panel:
 
-`schema` is the only required part beyond `key`. A missing or malformed
-`schema` drops the parameter at parse time (with a console warning); the
-rest of the manifest still loads.
-
-## `schema`: the data contract
-
-`schema` is a Draft-07 JSON-Schema subset, deliberately scoped to what a
-drone-plugin parameter needs. Unknown keywords are ignored
-(forward-compatible), never an error.
-
-| Field | Type | Applies to | Notes |
-|-------|------|-----------|-------|
-| `type` | enum | all | `number`, `integer`, `boolean`, or `string`. Required. |
-| `minimum` | number | number, integer | Inclusive lower bound. |
-| `maximum` | number | number, integer | Inclusive upper bound. Must be `>= minimum`. |
-| `step` | number | number, integer | Quantization / UI step. Must be positive. |
-| `enum` | array | any scalar | Allowed values. When present, the value must be one of these. Pairs with the `enum` widget. |
-| `pattern` | string | string | Regex source applied to string values. Must be a valid regex. |
-| `default` | scalar | all | Applied when no stored value exists. Must itself be valid against the schema. |
-
-**Validation and clamping.** On every commit the host validates the
-value against the schema. Numbers are clamped to `[minimum, maximum]`
-and quantized to `step`; an `integer` is rounded. A string is checked
-against `pattern`. An `enum` value must be a member. An invalid value is
-rejected and the control reverts; a clampable value is clamped silently.
-
-```yaml
-# An integer with bounds and a step
-- key: max_targets
-  schema:
-    type: integer
-    minimum: 1
-    maximum: 16
-    step: 1
-    default: 4
-
-# A pattern-validated string
-- key: camera_name
-  schema:
-    type: string
-    pattern: "^[a-zA-Z0-9_-]{1,32}$"
-    default: "front"
-
-# An enum (string members)
-- key: follow_mode
-  schema:
-    type: string
-    enum: ["chase", "orbit", "lead"]
-    default: "chase"
-```
-
-<Note>
-`integer` is a schema `type`, not a widget. Both `number` and `integer`
-render with the `number` (or `range`) widget; `integer` adds the
-round-to-whole rule on commit.
-</Note>
-
-## `ui`: the presentation layer
-
-`ui` never affects validation. It only controls how a parameter is shown
-and grouped.
-
-| Field | Type | Notes |
-|-------|------|-------|
-| `widget` | enum | The control to render. Inferred from `schema.type` when omitted; `range`, `model`, `model_upload` are always explicit. |
-| `label` | string | The control label. Defaults to `key`. |
-| `group` | string | Section grouping in the rendered panel. |
-| `help` | string | Helper text under the control. |
-| `visible_if` | object | Conditional reveal: `{ key, equals }`. Shows the control only when another parameter's committed value equals `equals`. |
-| `task` | string | For `model` / `model_upload`: the vision task the picker lists (`detection`, `reid`, `depth`). |
-| `order` | number | Sort hint within a group. |
-| `bits` | list | For `bitmask`: the bit table, `[{ bit, label }]`. Labels are presentation only. |
-| `purpose` | string | For `camera`: the camera roster purpose (for example `detect`) whose cameras the picker lists first. |
-
-### Widgets
-
-| Widget | Renders | Default for |
-|--------|---------|-------------|
-| `number` | A numeric input that clamps and quantizes on commit. | `type: number` / `integer` |
-| `range` | A slider between `minimum` and `maximum` stepping by `step`, with a live value readout. | (always explicit) |
-| `boolean` | A toggle. | `type: boolean` |
-| `enum` | A dropdown of the `enum` members, mapping the chosen string back to the typed value. | a schema with `enum` |
-| `bitmask` | An integer value edited as labelled bits. Set `ui.bits`. | (always explicit) |
-| `string` | A text input validated against `pattern`. | `type: string` |
-| `model` | The board-filtered model picker bound to the engine's active detector. | (always explicit) |
-| `model_upload` | The model picker with upload enabled. | (always explicit) |
-| `camera` | A camera picker. The value is a camera id or `auto`; `ui.purpose` orders matching cameras first. | (always explicit) |
-| `group` | A grouping marker (rare; prefer `ui.group` on each field). | (always explicit) |
-
-When `ui.widget` is omitted, the host infers: an `enum` schema becomes
-the `enum` widget, a `boolean` becomes `boolean`, a number/integer
-becomes `number`, and everything else becomes `string`.
-
-### Grouping and conditional reveal
-
-Parameters are grouped by `ui.group` (groups order by first appearance,
-controls within a group by `ui.order` then declaration order). A control
-with `visible_if` shows only when the referenced parameter's committed
-value matches.
-
-```yaml
-contributes:
-  parameters:
-    - key: track_enabled
-      schema: { type: boolean, default: false }
-      ui:
-        widget: boolean
-        label: "Enable tracking"
-        group: "Tracking"
-
-    # Only shown when track_enabled is true
-    - key: track_mode
-      schema:
-        type: string
-        enum: ["center", "lead"]
-        default: "center"
-      ui:
-        widget: enum
-        label: "Tracking mode"
-        group: "Tracking"
-        visible_if: { key: track_enabled, equals: true }
-```
-
-## `binding`: where the value is written
-
-The `binding` field routes the committed value. It defaults to
-`plugin.config` when absent.
-
-| Binding | Writes to | Read-back |
-|---------|-----------|-----------|
-| `plugin.config` | The per-drone plugin config, over the LAN agent (local-first). | Mission Control reads the plugin's effective config from the agent (`GET /api/plugins/<id>/config`) when the panel opens, and falls back to the schema default only when the node is unreachable. |
-| `engine.detector` | The shared, engine-wide vision detector. Every vision consumer on that drone shares one detector. | The model picker owns the write and reports the new active model back, so the form tracks the live detector. |
-| `agent.config` | A whitelisted system config key on the agent. | Read-only on this surface; its write router is a separate surface. |
-
-```yaml
-# Default: per-drone plugin config
-- key: standoff_distance_m
-  schema: { type: number, minimum: 2, maximum: 60, step: 0.5, default: 8 }
-  ui: { widget: range, label: "Standoff distance" }
-  binding: plugin.config
-
-# A whitelisted system key, shown read-only here
-- key: video_bitrate_kbps
-  schema: { type: integer, minimum: 500, maximum: 20000, default: 4000 }
-  ui: { widget: number, label: "Video bitrate" }
-  binding: agent.config
-```
-
-<Warning>
-On a `plugin.config` commit the host writes optimistically and rolls the
-control back if the agent does not accept the write, so the surface never
-shows a value the agent rejected.
-</Warning>
-
-## The `model` parameter: switch the vision detector
-
-A `model` (or `model_upload`) parameter binds to `engine.detector` and
-renders the board-filtered model picker. Selecting a model switches the
-drone's active vision detector engine-wide; every vision consumer on that
-drone then runs against the new model.
+- `parameters[]` holds the settings, one entry for each config key.
+- `settings[]` holds the sections. A parameter joins a section by its id, in
+  `ui.group`.
 
 ```yaml
 gcs:
-  permissions:
-    - id: ui.slot.node-detail-tab
   contributes:
-    # Register the models the picker can offer (per-board variants).
+    settings:
+      - id: position
+        title: settings.position.title
+        icon: crosshair
+    parameters:
+      - key: distance_m                 # the config key the agent half reads
+        schema: { type: number, minimum: 3, maximum: 30, step: 0.5, default: 6 }
+        ui: { widget: range, label: settings.distance, unit: m, group: position }
+        binding: plugin.config          # the default
+```
+
+The same panel shows in four places: the plugin's tab on the node, the node's
+**Agent › Extensions** page, the extension's own page under **Settings ›
+Extensions**, and the cockpit's quick settings. The first three collect changes
+until the operator presses **Save**. The cockpit writes a change when the
+control is released, because it is used in flight.
+
+<Note>
+Hosts that do not know a field ignore it. An older Mission Control draws the
+same settings as a plain list, so you can use sections without raising
+`compatibility`.
+</Note>
+
+## Sections
+
+| Field | Notes |
+|-------|-------|
+| `id` | Required. What `ui.group` names. |
+| `title`, `description` | The heading and one line under it. |
+| `icon` | A [Lucide](https://lucide.dev/icons) icon name. |
+| `order` | Sorts the sections. Without it they keep the order of the list. |
+| `collapsed` | `true` folds the section and shows how many of its settings differ from the default. Use it for connection details and tuning. |
+| `visual` | A [drawing](#drawings) beside the controls. |
+| `presets` | [Values](#presets) the operator can stage with one press. |
+| `page` | The id of one of your `agent_pages[]`. The section is then drawn under that page too. |
+| `profile` | The kinds of node the section applies to: `drone`, `ground-station`, `compute`, `workstation`, `visor`. Without it, all of them. |
+| `parameters` | Parameters declared in place. They join `parameters[]`; a key declared there wins. |
+
+A section with a drawing takes the full width, with the drawing beside its
+controls. Sections without one stand in two columns when there is room.
+
+## Words
+
+`title`, `label`, `help` and every other text is either plain text or a key into
+your `locales/en.json`, written as one flat key:
+
+```json
+{ "settings.distance": "Distance" }
+```
+
+A key the file does not have is shown as readable words made from it
+(`settings.followMode` becomes "Follow mode"), and the
+[lint](#check-the-manifest) reports it.
+
+## The schema
+
+`schema` says what is valid. It is a subset of JSON Schema.
+
+| Field | Applies to | Notes |
+|-------|-----------|-------|
+| `type` | all | `number`, `integer`, `boolean` or `string`. Required. |
+| `minimum`, `maximum` | numbers | Inclusive bounds. |
+| `step` | numbers | The value is rounded to it, counted from `minimum`. |
+| `enum` | all | The allowed values. |
+| `pattern` | strings | A regular expression the text must match. |
+| `default` | all | What applies while nothing is stored. It must be valid itself. |
+
+The host rounds and clamps a typed number and refuses a value the schema does
+not allow. The agent checks the value again before it writes it, so a value
+outside the schema never reaches your plugin's config.
+
+When your code decides what applies while nothing is stored, declare no
+`default` and say what happens in `ui.unset`:
+
+<Frame caption="A setting with no value">
+  <img src="/images/developers/settings/control-unset.png" alt="An empty number field with the words Use what the camera reports" />
+</Frame>
+
+```yaml
+- key: fov_deg
+  schema: { type: number, minimum: 20, maximum: 160, step: 1 }
+  ui: { label: Field of view, unit: deg, unset: Use what the camera reports, group: camera }
+```
+
+The operator can go back to it with the reset button, which clears the stored
+value.
+
+## `ui` fields
+
+| Field | Notes |
+|-------|-------|
+| `widget` | The [control](#controls). Without it, the host picks one from the schema. |
+| `label`, `help` | The name, and a sentence behind the info button. |
+| `group` | The id of the section. |
+| `order` | Sorts the settings of a section. |
+| `unit` | Shown in the control. `m` and `m/s` follow the operator's unit setting, and `rad` is shown in degrees. The stored value keeps the manifest's unit. `deg`, `dps`, `degC`, `mps` are written °, °/s, °C, m/s. |
+| `options` | The choices of an `enum`, or of a small range of whole numbers: `value`, `label`, `description`, `icon`, `ramp`. |
+| `unset` | What applies while nothing is stored and the schema has no default. |
+| `apply` | `save` (the default) waits for **Save**. `live` writes when the control is released, for something the operator watches while moving it, such as zoom. |
+| `visible_if` | Shows the setting only while a [condition](#conditions) holds. |
+| `enabled_if`, `disabled_reason` | Allows changes only while a condition holds, and says why not. |
+| `order_with` | Keeps a [pair](#pairs) in order. |
+| `confirm` | A question asked before the value is written. A switch asks only when it is turned on. |
+| `bits` | The names of a `bitmask`: `bit`, `label`. |
+| `purpose` | For `camera`: the purpose whose cameras are listed first. |
+| `task` | For `model`: which models are listed. |
+
+## Controls
+
+#### `number`
+
+A number field. It clamps to `minimum` and `maximum` and rounds to `step`. The default for `number` and `integer`.
+
+<Frame caption="`number`">
+  <img src="/images/developers/settings/control-number.png" alt="A number field with its unit" />
+</Frame>
+
+```yaml
+- key: rate_hz
+  schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+  ui: { label: Reports a second, unit: Hz, group: reports }
+```
+
+#### `range`
+
+A slider with a number field beside it. A mark on the slider shows the default. The schema needs `minimum` and `maximum`.
+
+<Frame caption="`range`">
+  <img src="/images/developers/settings/control-range.png" alt="A slider with a number field" />
+</Frame>
+
+```yaml
+- key: distance_m
+  schema: { type: number, minimum: 3, maximum: 30, step: 0.5, default: 6 }
+  ui: { widget: range, label: Distance, unit: m, group: position }
+```
+
+#### `boolean`
+
+A switch. The default for `boolean`.
+
+<Frame caption="`boolean`">
+  <img src="/images/developers/settings/control-boolean.png" alt="A switch" />
+</Frame>
+
+```yaml
+- key: point_camera
+  schema: { type: boolean, default: true }
+  ui: { label: Point the camera at the subject, group: camera }
+```
+
+#### `enum`
+
+A list of the choices. The default for a schema with `enum`. Use it for five choices or more.
+
+<Frame caption="`enum`">
+  <img src="/images/developers/settings/control-enum.png" alt="A list control" />
+</Frame>
+
+```yaml
+- key: pattern
+  schema: { type: string, enum: [grid, orbit, spiral, free], default: grid }
+  ui:
+    label: Flight pattern
+    group: flight
+    options:
+      - { value: grid, label: Grid }
+      - { value: orbit, label: Orbit }
+      - { value: spiral, label: Spiral }
+      - { value: free, label: Free flight }
+```
+
+#### `segmented`
+
+Two to four short choices side by side. An option can carry an `icon`.
+
+<Frame caption="`segmented`">
+  <img src="/images/developers/settings/control-segmented.png" alt="Two choices side by side" />
+</Frame>
+
+```yaml
+- key: mode
+  schema: { type: string, enum: [follow, orbit], default: follow }
+  ui:
+    widget: segmented
+    label: Mode
+    group: position
+    options:
+      - { value: follow, label: Follow }
+      - { value: orbit, label: Orbit }
+```
+
+#### `cards`
+
+Choices that need a sentence each. Every option takes a `description` and an `icon`.
+
+<Frame caption="`cards`">
+  <img src="/images/developers/settings/control-cards.png" alt="Two cards with a description" />
+</Frame>
+
+```yaml
+- key: when_lost
+  schema: { type: string, enum: [hold, search], default: search }
+  ui:
+    widget: cards
+    label: When the subject is lost
+    group: lost
+    options:
+      - { value: hold, label: Hold, description: Stops where it is and waits for you., icon: pause }
+      - { value: search, label: Search, description: Flies on and looks for the same person., icon: radar }
+```
+
+#### `angle`
+
+A dial with a number field, for a number in degrees. 0 is at the top and the angle grows clockwise.
+
+<Frame caption="`angle`">
+  <img src="/images/developers/settings/control-angle.png" alt="A dial" />
+</Frame>
+
+```yaml
+- key: angle_deg
+  schema: { type: number, minimum: 0, maximum: 355, step: 5, default: 45 }
+  ui: { widget: angle, label: Angle, unit: deg, group: position }
+```
+
+#### `palette`
+
+Colour ramps with their names. The option's value names the ramp; when it does not, set `ramp`. Ramps: `white_hot`, `black_hot`, `grayscale`, `sepia`, `ironbow`, `rainbow`, `night`, `aurora`, `red_hot`, `jungle`, `medical`, `glory_hot`.
+
+<Frame caption="`palette`">
+  <img src="/images/developers/settings/control-palette.png" alt="Colour ramps with their names" />
+</Frame>
+
+```yaml
+- key: colours
+  schema: { type: integer, minimum: 0, maximum: 3, default: 1 }
+  ui:
+    widget: palette
+    label: Colours
+    group: picture
+    options:
+      - { value: 0, label: White hot, ramp: white_hot }
+      - { value: 1, label: Ironbow, ramp: ironbow }
+      - { value: 2, label: Rainbow, ramp: rainbow }
+      - { value: 3, label: Night, ramp: night }
+```
+
+#### `bitmask`
+
+An integer whose bits are switches. `ui.bits` names them.
+
+<Frame caption="`bitmask`">
+  <img src="/images/developers/settings/control-bitmask.png" alt="Named bits" />
+</Frame>
+
+```yaml
+- key: outputs
+  schema: { type: integer, minimum: 0, maximum: 7, default: 3 }
+  ui:
+    widget: bitmask
+    label: Report to
+    group: reports
+    bits:
+      - { bit: 0, label: Flight controller }
+      - { bit: 1, label: Mission Control }
+      - { bit: 2, label: File }
+```
+
+#### `string`
+
+A text field, checked against `pattern`. The default for `string`.
+
+<Frame caption="`string`">
+  <img src="/images/developers/settings/control-string.png" alt="A text field" />
+</Frame>
+
+```yaml
+- key: address
+  schema: { type: string, pattern: "^[0-9.]+$", default: 192.0.2.10 }
+  ui: { label: Address, group: connection }
+```
+
+#### `camera`
+
+The cameras of the node, and Auto. The value is a camera id or `auto`. `ui.purpose` (for example `detect`) lists the cameras made for that first.
+
+<Frame caption="`camera`">
+  <img src="/images/developers/settings/control-camera.png" alt="A camera list" />
+</Frame>
+
+```yaml
+- key: camera_id
+  schema: { type: string, default: auto }
+  ui: { widget: camera, label: Camera, purpose: detect, group: camera }
+```
+
+#### `model`, `model_upload`
+
+The vision model in use, with **Change**. The picker lists the models for `ui.task` (`detection`, `reid`, `depth`) that run on the node's board. `model_upload` also lets the operator upload one. See [Switch the vision detector](#switch-the-vision-detector).
+
+<Frame caption="`model`, `model_upload`">
+  <img src="/images/developers/settings/control-model.png" alt="The model in use and a Change button" />
+</Frame>
+
+```yaml
+- key: detector
+  binding: engine.detector
+  schema: { type: string, default: coco-yolov8n }
+  ui: { widget: model, task: detection, label: Detector, group: camera }
+```
+
+## Conditions
+
+`visible_if` and `enabled_if` compare another setting's value. They read what
+is on screen, saved or not.
+
+| Test | Holds when the other setting |
+|------|------------------------------|
+| `equals` | has this value |
+| `in` | has one of these values |
+| `not` | does not have this value |
+| `min`, `max` | is a number within these bounds |
+
+Several tests in one condition must all hold. `all` and `any` join conditions:
+
+```yaml
+visible_if: { key: mode, equals: orbit }
+enabled_if: { key: transport, in: [udp, tcp] }
+visible_if:
+  all:
+    - { key: search, equals: true }
+    - any:
+        - { key: height_m, min: 3 }
+        - { key: mode, not: orbit }
+```
+
+A setting with no value passes only `not`. A hidden setting keeps its stored
+value.
+
+## Pairs
+
+`order_with` keeps two numbers in order. A crossed pair shows the reason under
+both settings and cannot be saved.
+
+<Frame caption="A crossed pair">
+  <img src="/images/developers/settings/pair.png" alt="Two sliders with the text From must be below To under each" />
+</Frame>
+
+```yaml
+- key: low_c
+  schema: { type: integer, minimum: 0, maximum: 100, default: 60 }
+  ui: { widget: range, label: From, unit: °C, group: range, order_with: { below: high_c } }
+- key: high_c
+  schema: { type: integer, minimum: 0, maximum: 100, default: 80 }
+  ui: { widget: range, label: To, unit: °C, group: range }
+```
+
+Only the panel checks a pair. Your agent half can still be given a crossed one
+over the API, so check it there too.
+
+## Presets
+
+A preset stages several values at once. It writes nothing by itself: the
+operator sees the changes and saves them.
+
+```yaml
+presets:
+  - { id: close, label: Close, values: { distance_m: 4, height_m: 3 } }
+  - { id: wide, label: Wide, values: { distance_m: 12, height_m: 8 } }
+```
+
+A preset can set values of other sections. The chip of the preset whose values
+are all in place is marked.
+
+## Drawings
+
+A section's `visual` draws its settings. The drawing and the controls always
+show the same value, and a handle can be dragged or moved with the arrow keys.
+
+A built-in drawing has a `kind`, and `bind` gives each of its roles a parameter
+key. Leave out the roles you do not have.
+
+```yaml
+visual:
+  kind: orbit
+  bind: { distance: distance_m, angle: angle_deg }
+```
+
+#### `orbit`
+
+From above: the subject, the way it moves, and the vehicle at its distance and angle. With `radius`, and a `mode` of `orbit` or no `distance`, it draws the circle instead. Roles: `mode`, `distance`, `angle`, `radius`, `direction` (`cw` or `ccw`), `rate` (degrees a second). Drag the vehicle.
+
+<Frame caption="orbit">
+  <img src="/images/developers/settings/drawing-orbit.png" alt="A vehicle on rings around a subject" />
+</Frame>
+
+#### `side-view`
+
+From the side: the vehicle's height and distance, and where its camera looks. Roles: `height`, `distance`, `tilt` (degrees down from level), `fov`. Drag the vehicle and the camera's line.
+
+<Frame caption="side-view">
+  <img src="/images/developers/settings/drawing-side-view.png" alt="A vehicle above the ground, looking at a person" />
+</Frame>
+
+#### `camera-cone`
+
+How wide the camera sees and where it points. Roles: `fov`, and either `pitch` (degrees down from level) or `elevation` (degrees up from level, so -90 is straight down). Drag the edge of the cone and the camera's line.
+
+<Frame caption="camera-cone">
+  <img src="/images/developers/settings/drawing-camera-cone.png" alt="A camera's field of view from above and its pitch from the side" />
+</Frame>
+
+#### `travel-limits`
+
+One dial for each axis, with its stops. Roles: `pitch_min`, `pitch_max`, `yaw_min`, `yaw_max`, `roll_min`, `roll_max`. An axis with neither role is left out. Drag a stop.
+
+<Frame caption="travel-limits">
+  <img src="/images/developers/settings/drawing-travel-limits.png" alt="Pitch and yaw arcs between their stops" />
+</Frame>
+
+#### `band`
+
+A scale with a lower and an upper end. Roles: `lower`, `upper`. Drag an end.
+
+<Frame caption="band">
+  <img src="/images/developers/settings/drawing-band.png" alt="A scale with a marked range" />
+</Frame>
+
+#### `palette`
+
+The chosen colour ramp over a sample picture. Role: `palette`.
+
+<Frame caption="palette">
+  <img src="/images/developers/settings/drawing-palette.png" alt="A sample picture in the chosen colours" />
+</Frame>
+
+#### `frame-point`
+
+A camera picture with a point on it. Roles: `x` and `y`, `width` and `height` (a box around the point), `zone` (a circle). A position is drawn within its own `minimum` and `maximum`. Drag the point.
+
+<Frame caption="frame-point">
+  <img src="/images/developers/settings/drawing-frame-point.png" alt="A point on a camera picture" />
+</Frame>
+
+#### `steps`
+
+What happens, in order. It takes a list instead of roles. A step's `duration` and `distance` name parameters, and `visible_if` leaves the step out.
+
+<Frame caption="steps">
+  <img src="/images/developers/settings/drawing-steps.png" alt="Three steps with their times" />
+</Frame>
+
+#### `gauge`
+
+One value on its range. Role: `value`. Drag the mark.
+
+<Frame caption="gauge">
+  <img src="/images/developers/settings/drawing-gauge.png" alt="A zoom value on an arc" />
+</Frame>
+
+```yaml
+visual:
+  kind: steps
+  steps:
+    - { label: Keep flying, duration: keep_s }
+    - { label: Climb, distance: climb_m, visible_if: { key: climb_first, equals: true } }
+    - { label: Hold and wait for you }
+```
+
+### Mark the reported value
+
+`live` marks what the vehicle reports beside what is set. Name the topic your
+agent half publishes and a numeric field of its payload:
+
+```yaml
+visual:
+  kind: gauge
+  bind: { value: zoom }
+  live:
+    value: { topic: status, field: optics.zoom }
+```
+
+The mark disappears when the last report is older than 3 seconds. The plugin
+needs the matching `telemetry.subscribe.<topic>` permission.
+
+### Draw your own
+
+When no built-in drawing fits, `kind: diagram` takes a list of shapes on a
+canvas 400 wide and 280 high.
+
+<Frame caption="diagram">
+  <img src="/images/developers/settings/drawing-diagram.png" alt="A box with a boom whose length follows the slider" />
+</Frame>
+
+```yaml
+visual:
+  kind: diagram
+  label: The boom seen from the side
+  shapes:
+    - { shape: rect, x: 20, y: 110, width: 60, height: 40, fill: true, tone: muted }
+    - shape: line
+      x1: 80
+      y1: 130
+      x2: { param: boom_mm, in: [0, 500], out: [90, 370] }
+      y2: 130
+      tone: accent
+      stroke: 5
+      drag: boom_mm
+    - { shape: text, x: 200, y: 190, text: Boom, value: boom_mm, size: 14 }
+```
+
+A number is a constant, or a straight-line map from a parameter: `boom_mm`
+between 0 and 500 becomes `x2` between 90 and 370. `drag` turns the shape into
+a handle that runs the same map backwards.
+
+| Shape | Its numbers |
+|-------|-------------|
+| `line` | `x1`, `y1`, `x2`, `y2` |
+| `circle` | `cx`, `cy`, `r` |
+| `arc` | `cx`, `cy`, `r`, `from`, `to` in degrees clockwise from the top |
+| `rect` | `x`, `y`, `width`, `height` |
+| `path` | `points`, a list of `[x, y]`; `closed: true` closes it |
+| `text` | `x`, `y`; `text`, `value` (a parameter, written with its unit), `size`, `anchor` |
+
+Every shape takes a `tone`: `ink`, `muted`, `accent`, `good`, `warn` or `crit`.
+All but `text` also take `stroke`, `dashed` and `fill`. A diagram holds up to 64
+shapes. There are no expressions and no markup.
+
+## Where the value is written
+
+| `binding` | Writes to |
+|-----------|-----------|
+| `plugin.config` | The plugin's own config on the node. The default. The agent half reads it live. |
+| `engine.detector` | The vision detector every plugin on the node shares. |
+| `agent.config` | A key of the agent's own config. Shown here, but not changed here. |
+
+The panel reads the stored values from the node when it opens. When the node
+does not answer, it says that the values shown are defaults and offers
+**Retry**. A write the agent refuses keeps the change on screen with the
+agent's reason.
+
+### Switch the vision detector
+
+A `model` setting bound to `engine.detector` changes the detector for the whole
+node. Declare the models your plugin brings, one variant for each kind of
+board:
+
+```yaml
+gcs:
+  contributes:
     models:
       - id: coco-yolov8n
         task: detection
@@ -200,76 +588,155 @@ gcs:
             input: "640x640"
             source: "https://example.com/models/coco-yolov8n.onnx"
             sha256: "<sha256 of the .onnx file>"
-    # A model parameter that lets the operator switch the active detector.
     parameters:
       - key: detector
-        schema:
-          type: string
-          default: "coco-yolov8n"
-        ui:
-          widget: model              # render the model picker
-          label: "Detector model"
-          task: detection            # the picker lists detection models
-          group: "Vision"
-        binding: engine.detector     # switch the engine-wide detector
+        binding: engine.detector
+        schema: { type: string, default: coco-yolov8n }
+        ui: { widget: model, task: detection, label: Detector, group: camera }
 ```
 
-When the operator picks a model, the picker writes the engine-wide
-detector on the agent directly and reports the new active id back, so no
-second write happens and there is no optimistic rollback for this widget.
-Use `model_upload` instead of `model` when you want the operator to be
-able to upload their own model file.
+Leave this key out of your `config-schema.json`: the agent keeps the value, not
+your plugin.
 
-<Note>
-A `model` widget needs a drone context to write to. On a detached
-preview (no selected drone) it falls back to a read-only display of the
-current value rather than rendering a picker with nowhere to write.
-</Note>
+## Full example
 
-## Full worked example
-
-A small follow-behavior plugin's parameter block, mixing a range, a
-toggle, a conditional enum, and a model switch:
+The panel at the top of this page. `manifest.yaml`, the settings part:
 
 ```yaml
+id: com.example.shadow
+name: Shadow
+version: 1.0.0
 gcs:
-  permissions:
-    - id: ui.slot.settings-section
-    - id: ui.slot.node-detail-tab
-    - id: command.send
   contributes:
     settings:
-      - id: follow-tuning
-        title: "Follow tuning"
-        icon: "sliders"
-        parameters:
-          - key: standoff_distance_m
-            schema: { type: number, minimum: 2, maximum: 60, step: 0.5, default: 8 }
-            ui: { widget: range, label: "Standoff distance", help: "Meters behind the subject." }
-          - key: standoff_height_m
-            schema: { type: number, minimum: 2, maximum: 40, step: 0.5, default: 6 }
-            ui: { widget: range, label: "Standoff height" }
-          - key: gimbal_track
-            schema: { type: boolean, default: true }
-            ui: { widget: boolean, label: "Point gimbal at subject" }
-          - key: lost_behavior
-            schema: { type: string, enum: ["hover", "rth"], default: "hover" }
-            ui: { widget: enum, label: "On lost", visible_if: { key: gimbal_track, equals: true } }
-    models:
-      - id: coco-yolov8n
-        task: detection
-        board_variants:
-          - board_match: "cpu"
-            runtime: "onnx"
-            input: "640x640"
-            source: "https://example.com/models/coco-yolov8n.onnx"
-            sha256: "<sha256 of the .onnx file>"
+      - id: position
+        title: settings.position.title
+        description: settings.position.description
+        icon: crosshair
+        order: 10
+        visual:
+          kind: orbit
+          bind: { distance: distance_m, angle: angle_deg }
+        presets:
+          - { id: close, label: preset.close, values: { distance_m: 4, height_m: 3 } }
+          - { id: wide, label: preset.wide, values: { distance_m: 12, height_m: 8 } }
+      - id: lost
+        title: settings.lost.title
+        icon: timer
+        order: 20
+        visual:
+          kind: steps
+          steps:
+            - { label: steps.predict, duration: predict_s }
+            - label: steps.search
+              duration: search_s
+              visible_if: { key: when_lost, equals: search }
+            - { label: steps.hold }
+      - id: camera
+        title: settings.camera.title
+        icon: camera
+        order: 30
+        collapsed: true
     parameters:
-      - key: detector
-        schema: { type: string, default: "coco-yolov8n" }
-        ui: { widget: model, label: "Detector model", task: detection }
-        binding: engine.detector
+      - key: distance_m
+        schema: { type: number, minimum: 3, maximum: 30, step: 0.5, default: 6 }
+        ui: { widget: range, label: settings.distance, unit: m, group: position, order: 10 }
+      - key: angle_deg
+        schema: { type: number, minimum: 0, maximum: 355, step: 5, default: 180 }
+        ui: { widget: angle, label: settings.angle, help: settings.angleHelp, unit: deg, group: position, order: 20 }
+      - key: height_m
+        schema: { type: number, minimum: 2, maximum: 20, step: 0.5, default: 4 }
+        ui: { widget: range, label: settings.height, unit: m, group: position, order: 30 }
+      - key: when_lost
+        schema: { type: string, enum: [hold, search], default: search }
+        ui:
+          widget: cards
+          label: settings.whenLost
+          group: lost
+          order: 10
+          options:
+            - { value: hold, label: lost.hold, description: lost.holdHelp, icon: pause }
+            - { value: search, label: lost.search, description: lost.searchHelp, icon: radar }
+      - key: predict_s
+        schema: { type: integer, minimum: 0, maximum: 10, default: 3 }
+        ui: { widget: range, label: settings.predict, unit: s, group: lost, order: 20 }
+      - key: search_s
+        schema: { type: integer, minimum: 5, maximum: 60, default: 25 }
+        ui:
+          widget: range
+          label: settings.search
+          unit: s
+          group: lost
+          order: 30
+          visible_if: { key: when_lost, equals: search }
+      - key: fov_deg
+        schema: { type: number, minimum: 20, maximum: 160, step: 1 }
+        ui: { label: settings.fov, unit: deg, unset: settings.fovUnset, group: camera }
 ```
+
+`locales/en.json`:
+
+```json
+{
+  "settings.position.title": "Position",
+  "settings.position.description": "Where the drone stays around the subject.",
+  "settings.distance": "Distance",
+  "settings.angle": "Angle",
+  "settings.angleHelp": "180° is straight behind the subject.",
+  "settings.height": "Height",
+  "preset.close": "Close",
+  "preset.wide": "Wide",
+  "settings.lost.title": "If the subject is lost",
+  "steps.predict": "Fly on where it was heading",
+  "steps.search": "Search",
+  "steps.hold": "Hold and wait for you",
+  "settings.whenLost": "When the subject is lost",
+  "lost.hold": "Hold",
+  "lost.holdHelp": "Stops where it is and waits for you.",
+  "lost.search": "Search",
+  "lost.searchHelp": "Looks for the same person first.",
+  "settings.predict": "Fly on for",
+  "settings.search": "Search for",
+  "settings.camera.title": "Camera",
+  "settings.fov": "Field of view",
+  "settings.fovUnset": "Use what the camera reports"
+}
+```
+
+Every key bound to `plugin.config` also belongs in the plugin's
+`config-schema.json`, where the agent half's defaults are declared.
+
+## Preview the panel
+
+Open **Settings › Extensions › Preview settings** in Mission Control and drop in
+`manifest.yaml` and `locales/en.json`. The panel is drawn as it would be on a
+node, at the width of the tab, the cockpit drawer or a phone, with the problems
+it found. Nothing is installed and nothing is written.
+
+<Frame caption="A preview of a manifest with a wrong key and a missing text.">
+  <img src="/images/developers/settings/preview.png" alt="The preview page with a panel and a list of problems" />
+</Frame>
+
+## Check the manifest
+
+In the ADOSExtensions repository, `node scripts/lint-manifest.mjs
+extensions/my-plugin/manifest.yaml` fails when:
+
+- a parameter is in no section, or in one that is not there;
+- a text is missing from `locales/en.json`;
+- a drawing has an unknown kind or role;
+- a drawing, condition, pair or preset names a key that is not declared;
+- a preset, a choice or a default is not valid for its schema;
+- a setting has neither a `default` nor `unset`;
+- a section names a page or a profile that is not there;
+- a key is not in `config-schema.json`.
+
+The host works around each of these, so the operator would see a panel with
+something missing and no error.
+
+To test the rules in your own code, `@altnautica/plugin-sdk` exports the
+functions the host runs: `evaluateCondition`, `resolveScale`, `invertScale`,
+`defaultFor`, `validateValue` and `clampValue`.
 
 ## Next steps
 
@@ -278,7 +745,7 @@ gcs:
     The `settings` and `parameters` contributions in context.
   </Card>
   <Card title="Scaffolder walkthrough" href="/developers/scaffolder-walkthrough">
-    A plugin that contributes parameters end to end.
+    A plugin that contributes settings end to end.
   </Card>
   <Card title="Vision plugins" href="/developers/vision-plugins">
     How the engine detector is consumed on the agent.

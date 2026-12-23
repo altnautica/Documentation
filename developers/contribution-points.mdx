@@ -36,8 +36,8 @@ gcs:
     skills: []             # cockpit Skill Bar entries
     target_actions: []     # actions on a clicked detection in the cockpit
     tabs: []               # node.detail.tab on any node profile
-    parameters: []         # native schema-driven form fields
-    settings: []           # sections of native parameters
+    parameters: []         # native settings, one per config key
+    settings: []           # sections of the settings panel
     panels: []             # an iframe in the slot each entry names
     overlays: []           # video.overlay
     notifications: []      # notification.channel
@@ -255,48 +255,58 @@ contributes:
       ui:
         widget: range
         label: "Standoff distance"
-        group: "Follow"
-        help: "How far behind the subject to hold, in meters."
+        unit: m
+        group: follow
+        help: "How far behind the subject to hold."
       binding: plugin.config
 ```
 
-**Where it renders.** The plugin's parameter panel on the node detail
-panel and in the cockpit quick-settings surface, grouped by `ui.group`
-and ordered by `ui.order`.
+**Where it renders.** The plugin's settings panel: on its tab, on the
+node's **Agent › Extensions** page, on the extension's page and in the
+cockpit's quick settings. `ui.group` is the id of its section and
+`ui.order` its place there.
 
 **Capability.** No `ui.slot.*` for the native form itself. A parameter
 bound to `engine.detector` switches the shared vision detector.
 
-The schema, the widget set, `visible_if` and the bindings are on the
-[parameter schema reference](/developers/parameter-schema).
+Every control, condition and binding is on the
+[settings and parameters reference](/developers/parameter-schema).
 
 ---
 
 ## settings
 
-A **settings section** groups native parameters under a heading. Use it
-when a plugin has more than a handful of parameters.
+A **settings section** is a card in the plugin's settings panel, with a
+heading, the parameters that name it in `ui.group`, and optionally a
+drawing and presets.
 
 ```yaml
 contributes:
   settings:
-    - id: follow-tuning
-      title: "Follow tuning"
-      icon: "sliders"
+    - id: follow
+      title: "Follow"
+      description: "Where the drone stays around the subject."
+      icon: crosshair
       order: 10
-      parameters:
-        - key: standoff_distance_m
-          schema: { type: number, minimum: 2, maximum: 60, step: 0.5, default: 8 }
-          ui: { widget: range, label: "Standoff distance" }
-        - key: standoff_height_m
-          schema: { type: number, minimum: 2, maximum: 40, step: 0.5, default: 6 }
-          ui: { widget: range, label: "Standoff height" }
+      visual:
+        kind: side-view
+        bind: { distance: standoff_distance_m, height: standoff_height_m }
+  parameters:
+    - key: standoff_distance_m
+      schema: { type: number, minimum: 2, maximum: 60, step: 0.5, default: 8 }
+      ui: { widget: range, label: "Standoff distance", unit: m, group: follow }
+    - key: standoff_height_m
+      schema: { type: number, minimum: 2, maximum: 40, step: 0.5, default: 6 }
+      ui: { widget: range, label: "Standoff height", unit: m, group: follow }
 ```
 
-**Where it renders.** The **Extensions** section of the Settings page.
-Sections are ordered by `order`.
+**Where it renders.** Everywhere the plugin's settings panel does. With
+`page`, also under that page of the plugin.
 
-**Capability.** `ui.slot.settings-section`.
+**Capability.** None.
+
+Drawings, presets and the preview tool are on the
+[settings and parameters reference](/developers/parameter-schema).
 
 ---
 
