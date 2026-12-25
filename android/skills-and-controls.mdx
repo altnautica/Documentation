@@ -5,7 +5,7 @@ description: "Fly from the Android GCS cockpit: built-in flight actions, extensi
 icon: "gamepad"
 ---
 
-The Android GCS cockpit flies a drone through [ADOS Pilot](/drone-agent/pilot), the drone's on-board command authority, whenever the drone runs it. The phone sends sticks, actions and heartbeats over the pilot stream; the pilot decides what the flight controller does. With no pilot, or in manual control, the phone's commands go to the flight controller directly.
+The Android GCS cockpit flies a drone through [ADOS Pilot](/drone-agent/pilot), the drone's on-board command authority, whenever the drone runs it. The phone sends sticks, actions and heartbeats over the pilot stream; the pilot decides what the flight controller does. With no pilot, in manual control, or on a vehicle the pilot does not fly (PX4, for example), the phone's commands go to the flight controller directly.
 
 <Warning>
 The cockpit flies a real aircraft. Read [Safety](/operations/safety) before you arm from the app.
@@ -40,6 +40,14 @@ When a skill, a goto or the sticks fly and the pilot slows or stops the vehicle,
 ### Fly here
 
 Long-press a point on the map to fly there. In the air a hold confirms it. Under ADOS control the pilot flies the point through its obstacle planner and takes over from any running mission or skill; otherwise the flight controller's reposition flies it. A long-press the pilot would refuse says why and opens no confirm.
+
+### Follow a subject
+
+When the follow has lost its subject and finds a likely match, it holds and the prompt offers **This is the subject**. Press it to follow that person, or search again. A target is locked by its track number; one that has moved on says **Target moved, pick again**. See [Follow-Me](/drone-agent/extensions/follow-me#confirm-the-subject).
+
+### Stop swarm
+
+While the drone is in a swarm, the cockpit's top bar has **Stop swarm**. One press stops the swarm on every node in reach and pauses every drone, then lists each slot as stopped once that drone is shown to have stopped, or says why it is not confirmed. **Resume swarm** hands the drones back. See [Stop swarm](/mission-control/nodes-fleet-view#stop-swarm).
 
 ## Stick profiles
 

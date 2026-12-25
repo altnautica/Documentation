@@ -63,7 +63,9 @@ A build run from source (`npm run desktop:dev`) has no release channel: it skips
 
 ## Local server port
 
-The app starts its embedded server on `127.0.0.1:4000`. If port 4000 is taken, the operating system assigns a free port instead, and the window opens on that port. The app always uses `127.0.0.1`, never `localhost`, because `localhost` can resolve to the IPv6 address `::1` while the server listens on IPv4.
+The app runs its embedded server on `127.0.0.1:4000` and on no other port, because your nodes, missions, logs and signing keys are stored for that port. If port 4000 is taken, the app says whether another copy of Mission Control or another program holds it, and offers **Retry** and **Quit**. Close the other program, or use the copy that is open, for example a server you started for the browser. The app always uses `127.0.0.1`, never `localhost`, because `localhost` can resolve to the IPv6 address `::1` while the server listens on IPv4.
+
+If the server stops while the app is open, the app starts it again on the same port after 2 seconds. If the window crashes, the app loads it again and shows a notice: check that every vehicle is connected, because the links the window held were closed.
 
 ## Build from source
 

@@ -22,7 +22,6 @@ import AgentConfigLora from "/snippets/generated/agent-config-lora.mdx";
 import AgentConfigMavlink from "/snippets/generated/agent-config-mavlink.mdx";
 import AgentConfigMcp from "/snippets/generated/agent-config-mcp.mdx";
 import AgentConfigNetwork from "/snippets/generated/agent-config-network.mdx";
-import AgentConfigPairing from "/snippets/generated/agent-config-pairing.mdx";
 import AgentConfigPilot from "/snippets/generated/agent-config-pilot.mdx";
 import AgentConfigRadio from "/snippets/generated/agent-config-radio.mdx";
 import AgentConfigRemoteAccess from "/snippets/generated/agent-config-remote-access.mdx";
@@ -65,15 +64,18 @@ curl -X PUT http://localhost:8080/api/config \
   -d '{"key": "video.camera.fps", "value": 25}'
 ```
 
-The response carries `persisted`. A write that changed the running model but could not reach `/etc/ados/config.yaml` answers `"persisted": false` with a `persist_error` naming the reason:
+The response says what became of the write:
 
 ```json
-{ "status": "ok", "key": "video.camera.fps", "value": 25, "persisted": true }
+{ "status": "ok", "key": "video.camera.fps", "value": 25, "persisted": true, "applied": true }
 ```
+
+- `persisted` is `false`, with a `persist_error` naming the reason, when the value could not reach `/etc/ados/config.yaml`. Nothing changed then.
+- `applied` is `false`, with the reasons in `side_effect_failures`, when the value is stored but a service it controls could not be started, stopped or restarted.
 
 Reading a secret path returns `***`. Writing that placeholder back is rejected with a `400`, so a read-edit-write round trip cannot overwrite a real secret.
 
-`PUT /api/config` of a profile, role, radio or regulatory key is refused while the vehicle is armed. `GET /api/config/schema` returns the embedded schema; build a settings UI against it. See [REST API](/drone-agent/rest-api).
+`PUT /api/config` of a profile, role, radio or regulatory key, and of any key whose change restarts a link, is refused while the vehicle is armed. `GET /api/config/schema` returns the embedded schema; build a settings UI against it. See [REST API](/drone-agent/rest-api).
 
 ### Edit the file
 
@@ -166,7 +168,7 @@ vision:
 
 ### Swarm
 
-The `swarm:` block (`enabled`, `default_formation`, `default_spacing`, `mode`, `flock`, `separation`, `tasks`) is documented on [Swarm bus](/drone-agent/swarm-bus).
+The `swarm:` block (`enabled`, `default_formation`, `default_spacing`, `mode`, `flock`, `separation`, `return_heights`, `tasks`) is documented on [Swarm bus](/drone-agent/swarm-bus).
 
 ## All keys by section
 
@@ -239,9 +241,6 @@ Each table is generated from the config schema. Secret keys show "Secret, not sh
   </Accordion>
   <Accordion title="network">
     <AgentConfigNetwork />
-  </Accordion>
-  <Accordion title="pairing">
-    <AgentConfigPairing />
   </Accordion>
   <Accordion title="pilot">
     <AgentConfigPilot />

@@ -105,8 +105,11 @@ the registry publishes and does one of the following:
   nothing newer exists.
 
 The whole cycle is deferred while the vehicle counts as armed (unknown or
-stale state counts as armed), because an update stops the plugin. Control
-it per plugin:
+stale state counts as armed), because an update stops the plugin. The new
+version and its payload files are downloaded and checked while the old one
+still runs, and the armed state is checked again right before it stops. An
+update cut short by a crash or a power loss is completed after the restart.
+Control it per plugin:
 
 ```bash
 ados plugin pin com.example.battery 1.4.2      # stay on this version

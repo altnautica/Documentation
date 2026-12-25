@@ -27,7 +27,7 @@ The [Wi-Fi access point](/ground-agent/wifi-ap) serves phones and laptops on the
 
 The default order is `eth0`, `wlan0_client`, `wwan0`, `usb0`. The router uses the first uplink in that order that works.
 
-Every 15 seconds the router opens a TCP connection to `one.one.one.one` on port 443, bound to the active uplink. Three failures in a row switch to the next working uplink. Three successes in a row on a higher-priority uplink switch back. Switches are at least 30 seconds apart, so two flaky uplinks do not flap. When the active uplink disappears outright (unplugged, or its carrier lost), the router moves to the best remaining uplink on the next check, with no failure count and no 30-second wait.
+Every 15 seconds the router opens a TCP connection to a public address (`1.1.1.1`, then `1.0.0.1`, then `2606:4700:4700::1111`) on port 443, bound to the active uplink. After three failures in a row it checks the other uplinks the same way, in priority order, and switches to the first one that reaches the internet. If none does, the route stays where it is. Three successes in a row on a higher-priority uplink switch back. Switches are at least 30 seconds apart, so two flaky uplinks do not flap. When the active uplink disappears outright (unplugged, or its carrier lost), the router moves to the first remaining uplink that reaches the internet (or, when none does, the first in the list) on the next check, with no failure count and no 30-second wait.
 
 Change the order from Mission Control (node panel, **Network**) or over REST. The list must name distinct uplinks from the table above:
 
@@ -55,7 +55,7 @@ The router counts cellular data against a monthly cap (5 GB by default):
 | 95% of the cap | The cellular link is rate-limited to 256 kbit/s. |
 | 100% of the cap | The cellular link is limited to 32 kbit/s, enough for heartbeat and commands, and uplink sharing over cellular stops. |
 
-Local clients are never affected. The count resets at the start of each calendar month in the ground station's local time. `GET /api/v1/ground-station/network` reports the current usage in its `modem_4g` block (`data_used_mb`, `percent`).
+Local clients are never affected. The count resets at the start of each calendar month in the ground station's local time, and only once its clock is set from a time source, so a board that boots with an old date does not reset it. `GET /api/v1/ground-station/network` reports the current usage in its `modem_4g` block (`data_used_mb`, `percent`).
 
 ## Wi-Fi client and the access point on one radio
 

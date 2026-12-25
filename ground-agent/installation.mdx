@@ -122,13 +122,12 @@ If the node was installed with the wrong profile:
 sudo ados profile set ground_station --role direct
 ```
 
-The command sets `profile` in `/etc/ados/profile.conf` (keeping its other keys, such as the install channel and version) and `agent.profile` in `/etc/ados/config.yaml`, then restarts `ados-wfb`, `ados-wfb-rx` and `ados-supervisor` itself; no reboot is needed. `--no-restart` skips the restarts. `--role` (`direct`, `relay` or `receiver`, default `direct`) records the starting mesh role only when the config does not already hold one, and it skips the mesh checks. To change the role of a running node, use [the role switch](/ground-agent/mesh-setup#add-a-relay). To check what the node resolved, run `ados profile show`.
+The command sets `profile` in `/etc/ados/profile.conf` (keeping its other keys, such as the install channel and version) and `agent.profile` in `/etc/ados/config.yaml`. Then it switches the node over: it stops the whole agent, stops and disables the units of the old profile, enables those of the new one and starts the supervisor, which starts the rest. No reboot is needed; the command waits for the switch and reports whether it worked. `--no-restart` only saves the choice. `--role` (`direct`, `relay` or `receiver`, default `direct`) records the starting mesh role only when the config does not already hold one, and it skips the mesh checks. To change the role of a running node, use [the role switch](/ground-agent/mesh-setup#add-a-relay). To check what the node resolved, run `ados profile show`.
 
-Editing `/etc/ados/config.yaml` also works:
+After `--no-restart`, or after you edit `agent.profile` in `/etc/ados/config.yaml` yourself, apply the profile with:
 
-```yaml
-agent:
-  profile: ground_station
+```bash
+sudo systemd-run --wait --collect /opt/ados/bin/ados-supervisor switch-profile
 ```
 
 ## Mesh support

@@ -86,16 +86,16 @@ These are read by the encode pipeline and reach the encoder command builder.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `codec` | `h264` | Wire codec: `h264`, `h265`, `hevc` or `mjpeg`. |
+| `codec` | `h264` | Wire codec. Only `h264` is accepted. |
 | `width` | `1280` | Capture and encode width. |
 | `height` | `720` | Capture and encode height. |
 | `fps` | `30` | Frame rate. |
 | `bitrate_kbps` | `4000` | Target bitrate. |
-| `rotation` | `0` | Clockwise image rotation before encode: `0`, `90`, `180` or `270`. An image transform, distinct from the physical `orientation` metadata. |
+| `rotation` | `0` | Clockwise image rotation before encode: `0`, `90`, `180` or `270`. An image transform, distinct from the physical `orientation` metadata. A CSI camera on a Raspberry Pi takes only `0` and `180`. |
 | `hflip` | `false` | Mirror horizontally before encode. |
 | `vflip` | `false` | Mirror vertically before encode. |
 | `encoder` | `auto` | Encoder override: `auto`, `omx`, `v4l2m2m` or `software`. |
-| `keyframe_interval` | `0` | Keyframe interval in frames. `0` lets the encoder pick a short low-latency GOP. |
+| `keyframe_interval` | `0` | Keyframe interval in frames, at most one second. `0` lets the encoder pick a short low-latency GOP. |
 
 ### Roster metadata
 
@@ -109,9 +109,13 @@ encode and radio pipeline reads none of them.
 | `purpose` | empty | What the leg is for, one or more of `feed`, `detect`, `navigation`, `precision-landing`, `thermal`, `mapping`, `recording`. |
 | `enabled` | `true` | Whether the operator has this leg on. Metadata only; the pipeline does not gate on it. |
 | `owner` | absent | Who declared the leg: `operator`, or a plugin id such as `com.altnautica.siyi-pod`. Absent means operator-owned. |
-| `fov_deg` | absent | Horizontal field of view in degrees, when known. |
-| `mount_pitch_deg` | absent | Mount pitch offset, for example a 45-degree-down inspection cam. |
+| `fov_deg` | absent | Horizontal field of view in degrees, without zoom. |
+| `mount_pitch_deg` | absent | Mount pitch in degrees, negative looking down: `-45` for a 45-degree-down inspection cam, `0` for one that looks along the nose. |
 | `calibration` | absent | A calibration reference: a profile name or a stored intrinsics id. |
+
+A camera is calibrated once both `fov_deg` and `mount_pitch_deg` are set. Until
+then nothing it sees is placed on the ground: Follow-Me refuses it, and the AR
+overlay stays off. Mission Control's camera card says so.
 
 `role` and `purpose` are complementary, not alternatives. `role` is the
 **transport** plane (which leg rides the radio). `purpose` is the **consumer**
@@ -234,10 +238,10 @@ manage there.
 | Port | Surface |
 |---|---|
 | `8080` | The agent's front. WHEP at `/whep` (`?camera=<id>` for a secondary leg) and LL-HLS at `/hls/<id>/index.m3u8`, authenticated by the pairing key. |
-| `8554` | mediamtx RTSP. The encoder publishes to `rtsp://localhost:8554/main`. |
+| `8554` | mediamtx RTSP. The encoder publishes to `rtsp://localhost:8554/main`. Another machine reads with [a password](/drone-agent/video-pipeline#reading-over-rtsp), and only while the node is paired. |
 | `8889` | mediamtx WebRTC and WHEP, loopback only (`127.0.0.1:8889`, `/main/whep`, `/<id>/whep`). Not reachable off-box. |
 | `8189` | WebRTC media (UDP ICE), all interfaces. |
-| `9997` | mediamtx control API, loopback only. |
+| `9997` | mediamtx control API, loopback only, with a password that changes on every start. |
 
 ## Next steps
 

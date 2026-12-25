@@ -44,7 +44,7 @@ The full table, with the API restart permission, whether a restart drops the veh
 
 Notes on specific units:
 
-- **`ados-control`** is the HTTP front on port 8080 on every profile. The residual Python API (`ados-api`) runs behind it on an internal socket.
+- **`ados-control`** is the HTTP front on port 8080 on every profile. It serves the whole REST API itself, setup and peripherals included.
 - **`ados-logd`** ships masked; see [Black Box](/drone-agent/black-box). The supervisor starts it only when `logging.store.enabled` is on.
 - **`ados-hostapd`** runs `hostapd` directly. The access point it serves is configured by `ados-net`, which runs under `ados-uplink-router`.
 - **`ados-pic`** is the pilot-in-command arbiter on a ground station. It also reads the front-panel buttons.
@@ -53,15 +53,15 @@ Notes on specific units:
 
 ### The headless keep set
 
-A lean headless node boots only the Rust core. Enable it with `agent.headless: true` in `/etc/ados/config.yaml`. The supervisor's headless gate then permits exactly seven units and blocks everything else, including `ados-api`:
+A lean headless node boots only the Rust core. Enable it with `agent.headless: true` in `/etc/ados/config.yaml`. The supervisor's headless gate then permits exactly eight units and blocks everything else:
 
-`ados-mavlink`, `ados-pilot`, `ados-swarmbus`, `ados-logd`, `ados-video`, `ados-wfb`, `ados-control`.
+`ados-mavlink`, `ados-pilot`, `ados-swarmbus`, `ados-logd`, `ados-video`, `ados-wfb`, `ados-radiod` (only with the [userspace radio backend](/drone-agent/wfb-ng#radio-backend)), `ados-control`.
 
 `ados-control` is in the set because it is the node's only HTTP surface. `ados-logd` is in it because a lean flight node is the node an operator cannot reach, so it most needs its own flight recorder (it still runs only when the store is enabled).
 
 ## Start order
 
-The supervisor starts units by category: Core (for example mavlink, swarmbus, api, logd) → Hardware (video, wfb, vision, ground station units) → OnDemand (for example control). Hardware units start when their hardware is present; `ados-video`, for example, starts when a camera or a network video source is configured.
+The supervisor starts units by category: Core (for example mavlink, pilot, swarmbus, logd) → Hardware (video, wfb, vision, ground station units) → OnDemand (for example control). Hardware units start when their hardware is present; `ados-video`, for example, starts when a camera or a network video source is configured.
 
 Unit files add these orderings:
 
@@ -92,22 +92,23 @@ See [REST API](/drone-agent/rest-api) for authentication.
 
 ## Resource limits
 
-Each unit runs with cgroup limits so one service cannot starve the rest. For example, `ados-mavlink.service`:
+Each unit has a memory cap, and the units that keep the aircraft reachable come first when the CPU or memory runs short. For example, `ados-mavlink.service`:
 
 ```ini
 [Service]
 MemoryMax=50M
-CPUQuota=25%
+CPUWeight=400
+OOMScoreAdjust=-500
 ```
 
-The memory cap for every unit is in the [Every unit](#every-unit) table.
+The vision units run at `CPUWeight=50` and `OOMScoreAdjust=500`, so they give way first. The memory cap for every unit is in the [Every unit](#every-unit) table.
 
 ## Dependencies on a ground station
 
 The ground station units with explicit ordering:
 
 ```text
-ados-kiosk         After=ados-mediamtx-gs ados-control ados-api
+ados-kiosk         After=ados-mediamtx-gs ados-control
 ados-uplink-router After=NetworkManager.service
 ados-dnsmasq-gs    After=ados-hostapd  Requires=ados-hostapd
 ```
@@ -151,11 +152,11 @@ sudo journalctl -u ados-mavlink --since "10 minutes ago"
 ### Stop and start everything
 
 ```bash
-sudo systemctl stop ados-supervisor
-sudo systemctl start ados-supervisor
+sudo systemctl stop ados.target
+sudo systemctl start ados.target
 ```
 
-Stopping the supervisor stops the units it manages.
+Every agent unit is part of `ados.target`. Stopping or restarting only `ados-supervisor` leaves the flight-controller link, the radio and the video running.
 
 ## Unit files
 

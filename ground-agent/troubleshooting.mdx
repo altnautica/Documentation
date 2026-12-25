@@ -100,11 +100,13 @@ ados profile show
 cat /etc/ados/profile.conf
 ```
 
-To see what the hardware fingerprint would suggest, without writing anything:
+To see what the hardware suggests, without changing the profile, ask the node to probe again. Run this on the node:
 
 ```bash
-sudo /opt/ados/venv/bin/python -m ados.bootstrap.profile_detect
+curl -s -X POST http://localhost:8080/api/v1/setup/profile/redetect
 ```
+
+`detected` is the suggested profile, and `signals` lists what the probes found.
 
 Set the profile:
 
@@ -112,7 +114,7 @@ Set the profile:
 sudo ados profile set ground_station
 ```
 
-The command restarts the affected services itself.
+The command switches the node to the new profile itself; no reboot is needed.
 
 ## Android shows "No internet"
 

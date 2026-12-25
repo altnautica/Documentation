@@ -138,6 +138,13 @@ Detections are published as a `DetectionBatch` on the `vision.detection` topic,
 labelled by `model_id` plus the source `camera_id`, `frame_id`, and `ts_ms` so a
 consumer can align the boxes to the exact frame they came from.
 
+The engine adds `camera_pose` to every batch, a plugin's included: where the
+camera pointed when the frame was exposed (`pitch_deg`, `yaw_deg` in
+`yaw_frame`), whether a gimbal carries and stabilises it, its zoom, and
+`hfov_deg` after zoom. An angle, zoom or field of view that is not known is
+`None`. Place a detection on the ground only when `camera_pose` is present and
+`camera_pose.usable` is true: the camera is calibrated and all its angles are known.
+
 ```python
 await ctx.vision.publish_detection(DetectionBatch(
     model_id="com.example.weeds",
@@ -184,8 +191,14 @@ result = await ctx.vision.designate_track(
     BoundingBox(x=310, y=200, width=60, height=90),
     class_label="person",
 )
-# result: {"designated": bool, "track_id": int | None, "camera_id": "uvc-0"}
+# result: {"designated": bool, "track_id": int | None, "camera_id": "uvc-0", "continued": bool}
 ```
+
+Pass `continues=True` (`continue_track` in Rust) when the box is the operator's
+subject seen again after a loss. The engine then keeps its estimate of that
+subject, and `continued` is true. It does so only when the operator made the
+last designation on that camera, the plugin holds the motion lease, and the loss
+is under 30 seconds old; otherwise it is an ordinary designation.
 
 `designate_track` is gated on `vision.track.designate`. Designation alone does
 not command the vehicle; a follow behavior that flies toward the target uses

@@ -79,7 +79,7 @@ The node also answers on its tailnet IP directly (`http://100.64.0.1:8080`).
 
 An unpaired node accepts a pairing claim only from callers on its own networks. A caller counts as local when it reaches the node on one of the node's own Tailscale addresses from a Tailscale address (`100.64.0.0/10` or `fd7a:115c:a1e0::/48`) with no forwarding headers. That lets you pair a node over your tailnet the same way as on its LAN. A `100.x` address handed out by a mobile carrier does not qualify, because the connection must arrive on the node's own Tailscale address. MAVLink over `/api/mavlink/ws` always requires a ticket, as for any remote connection.
 
-The agent also accepts browser requests from any `https://*.ts.net` origin, so a Mission Control you serve on your own tailnet can talk to it.
+The agent also accepts browser requests from pages served on the node's own tailnet (`https://<name>.<tailnet>.ts.net`), so a Mission Control you serve there can talk to it. Pages on another tailnet are not accepted.
 
 ## Cloudflare tunnel
 

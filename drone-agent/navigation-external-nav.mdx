@@ -103,6 +103,8 @@ If the origin the plugin sent arrives after a compass-yaw alignment with `COMPAS
 
 - `reset_counter` increments when a pose lands more than 0.5 m from where the last velocity predicts it (from the last pose after a gap over 0.5 s or a loss): a relocalisation, not motion, so steady flight at any speed never counts.
 
+A LiDAR or stereo odometry process that restarts in flight starts a new map facing the way the drone then faces. Its poses read `lost` until the map has been placed from the flight controller's turn and position over the outage, so a turned position never reaches the flight controller.
+
 **EKF origin.** See [EKF origin](#ekf-origin): `SET_GPS_GLOBAL_ORIGIN` (#48) from the `external_nav.origin_*` keys, only as a last resort.
 
 **`OBSTACLE_DISTANCE` (#330)**, from the latest scan:
@@ -119,6 +121,8 @@ The plugin sends `MAV_CMD_SET_EKF_SOURCE_SET` (42007) when the inputs call for a
 |---|---|---|---|
 | External nav primary (`gps_primary: false`) | `extnav_set` while the pose is `good` or `degraded` | the pose is `lost` (or absent) for 1 s → `fallback_set` | the pose is `good` for 3 s |
 | GPS primary (`gps_primary: true`) | `fallback_set` while the GPS is usable: `GPS_RAW_INT.fix_type` 3 or more and, when the receiver reports it, `h_acc` within 5 m | no usable GPS for 2 s and a `good` pose → `extnav_set` | usable GPS for 10 s |
+
+A pose that the flight controller's optical flow proved wrong is trusted again only after its own movement has matched the flow for 3 s.
 
 `degraded` holds whichever set is active. You can also switch by hand from the cockpit's navigation-source chip, which sends the agent's [`ekfSourceSet` command](/drone-agent/rest-api#ekf-source-set).
 

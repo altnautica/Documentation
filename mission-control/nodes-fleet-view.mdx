@@ -53,9 +53,11 @@ Flight actions command real aircraft. Read [Safety](/operations/safety) before u
 
 ### Bulk and fleet actions
 
-Tick rows to open the bulk bar. **Flight action** offers the five mode presets, **Return to Home** and **Land**, each labelled with how many of the selected nodes are ready. Arm is never offered in bulk. Confirm by typing the phrase the dialog asks for; nodes that cannot take the command are left out and named.
+Tick rows to open the bulk bar. **Flight action** offers the five mode presets, **Return to Home** and **Land**, each labelled with how many of the selected nodes are ready. Arm is never offered in bulk. Confirm by typing the phrase the dialog asks for; nodes that cannot take the command are left out and named. One summary then says how many nodes took it and names each one that did not, with its reason.
 
 **Fleet actions** in the toolbar has **Return all to launch**, which sends Return to Home to every node that can take it after a typed confirmation, and **Add a node**, which opens the Add a node dialog.
+
+Before a fleet return, the dialog names each pair of drones that shares a home (within 10 m) and a return height (within 5 m), because nothing keeps them apart on the way back. A drone whose agent does not answer within 3 seconds gets the flight controller's own return.
 
 Each command travels over whichever path reaches the node: the LAN, your tailnet, or, for a drone reached only over the radio, the tunnel through its ground station.
 
@@ -76,10 +78,25 @@ The **Swarm** view shows one row per fleet slot, driven by the swarm-bus beacons
 - **Positions**: a map of every slot with a fix. Turn on **Select** and drag a rectangle to select drones.
 - **Video**: pick a **Hero** drone to give it the full-rate video budget.
 
+### Stop swarm
+
+**Stop swarm** leads the view switch in every Dashboard view while the fleet has a slot, and always in the Swarm view. The cockpit has it in the top bar while the drone you fly holds a slot, and so does the cockpit a node serves itself. It needs no selection and asks nothing: one press sends the stop to every ground station and every drone, and a **Pause** to every drone.
+
+The list that opens has one line per slot:
+
+- **Stopped**: the drone holds the stop, and it took the Pause or stands on the ground.
+- **Checking**: no proof yet, for the first 5 seconds.
+- **Not confirmed**: with the reason, for example **Nothing heard from this drone**. Treat this drone as still flying. A late answer still turns the line to **Stopped**. Press **Stop swarm** again to send everything again.
+
+The stop stays in force until you press **Resume swarm** in that list and confirm it. This clears the stop on the whole fleet and hands every drone back.
+
+### Actions on selected slots
+
 Select slots to open the action bar:
 
-- **Flight action**: **Pause**, **Return to Home** and **Land**. Arm, disarm and kill are never offered here.
-- **Set formation**: **Line**, **Column**, **Wedge**, **Grid** or **Circle**, written to each drone's configuration.
+- **Flight action**: **Pause**, **Return to Home** and **Land**. A return shows the height each drone comes back at, and the pairs that share a home and a height. Arm, disarm and kill are never offered here.
+- **Resume swarm**: hands drones the operator took control of (Pause, Land, Return, the sticks or a mode change) back to the swarm. Until then the swarm does not move them. It is disabled while the swarm is stopped: resume the whole swarm first.
+- **Set formation**: **Line**, **Column**, **Wedge**, **Grid** or **Circle**, written to each drone's configuration. A drone flies it while its [swarm mode](/drone-agent/swarm-bus#the-autonomy-layer) is formation.
 - When the selection is the whole fleet, click **Broadcast** first. It arms the menus for 5 seconds.
 
 If no drone is beaconing, the view reads **No swarm beacons**: pair a drone with the ground station to give it a fleet slot. If the ground station stops answering, silent slots are shown as unknown, not lost.

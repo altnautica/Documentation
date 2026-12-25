@@ -7,12 +7,9 @@ keywords: ["ados", "rest api", "http", "drone agent", "x-ados-key", "routes"]
 ---
 
 import AgentRestRoutesNative from "/snippets/generated/agent-rest-routes-native.mdx";
-import AgentRestRoutesResidual from "/snippets/generated/agent-rest-routes-residual.mdx";
 import AgentRestRoutesPublic from "/snippets/generated/agent-rest-routes-public.mdx";
 
-Port 8080 belongs to the native control front (`ados-control`). It serves most routes itself and forwards a fixed set of prefixes to a residual Python app over an internal Unix socket, authenticating them first. To a client it is one HTTP API for status, telemetry, commands, configuration, video, pairing and the rest. The CLI, the terminal dashboard, the browser dashboard and Mission Control all use it.
-
-Treat `:8080` as one API. Which process answers a route is not a contract.
+Port 8080 belongs to the native control front (`ados-control`), which serves every route itself. It is one HTTP API for status, telemetry, commands, configuration, video, pairing, setup and the rest. The CLI, the terminal dashboard, the browser dashboard and Mission Control all use it.
 
 <Warning>
 `/api/command`, the parameter write routes and the MAVLink WebSocket act on the flight controller. Read [Safety](/operations/safety) before scripting against a powered vehicle.
@@ -46,14 +43,16 @@ A browser cannot set `X-ADOS-Key` on a WebSocket handshake. Mint a short-lived t
 ## Conventions
 
 - **JSON.** Requests and responses are JSON unless a route says otherwise (for example `GET /api/video/snapshot` returns `image/jpeg`).
-- **Armed guard.** Actions that can drop the link or change how the vehicle flies (reboot, supervisor restart, link-carrying unit restarts, radio hop, TX power and unpair, profile or role changes, signing enrolment, parameter writes, extension install and lifecycle) answer `409` while the vehicle is armed:
+- **Armed guard.** Actions that can drop the link or change how the vehicle flies (reboot, supervisor restart, link-carrying unit restarts, radio hop, TX power and unpair, profile or role changes, a config write that restarts a link, signing enrolment, parameter writes, extension install and lifecycle) answer `409` while the vehicle is armed:
 
   ```json
   {"error": "E_ARMED", "message": "Vehicle is armed", "override": "force"}
   ```
 
   Override with `"force": true` in the JSON body, or `?force=1` on a bodiless request.
-- **Residual routes.** A residual prefix answers `501` rather than `404` on a profile that does not run that feature.
+- **Host name.** Address the node by its IP address, hostname, `.local` name, tailnet name or configured Cloudflare tunnel hostname. A request for any other name is refused with `421`. So is one sent to an address that is translated on the way, such as a router's port forward or a NAT address, because the node does not know it as its own. Use [your tailnet](/drone-agent/remote-access) instead.
+- **Browser pages.** A page from another site open on the node's own computer is not treated as an on-box caller. It needs the key like any other client, also for a request without a body such as `POST /api/pairing/unpair`.
+- **Unknown paths.** An `/api` path no route serves answers `404`, and a known path under another method answers `405`.
 - **Relay-forbidden routes.** Pairing, unpair, MCP token, dashboard PIN set, signing disable and some setup routes refuse requests that arrive through a ground station's relay proxy. Call them on the node's own network.
 - **Extension errors.** The extension lifecycle routes use one envelope: `{"ok": false, "code": N, "kind": "...", "detail": "..."}`.
 
@@ -82,8 +81,8 @@ A browser cannot set `X-ADOS-Key` on a WebSocket handshake. Mint a short-lived t
 | Remote access | `/api/remote-access/tailscale` | Tailscale state, install, connect, HTTPS publish and logout. See [Remote access](/drone-agent/remote-access#rest-api) |
 | Relay | `/api/relay/peer-secret` | Relay peer secret |
 | MAVLink WebSocket | `/api/mavlink/ws` | The MAVLink WebSocket on the HTTP origin, for HTTPS and tailnet clients; needs a ticket |
-| Fleet | `/api/fleet` | Fleet enrolment and peers |
-| Swarm | `/api/swarm/neighbors` | The swarm neighbour table |
+| Fleet | `/api/fleet` | Fleet enrolment |
+| Swarm | `/api/swarm/neighbors`, `/api/swarm/stop`, `/api/swarm/resume`, `/api/swarm/directive` | The swarm neighbour table and the fleet orders |
 | MCP | `/api/mcp/status`, `/api/mcp/tokens`, `/api/mcp/revoke` | AI-control token posture and lifecycle |
 | Peripherals | `/api/peripherals`, `/api/v1/peripherals` | USB devices and sensors |
 | Vision | `/api/vision` | Vision state and backend health, detections, designation, model registry |
@@ -109,6 +108,8 @@ curl http://localhost:8080/api/status/full \
   -H "X-ADOS-Key: $KEY"
 ```
 
+Two counters in `/api/status` point at a lossy flight controller link when they rise: `client_frames_undelivered` (client frames that never reached the flight controller, per connection) and `fc_command_acks_missing` (the agent's own commands it never acknowledged).
+
 ### Configuration
 
 ```bash
@@ -121,7 +122,7 @@ curl -X PUT http://localhost:8080/api/config \
   -d '{"key": "video.camera.fps", "value": 25}'
 ```
 
-The write response carries `persisted`; see [Configuration](/drone-agent/configuration#read-and-write-the-config).
+The write response carries `persisted` (the value is stored) and `applied` (its services took it); see [Configuration](/drone-agent/configuration#read-and-write-the-config).
 
 ### Video snapshot
 
@@ -283,7 +284,7 @@ The effective allowlist is the union of the built-in defaults, `cors_origins` an
 The node does not serve Swagger UI or ReDoc. Use:
 
 - `GET /api/config/schema` for the build-time-embedded shape of the config surface, to drive a settings UI.
-- `docs/api-surface.md` in the agent repository, the generated table of every route and the process that serves it. The route reference below mirrors it.
+- `docs/api-surface.md` in the agent repository, the generated table of every route. The route reference below mirrors it.
 - `ados logs status --openapi` for the OpenAPI document of the Black Box query API.
 
 ## Route reference
@@ -296,17 +297,9 @@ These answer without a key.
 
 <AgentRestRoutesPublic />
 
-### Native routes
-
-Served by the control front itself.
+### All routes
 
 <AgentRestRoutesNative />
-
-### Residual routes
-
-Forwarded to the residual app on the same port after authentication.
-
-<AgentRestRoutesResidual />
 
 ## Next steps
 

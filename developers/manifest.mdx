@@ -266,7 +266,7 @@ agent:
 | `restart` | `always`, `on-failure` or `no`. |
 | `ready_check` | An `http(s)://127.0.0.1:<port>/...` URL or a command, probed by `GET /api/plugins/<id>/readiness`. |
 | `profiles` | Node profiles the service runs on. Absent means every profile the plugin installs on. |
-| `listen_ports` | TCP ports this service may bind, 1024 to 65535, at most four. Declaring any needs both `network.listen` and `network.outbound`. The service unit gets `SocketBindAllow` for exactly these ports; every plugin unit carries `SocketBindDeny=any`, and the main process never listens. |
+| `listen_ports` | TCP ports this service may bind, 1024 to 65535, at most four. Declaring any needs both `network.listen` and `network.outbound`. The service unit gets `SocketBindAllow` for exactly these ports; every plugin unit carries `SocketBindDeny=any`, and the main process never listens. A port the agent itself uses (such as 8080, 8443, 8554 or 8765) is refused. |
 
 #### Shared topics and declared capabilities
 

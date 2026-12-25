@@ -17,7 +17,7 @@ It runs on the `drone` and `visor` profiles. The supervisor starts it when `visi
 
 | Backend | Runs on |
 |---|---|
-| `auto` (default) | The best backend the board has. |
+| `auto` (default) | The best backend the board has, read from its SoC: the NPU on RK3588 and RK3576 boards (unless the detector is an `.onnx` file), the GPU on a Jetson, ONNX on the CPU elsewhere. |
 | `rknn` | A Rockchip NPU, through the `ados-vision-rknn` sidecar. |
 | `hailo` | A Hailo accelerator, through the `ados-vision-hailo` sidecar. |
 | `onnx` | ONNX Runtime on the CPU. |
@@ -49,16 +49,25 @@ curl -s -X POST -H "X-ADOS-Key: $ADOS_KEY" -H "Content-Type: application/json" \
 
 ## Click-to-follow
 
-`POST /api/vision/designate` locks a camera's tracker onto the box an operator clicked, overriding the auto-lock.
+`POST /api/vision/designate` locks a camera's tracker onto the target an operator picked, overriding the auto-lock.
 
 ```bash
 curl -s -X POST -H "X-ADOS-Key: $ADOS_KEY" -H "Content-Type: application/json" \
-  -d '{"camera_id": "cam0", "bbox": {"x": 412, "y": 188, "width": 96, "height": 210}, "class_label": "person"}' \
+  -d '{"camera_id": "cam0", "track_id": 17, "bbox": {"x": 412, "y": 188, "width": 96, "height": 210}, "class_label": "person"}' \
   http://192.168.1.50:8080/api/vision/designate
 # {"designated": true, "track_id": 17, "camera_id": "cam0"}
 ```
 
-`bbox` is in pixels of the frame's own resolution, origin top-left. `class_label` and `confidence` are optional. A request the engine rejects is `400`; an engine that is off or not running is `503`, so a designate is never dropped silently.
+`bbox` is in pixels of the frame's own resolution, origin top-left. `track_id`, `class_label` and `confidence` are optional. With a `track_id` the lock lands on that track where it is now, not on whoever stands in `bbox`.
+
+| Status | Meaning |
+|---|---|
+| `400` | The engine rejected the request. |
+| `409` `tracker_off` | Object tracking is turned off. |
+| `409` `track_gone` | The named track is no longer in the picture. Pick again. |
+| `503` | The engine is off or not running. A designate is never dropped silently. |
+
+Object tracking gives detections their `track_id`. It is on whenever a detector is configured, unless `vision.tracker_enabled` says otherwise.
 
 ## Live detections
 
@@ -97,7 +106,7 @@ Models live in `vision.models_dir` (default `/opt/ados/models/vision`), with the
 
 ### Select the detector
 
-`PUT /api/vision/detector` writes the `vision.detector` block (`model_id`, `model_path`, `enabled: true`) into `/etc/ados/config.yaml`, keeping every other key, then restarts `ados-vision`. Without `model_path` the agent resolves the id against the installed files: `<id>.<ext>` for an upload, `<id>-<board>.<ext>` for a registry download. An id with no installed file is refused with `409`.
+`PUT /api/vision/detector` writes the `vision.detector` block (`model_id`, `model_path` and the output head, input size and class names the registry or the upload names for the model) into `/etc/ados/config.yaml`, turns `vision.enabled` on, keeps every other key, then restarts `ados-vision`. Without `model_path` the agent resolves the id against the installed files: `<id>.<ext>` for an upload, `<id>-<board>.<ext>` for a registry download. An id with no installed file is refused with `409`.
 
 ### Upload a custom model
 

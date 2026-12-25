@@ -87,9 +87,21 @@ curl -sSL https://raw.githubusercontent.com/altnautica/ADOSDroneAgent/main/scrip
 
 On macOS, run it without `sudo`.
 
+## When an update fails
+
+On Linux an update either finishes or puts the previous build back. The installer writes down every file before it replaces it. When a step fails, or the services do not come up healthy, it restores the previous binaries, agent package, units and config files and restarts them. When the installer is killed or the power goes, the next run of `ados update` or the installer restores the previous build before it does anything else.
+
+## Update a fleet
+
+Update all nodes of a fleet in one session, before the next flight:
+
+- **Swarm.** Drones and ground stations on different agent versions may not hear each other's [beacons](/drone-agent/swarm-bus#the-beacon), and then do not keep clear of each other.
+- **Radio.** A receiver refuses an uplink session older than the newest it accepted. If you put one end back on an older version, [pair the two again](/drone-agent/wfb-pairing).
+- **Phones.** Update the Android GCS to the release that matches the agent before you use the [phone radio](/android/phone-radio#transmit-as-the-ground) to transmit.
+
 ## Pin a version or roll back
 
-There is no rollback API. To move to a specific version, run the installer in upgrade mode with a pin. A signed stable release:
+There is no rollback API. To move to a specific version yourself, run the installer in upgrade mode with a pin. A signed stable release:
 
 ```bash
 curl -sSL https://raw.githubusercontent.com/altnautica/ADOSDroneAgent/main/scripts/install.sh | sudo bash -s -- --upgrade --channel stable --version <X.Y.Z>

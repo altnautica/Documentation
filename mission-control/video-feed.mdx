@@ -60,13 +60,33 @@ Expected latency per path is on [Video stack](/architecture/video-stack).
 ## Video card controls
 
 - **Capture screenshot**: saves a still frame.
-- **Start recording** / **Stop recording**: records the stream in the browser, with a REC indicator in the frame.
+- **Start recording** / **Stop recording**: records the stream in the browser, with a REC indicator in the frame. When the picture drops, the file so far is saved and a new one starts when the picture returns.
+- **Diagnose video**: finds the stage where the video stops. See [Diagnose video](#diagnose-video).
 - **Picture in picture**: the browser's floating video window.
 - **Enter fullscreen** / **Exit fullscreen**.
 - **Reconnect video**.
 - **Pop out video**: opens the video in its own window.
 
-The Cockpit's **REC** records video and telemetry together as a flight recording.
+The Cockpit's **REC** records video and telemetry together as a flight recording. Its tooltip shows the two apart, because telemetry keeps recording while the video waits for its picture.
+
+## Frozen picture
+
+When no new frame arrives for 3 seconds, a band across the picture says it is frozen. After 7 seconds Mission Control dials the video again, and keeps trying. A picture is judged by its decoded frames only, so data that still arrives does not hide a stuck one. A hidden tab is not judged.
+
+One status report without video does not end a playing picture: it is held for about 9 seconds, so a short radio fade passes.
+
+## Diagnose video
+
+**Diagnose video** asks the node to check each stage of its video path and names the one where the video stops, with what to check there. It takes a few seconds.
+
+| Node | Stages |
+|---|---|
+| Drone | **Camera and encoder**, **Radio transmitter** |
+| Ground station | **Radio receiver**, **Hand-over to the video server**, **Video server** |
+
+For a drone reached through a ground station, both nodes are checked when this browser is paired with the station. Each stage reads **Working**, **No video**, **Not confirmed** or **Waiting for an earlier stage**. Below them, a chart shows the radio's signal and packet loss over the last five minutes: on a ground station for the video coming down, on a drone for the control link going up.
+
+The same check runs on the node with [`ados diag video`](/drone-agent/diagnostics#ados-diag-video).
 
 ## On a ground station screen
 
@@ -76,7 +96,7 @@ For an HDMI screen on a ground station, use the agent's own on-box cockpit at `h
 
 <AccordionGroup>
   <Accordion title="The pill shows AGENT VIDEO STOPPED or the video is black">
-    On the agent, run `ados diag video` and check that a camera is detected and the video service is running. See [Video pipeline](/drone-agent/video-pipeline).
+    Click **Diagnose video** on the card, or run `ados diag video` on the agent. Check that a camera is detected and the video service is running. See [Video pipeline](/drone-agent/video-pipeline).
   </Accordion>
   <Accordion title="LAN Direct is unavailable">
     Mission Control has no direct path to this agent. On an HTTPS page in a browser other than Chrome, plain LAN addresses are blocked: use the desktop app, a copy served over plain HTTP, or the node's Tailscale HTTPS address.

@@ -97,6 +97,8 @@ new WebSocket("ws://ados-9f2c1a.local:8765/", ["ados-ws-ticket", token]);
 
 The ticket is signed with a key derived from the agent's pairing key, carries a scope, and expires after 30 seconds by default (120 seconds maximum). Because it is derived rather than stored, re-pairing or a factory reset invalidates every ticket already issued. A non-browser client can present the pairing key directly in an `X-ADOS-Key` header instead.
 
+The endpoint checks the name and the page a connection comes from, as the REST API does. An address that is not the node's own (a port forward or NAT address, for example) is refused with `421`, and a page from another site open on the node's own computer needs the ticket or the key.
+
 <Warning>
 A **paired** node refuses a WebSocket connection that presents neither the pairing key nor a ticket. An **unpaired** node admits the box itself and its first-boot lifelines without a credential: loopback, link-local addresses, a device on the node's own access point (reaching `192.168.4.1`) and a host on the USB gadget link (reaching `192.168.7.1`). It has no key to check yet, and those are the routes a fresh unit is reached from. Every other caller, including the rest of your LAN, is refused until the node is paired. The flag is `mavlink.ws_proxy_enforce_auth`, it defaults to `true`, and setting it to `false` returns to recording an unauthorized connection instead of rejecting it, a deliberate opt-out for a third-party client that cannot present a credential.
 
@@ -159,7 +161,7 @@ The IPC sockets and WebSocket stay open during reconnection. Clients see a gap i
 
 ## MAVLink signing
 
-The agent is a transparent pipe for signed frames. The 32-byte key lives in the Mission Control browser as raw bytes in IndexedDB; the agent never persists it. The agent exposes `/api/mavlink/signing/capability`, `/api/mavlink/signing/enroll-fc` and related routes so Mission Control can push the key to the flight controller once via `SETUP_SIGNING`.
+The agent passes signed frames on unchanged. The 32-byte key lives in the Mission Control browser as raw bytes in IndexedDB. The agent keeps a copy only when you let the node sign its own messages (`mavlink.agent_signing`). It exposes `/api/mavlink/signing/capability`, `/api/mavlink/signing/enroll-fc` and related routes so Mission Control can push the key to the flight controller via `SETUP_SIGNING`.
 
 See [MAVLink signing](/drone-agent/mavlink-signing) for the full guide.
 

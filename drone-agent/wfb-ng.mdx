@@ -110,9 +110,9 @@ With the defaults the agent picks channels, bitrate and MCS itself. Manual tunin
 With `auto_hop_enabled: true` (the default) the drone moves the link to the quietest channel inside `band`:
 
 - **Periodic:** a rescan every `hop_period_seconds` (60 s).
-- **Reactive:** an off-schedule hop when packet loss reaches `hop_loss_threshold_percent` (10 %) or RSSI falls to `hop_rssi_threshold_dbm` (-75 dBm), once the link has been stable on the current channel for at least 30 s.
-- **Coordinated:** the drone broadcasts an authenticated hop announcement and flips about 3 s later, after the ground station acknowledges. It does not hop at all until it has heard a ground station acknowledge once.
-- **Return home:** when the peer has been silent for more than 25 s, the drone goes back to the home channel.
+- **Reactive:** an off-schedule hop when packet loss is above `hop_loss_threshold_percent` (10 %) while the signal is at least `hop_rssi_threshold_dbm` (-75 dBm), in three reports in a row. Loss with a strong signal is interference, which another channel can cure; loss with a weak one is range, which it cannot, so it never starts a hop.
+- **Coordinated:** the drone broadcasts an authenticated hop announcement and flips about 3 s later, after the ground station acknowledges. It does not hop at all until it has heard a ground station acknowledge once, and it does not repeat an unanswered hop for 30 s. Equally quiet channels are tried in turn.
+- **Return home:** when the peer has been silent for more than 25 s, the drone goes back to the home channel, if it is not already there. Anything heard from the peer counts, not only video, so a drone whose camera is off keeps its link.
 
 Hop by hand with `ados radio hop <channel>` or `POST /api/wfb/channel`. The route answers `202` once the coordinated hop is initiated; read the operating channel from `ados radio status`. Set `auto_hop_enabled: false` to pin the link to `channel`.
 
@@ -130,14 +130,16 @@ Hop by hand with `ados radio hop <channel>` or `POST /api/wfb/channel`. The rout
 
 With `adaptive_bitrate_enabled: true` (the default) a 1 Hz controller watches link quality and drives two ladders:
 
-- **Bitrate and FEC**, on packet loss and RSSI with hysteresis: 4 Mbps at 8/12, 3 Mbps at 8/14, 2 Mbps at 8/16, 1.2 Mbps at 4/12. Each rung caps the video encoder, so a degrading link puts fewer bytes on the air.
+- **Bitrate and FEC**, on packet loss, RSSI and how much the error correction has to repair, with hysteresis: 4 Mbps at 8/12, 3 Mbps at 8/14, 2 Mbps at 8/16, 1.2 Mbps at 4/12. Each rung caps the video encoder, so a degrading link puts fewer bytes on the air. A backed-up transmit queue steps down too. The cap is never above 60 % of what the channel carries after error correction, which matters on 5 and 10 MHz channels.
 - **MCS**, on measured SNR: MCS 5 at 30 dB or more, 4 at 24, 3 at 21, 2 at 15, otherwise MCS 1. `adaptive_mcs_max` (default 3, range 1-5) caps the top rung.
 
-Changes go to the running `wfb_tx` over its management socket, so a rung change costs no video blackout; a restart of about 1-2 s is the fallback when the socket does not answer. A drone with no ground station reporting statistics holds its rung, so the controller does nothing until a ground station is present. Set `adaptive_bitrate_enabled: false` to run fixed values.
+Changes go to the running `wfb_tx` over its management socket, so a rung change costs no video blackout; a restart of about 1-2 s is the fallback when the socket does not answer. A drone with no ground station reporting statistics holds its rung: it steps up only on reports that show a clean link. The rung survives a restart of the radio. Set `adaptive_bitrate_enabled: false` to run fixed values.
+
+The control and auxiliary lanes (commands, telemetry, link reports) do not follow the video. They always run at MCS 1, so they outlast the picture on a fading link. `video.wfb.aux_mcs_index` sets another rate for the auxiliary lane.
 
 ### Link presets
 
-`wfb_link_preset` sets MCS and FEC together:
+`wfb_link_preset` sets MCS and FEC together. While adaptive bitrate is on, it owns the FEC ratio and the preset sets the MCS only:
 
 | Preset | MCS | FEC (k/n) | Use |
 |---|---|---|---|
@@ -239,7 +241,7 @@ The legacy `tx_power` key from older configs is ignored. It never set radio powe
 | 4 | 12 | 67 % | 8 of 12 packets |
 | 8 | 10 | 20 % | 2 of 10 packets |
 
-More parity buys resilience at the cost of airtime. With adaptive bitrate on, the controller chooses FEC from its ladder; with a preset, the preset chooses.
+More parity buys resilience at the cost of airtime. With adaptive bitrate on, the controller chooses FEC from its ladder. To fix the ratio, turn adaptive bitrate off.
 
 ## Key model
 
@@ -250,6 +252,8 @@ The drone holds `tx.key` and the ground station `rx.key`, complementary halves o
 | `/etc/ados/wfb/tx.key` | Drone | Transmit half, written from `/etc/drone.key` by the bind. Mode `0600`. |
 | `/etc/ados/wfb/rx.key` | Ground station | Receive half, written from `/etc/gs.key` by the bind. Mode `0600`. |
 | `/etc/drone.key` | Both | The one file the bind delivers byte-for-byte to both rigs. The hop announcement and swarm beacon keys derive from it. |
+
+Each start of a transmitter counts up, and a receiver refuses a session older than the newest it accepted, so a recorded session cannot be replayed. The counts are kept beside the keys, in `/etc/ados/wfb/epoch/`. If you put one end back on an agent version from before this check, pair the two again.
 
 A ground station holds one receive key for its fleet; drones are distinguished by `video.wfb.fleet_slot`. You never edit key files by hand: a bind writes them and `ados radio pair unpair` wipes them. See [WFB-ng pairing](/drone-agent/wfb-pairing) for the bind itself and [Swarm bus](/drone-agent/swarm-bus#fleet-addressing) for the fleet key.
 
@@ -280,10 +284,10 @@ The same data is on the agent dashboard's [WFB Transmit](/drone-agent/dashboard-
 The drone always transmits with `wfb_tx`. A ground station receives in one of three roles:
 
 - **direct:** single node running plain `wfb_rx`. The default.
-- **relay:** forwards the fragments it hears over the local mesh to a receiver.
+- **relay:** forwards the fragments it hears over the local mesh to a receiver, without decoding them.
 - **receiver:** aggregates fragments from its own radio and every paired relay, then runs one FEC combine across the merged stream.
 
-The same receive key works in all three roles. See [Mesh overview](/ground-agent/mesh-overview) and [Pick a role](/ground-agent/setup#pick-a-role).
+All three tune to the drone's channel through the same regulatory check. The same receive key works in all three roles. See [Mesh overview](/ground-agent/mesh-overview) and [Pick a role](/ground-agent/setup#pick-a-role).
 
 ## Troubleshooting
 

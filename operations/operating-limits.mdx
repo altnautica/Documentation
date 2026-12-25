@@ -74,6 +74,9 @@ These are in the code, unlike the figures above.
 | Degraded link threshold | 50 percent loss, or -85 dBm | Reporting threshold |
 | Flight controller heartbeat timeout | 4 seconds | Past this the link is reported as not alive, and vehicle telemetry is withheld rather than shown frozen |
 | Armed state freshness | 3 seconds | Older vehicle state counts as armed for the [armed interlock](/operations/safety#what-the-agent-refuses-while-armed) |
+| Distance from a tracked person | 2.5 m plus the tracker's error | Kept by [ADOS Pilot](/drone-agent/pilot#people-near-the-vehicle) on ArduCopter, unless it flies more than 3.4 m over their head |
+| Swarm speed | 2.5 m/s | Fixed. Every aircraft works out its braking distance from this one speed, so it is the same for the whole fleet and has no setting |
+| Follow this device | 10 m or more from the location, 8 m or more above the ground | The session ends below that height |
 | Default takeoff altitude | 10 m | Used when a takeoff command carries no altitude |
 | Takeoff altitude from an Extension | 1 m to 120 m | Clamped. Extensions cannot command arm, disarm, motor test, calibration, or reboot at all |
 | Video recording segment | 30 minutes | Maximum duration before a new segment starts |
@@ -94,6 +97,8 @@ Do not read 24 as a supported configuration at default settings. At the default 
 
 **The committed fleet size at default settings is 8**: one aircraft streaming full-rate video and seven on thumbnails. Reaching 24 requires the adaptive modulation ladder to be holding a higher rate, which depends on signal quality and is not guaranteed at range.
 </Warning>
+
+**A swarm holds position until you give it another mode.** Try formation and flocking in simulation first, and keep a safety pilot per aircraft on the first flights with a fleet.
 
 ### Guided setpoints decay
 

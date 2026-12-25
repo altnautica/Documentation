@@ -75,6 +75,7 @@ Layers, bottom to top: the video, extension `video.overlay` frames, the host tar
 
 - **Stream tabs and PiP.** Each camera leg is a tab. A picture-in-picture inset shows a second leg (the downward camera by default) with its own target layer; its header swaps it with the main video.
 - **Safety band.** Always visible at the top: node name, arm state, flight mode, battery with time to reserve, the [navigation-source chip](#navigation-source-chip), link, video, the pilot in command when reported, preflight checks, the recording and flight timers, and a guarded Kill. Every chip pairs its colour with text.
+- **Stop swarm.** In the top bar while the node is in a [swarm](/drone-agent/swarm-bus). One press, with no confirmation, stops the swarm and pauses every drone the node reaches, then lists each slot as stopped or not confirmed. Only **Resume swarm** releases the stop, and it asks first. See [Stop swarm](/mission-control/nodes-fleet-view#stop-swarm).
 - **Skill Bar.** Built-in flight skills plus the skills extensions declare, such as Follow-Me. A toggle skill with a two-value setting shows it as a segmented control; Follow-Me's is **STRICT | SMART**.
 - **Minimap.** With GPS, a map around the aircraft. Without a GPS fix it switches to the local frame: east and north metres around the drone, with the live occupancy tiles from `/api/v1/map/live`, the SLAM trail (dashed while degraded, broken where lost), the planar scan, the origin and the follow target. Drag pans; the view recentres 10 s later.
 - **Radar.** Heading and course over ground, plus obstacle sectors and scan points when a planar scan is published. With no obstacle data it draws no obstacle overlay rather than a false all-clear.
@@ -85,7 +86,7 @@ Layers, bottom to top: the video, extension `video.overlay` frames, the host tar
 - Drag on empty video to draw a box and designate it on release (on touch, long-press 500 ms first).
 - With a keyboard or gamepad, `[` and `]` cycle a focus ring over the boxes, Enter opens the menu, Esc clears the focus.
 
-Designation calls `POST /api/vision/designate`. The what's-locked chip then shows who is designated, the state word and the confidence, with an × that releases the target and stops a running follow.
+Designation calls `POST /api/vision/designate`, by the target's track number when it has one. A target that has left the picture is refused with **Target moved, pick again**, and picking someone else during a follow asks **Change target?**. The what's-locked chip then shows who is designated, the state word and the confidence, with an × that releases the target and stops a running follow.
 
 ### Target states
 
@@ -110,7 +111,7 @@ Boxes are smoothed over 120 ms between detection batches; with reduced motion th
 
 While a follow runs:
 
-- **Range panel** (bottom centre): the range with its ±2σ interval, the height above ground and its source (`RNG`, `BARO`), bearing, depression, the subject's speed, the range cues, the detection-to-setpoint latency and the re-acquire mode.
+- **Range panel** (bottom centre): the range with its ±2σ interval, the height above ground and its source (`AGL` while the rangefinder reads, `HELD` for the last ground reading, `HOME` for the height above take-off), bearing, depression, the subject's speed, the range cues, the detection-to-setpoint latency and the re-acquire mode.
 - **Right rail:** **TRACKING ×** to stop the follow, the **STRICT | SMART** re-acquire toggle, the front and belly camera swap, the recording timer, and at `expanded` and `tv` widths mirrors of HOLD, RTL and LAND. These dispatch the same skills as the Skill Bar, with the same confirmation. Kill stays in the safety band.
 
 See [Follow-Me](/drone-agent/extensions/follow-me) for the follow itself.

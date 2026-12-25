@@ -5,7 +5,7 @@ description: "The agent-run setup and tuning wizards: the ground and air steps f
 icon: "wand-magic-sparkles"
 ---
 
-Aircraft setup takes a flight controller from fresh firmware to a tuned aircraft that [ADOS Pilot](/drone-agent/pilot) can fly. The drone's agent runs it, not the ground station: the setup engine lives in the pilot daemon, talks to the flight controller over MAVLink, and keeps its state on the drone. Any surface can show it; Mission Control renders it on **Settings › Aircraft setup** and on the drone's **Setup** tab.
+Aircraft setup takes a flight controller from fresh firmware to a tuned aircraft that [ADOS Pilot](/drone-agent/pilot) can fly. The drone's agent runs it, not the ground station: the setup engine lives in the pilot daemon, talks to the flight controller over MAVLink, and keeps its state on the drone. Any surface can show it; Mission Control renders it on **Settings › Aircraft setup** and on the drone's **Setup** tab. ADOS Pilot itself flies ArduPilot only: a PX4 aircraft set up here is flown by its flight controller.
 
 ## Two wizards
 
@@ -36,7 +36,7 @@ Each step can also be run again on its own later. State is kept per flight contr
 | `compass` | Onboard magnetometer calibration. |
 | `radio` | Captures RC minimum, maximum and trim. |
 | `rc_ados_switch` | Assigns one flight-mode switch position to GUIDED, labelled ADOS. |
-| `outputs` | Motor order and spin direction, control-surface directions. Motors spin one at a time behind a "Propellers are removed" hold-confirm. |
+| `outputs` | Motor order and spin direction, control-surface directions. Motors spin one at a time behind a "Propellers are removed" hold-confirm. For a reversed DShot motor the step asks for the ESC type when none is set, writes the direction, spins the motor again after the restart, and is done only when you confirm it. With an ESC it cannot reverse, it tells you to swap two motor wires. |
 | `battery` | Monitor type, capacity, cell count and the voltage multiplier corrected against a multimeter reading. |
 | `initial_params` | The starting tune from prop size and cell count. |
 | `notch_static`, `notch_air` | The harmonic notch filter, from ESC telemetry on the ground or from the hover throttle in flight. |
@@ -47,6 +47,8 @@ Each step can also be run again on its own later. State is kept per flight contr
 | `first_flight`, `trim_air`, `airspeed_cal`, `tecs_measure` | The fixed-wing air steps, each from and back to a GUIDED loiter over the tuning box. |
 | `autotune` | The flight controller's own autotune, with the pilot as the RC proxy. |
 | `verify` | Flies the tuned aircraft and compares it with the first flight. |
+
+Some steps write a temporary value, such as `THR_MAX` 0 on a plane. The original is stored on the drone first and put back when the step ends. If the agent restarts in between, it puts the value back as soon as it reconnects, even in flight, and the drone does not read as ready until that is done.
 
 An air step aborts below 30 % battery or above 8 m/s wind. Moving the sticks past 30 % deflection takes over a step that does not blend operator input; the pilot then holds.
 

@@ -31,7 +31,7 @@ Not sure which software goes where? See [Choose what to install](/getting-starte
     The ground control station. Configure, plan, simulate and fly from a browser tab or the desktop app. ArduPilot, PX4, Betaflight and iNav.
   </Card>
   <Card title="Drone Agent" icon="microchip" href="/drone-agent/overview">
-    Runs on the companion computer aboard the drone. Native Rust services handle the HTTP front, MAVLink routing, video, remote access and radio. Python handles vision, hardware detection and the plugin runtime.
+    Runs on the companion computer aboard the drone. Native Rust services handle the HTTP front, MAVLink routing, video, vision, remote access and radio. Python carries the command line, NPU inference and Python extensions.
   </Card>
   <Card title="Ground Agent" icon="tower-broadcast" href="/ground-agent/overview">
     The same agent installed with the `ground_station` profile. Receives long-range video and serves it to laptops, phones and an HDMI monitor, with an OLED, buttons and an optional touch LCD.
@@ -76,7 +76,7 @@ flowchart LR
 
     FC <-->|MAVLink / MSP| SBC
     CAM -->|USB / MIPI CSI| SBC
-    SBC -->|H.264 / H.265 video| RADIO_TX
+    SBC -->|H.264 video| RADIO_TX
     RADIO_TX -.->|WFB-ng| RADIO_RX
     RADIO_RX --> GS
     GS -->|Wi-Fi AP / USB tether| BROWSER
@@ -114,7 +114,7 @@ You do not need every product at once. Mission Control works on its own with a U
 ### Drone Agent
 - One-line install on 64-bit ARM (aarch64) Linux boards; x86_64 Linux uses a locally built installer, and macOS installs as a workstation
 - Detects the board and the flight controller
-- Camera to H.264 or H.265 video over WFB-ng or WebRTC
+- Camera to H.264 video over WFB-ng or WebRTC
 - A REST API and browser dashboard on port 8080, served by a native Rust front
 - A [terminal dashboard](/drone-agent/tui-dashboard) and the `ados` CLI
 - Signed extensions with SDKs for Python, Rust and TypeScript

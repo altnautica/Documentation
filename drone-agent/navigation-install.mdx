@@ -82,7 +82,7 @@ From another machine on the LAN, send the same requests to `http://192.168.1.50:
 | `camera.orientation` | `auto` | `downward` or `auto` for both optical-flow modes. `forward` or `side` is rejected and leaves the plugin disengaged. |
 | `camera.camera_id` | `auto` | The vision-host camera id the flow reads, for example the downward camera. `auto` takes frames from every captured camera; set it when the vision host captures more than one. The Navigation page's camera row shows it. |
 
-The plugin checks its stored config once a second. When a value changes, it exits and its unit restarts it on the new config within a few seconds. A config naming an unknown mode or a sideways camera in an optical-flow mode is rejected, and the plugin runs disengaged.
+The plugin checks its stored config once a second. When a value changes, it exits and its unit restarts it on the new config within a few seconds. In flight, a change (turning the extension off included) never cuts a position the flight controller is flying on: in `external_nav` the flight controller is first switched to its fallback source set, and the change applies once it confirms. With no usable fallback, no confirmation, or optical flow in use, the change waits for the disarm and the Diagnostics card says why. The LiDAR service's own settings always wait for the disarm. A config naming an unknown mode or a sideways camera in an optical-flow mode is rejected, and the plugin runs disengaged.
 
 ## Enable the extension
 

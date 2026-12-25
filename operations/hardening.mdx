@@ -76,12 +76,13 @@ Clearing or changing the PIN rotates its salt, which revokes every live session.
 |---|---|---|
 | 8080 | Agent REST API and dashboard | Pairing key, or a dashboard session |
 | 8765 | MAVLink WebSocket | Ticket or pairing key. `mavlink.ws_proxy_enforce_auth` defaults on, so a paired node refuses a handshake that carries neither. |
-| 5760 | Raw MAVLink over TCP | No credential channel. Unpaired: open to any caller. Paired: the box itself only, unless `mavlink.raw_proxy_lan_access` is set. |
+| 5760 | Raw MAVLink over TCP | No credential channel. Unpaired: the box itself and its first-boot lifelines. Paired: the box itself only. `mavlink.raw_proxy_lan_access` opens it to every off-box peer. |
 | 14550, 14551 | Raw MAVLink over UDP | Same posture and flags as 5760. |
+| 8554 | Live video over RTSP | User `viewer` and a password derived from the pairing key; see [Reading over RTSP](/drone-agent/video-pipeline#reading-over-rtsp). On an unpaired node, the box itself only. |
 
-The raw MAVLink endpoints speak to the flight controller, and a MAVLink byte stream has no handshake and no headers, so there is nowhere for a caller to carry a credential and the peer address is the only thing the agent learns. Their posture follows the pairing state. An unpaired node admits any caller, so a desktop GCS can attach to a fresh unit. A paired node serves them to the box itself only, and refuses every off-box peer, the access point and USB gadget networks included.
+The raw MAVLink endpoints speak to the flight controller, and a MAVLink byte stream has no handshake and no headers, so there is nowhere for a caller to carry a credential and the peer address is the only thing the agent learns. Their posture follows the pairing state. An unpaired node serves the box itself and its first-boot lifelines (loopback, link-local, the access point, and the USB gadget link). A paired node serves the box itself only, and refuses every off-box peer, the access point and USB gadget networks included.
 
-`mavlink.raw_proxy_lan_access` (default `false`) reopens a paired node's raw ports to off-box peers, which is what a desktop ground station on your LAN needs. `mavlink.raw_proxy_enforce_auth` (default `false`) is the lockdown in the other direction: on an unpaired node it narrows the raw ports to the box and its first-boot lifelines (loopback, link-local, the access point, and the USB gadget link), and on a paired node it keeps off-box peers refused even with LAN access on. The posture in force is reported as `mavlink_proxy_posture` in the agent's status telemetry. The WebSocket on 8765 enforces by default because it has two channels a caller can use, the `X-ADOS-Key` header and the `ados-ws-ticket` subprotocol; while unpaired it admits only the box and its first-boot lifelines.
+`mavlink.raw_proxy_lan_access` (default `false`) opens the raw ports to off-box peers in both states, which is what a desktop ground station on your LAN needs. `mavlink.raw_proxy_enforce_auth` (default `true`) keeps other LAN hosts out of an unpaired node; set to `false`, an unpaired node logs them and serves them anyway. The posture in force is reported as `mavlink_proxy_posture` in the agent's status telemetry. The WebSocket on 8765 enforces by default because it has two channels a caller can use, the `X-ADOS-Key` header and the `ados-ws-ticket` subprotocol; while unpaired it admits only the box and its first-boot lifelines.
 
 <Warning>
 Do not expose 8080, 8765, 5760, 14550, or 14551 to the internet, and do not put a powered-up drone on a network you do not control. Anything that can reach 5760 can command the flight controller.
@@ -90,6 +91,10 @@ Do not expose 8080, 8765, 5760, 14550, or 14551 to the internet, and do not put 
 The API is open when the node is unpaired, but only from a narrow set of peers: loopback, link-local, a device on the node's own access point, and a host on the USB gadget link. Another host on your LAN gets data only behind a dashboard PIN session. The public pairing routes answer the LAN so a fresh box can be claimed, but the claim itself, which hands out the node's key, is refused to a remote caller: a public-internet host, or any request that arrives through a proxy or tunnel. Pair a node promptly rather than leaving it unpaired on a shared network.
 
 Loopback traffic is treated as on-box and bypasses API authentication, on the reasoning that a local shell already exceeds anything the API could grant. A forwarding header disqualifies a request from that treatment, so a tunnel terminating on localhost cannot impersonate a local operator.
+
+A web page is not a local operator either. A page from another site that is open in a browser on the box reaches the agent from loopback, but its `Origin` gives it away, and it needs the pairing key or a ticket like any other caller. Pages served from the box itself (the cockpit, the dashboard, the HDMI kiosk, the desktop app) keep their access. This holds for the API, the MAVLink WebSocket and the log query port.
+
+A request addressed to a name that is not the node's own is refused with `421`. Reach a node by its IP address, its hostname, its `.local` name, its tailnet name, or the hostname of a Cloudflare tunnel you configured. A port forward or a NAT address does not work: the node sees a request for an address it does not have. Do not forward these ports anyway; use [your tailnet](/drone-agent/remote-access).
 
 ## Factory reset
 

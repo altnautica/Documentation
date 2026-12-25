@@ -32,7 +32,7 @@ A ground station also has a **Flight** tab; it hands over to the drone the groun
 - **Minimap**: a small map at the top left. Click it to leave immersive mode.
 - **HUD**: artificial horizon, heading tape with a home caret, speed and altitude tapes, vertical speed and wind. A missing reading shows a dash, never zero. The altitude reference toggles between **REL** and **MSL**.
 - **Density**: **Min** shows only the instruments and the safety band, **Std** (the default) adds the standard cards, **Full** shows everything.
-- **REC**: records the flight, video and telemetry together. Click again to stop.
+- **REC**: records the flight, video and telemetry together. Click again to stop. When the picture drops, telemetry keeps recording and the video continues in a new file once it returns.
 
 Video transport and stream details are on [Video feed](/mission-control/video-feed).
 
@@ -50,11 +50,17 @@ Every flight action goes through one confirmation sheet, whether you fire it fro
 | Pause | None |
 | Mode change | None for Loiter, Brake, Alt Hold, PosHold, QLoiter, QHover and FlowHold. Slide for Auto. Hold for every other mode. |
 
-Take off arms the vehicle and climbs to the takeoff altitude (1 to 120 m, default 10 m).
+Take off arms the vehicle and climbs to the takeoff altitude (1 to 120 m, default 10 m). [ADOS Pilot](/drone-agent/pilot) flies the take-off when it runs on the drone and flies its firmware. On PX4, and on a drone with no pilot, the flight controller flies it.
+
+**Newer commands win.** Mission Control repeats a command the vehicle has not confirmed. When you send another command that decides what the vehicle does next (a mode, Return to Home, Land, Take off, Pause, a map target, Arm, Disarm or Kill Motors), it stops repeating the older one.
+
+**Heights on PX4.** PX4 takes heights above sea level. Mission Control converts them from the vehicle's home, so a take-off, reposition or orbit is refused until the vehicle has reported its home position.
 
 **Checklist override.** If this drone's pre-flight checklist has open or failed items, the Arm and Take off sheets list them and stay inert until you turn on **Override checklist**. The override is recorded as a safety event.
 
 **Stale link.** When the flight controller's heartbeat is older than 3 seconds, every Skill is disabled except **Kill Motors**, **Return to Home** and **Land**. Those stay available with the warning **Link stale: sent without confirmation of receipt**, and the sheet notes that the vehicle may not receive the command.
+
+**Lost link.** When the connection closes, the cockpit, the map and the Fleet list keep the lost-link alert with the last position and its time until the drone is back or you disconnect it. Commands and sticks still waiting in the dead connection are dropped, so none reaches the vehicle late.
 
 Press Esc or **Cancel** to decline a sheet.
 
@@ -103,7 +109,18 @@ A gamepad can fly the drone with `MANUAL_CONTROL` (or `MSP_SET_RAW_RC` on a Beta
 4. The drone is armed.
 5. The flight mode gives the pilot the sticks: STABILIZE, ACRO, ALT_HOLD, MANUAL, POSHOLD, LOITER, SPORT, DRIFT, FLOWHOLD, FBWA, FBWB, CRUISE, TRAINING, QSTABILIZE, QHOVER, QLOITER or QACRO.
 
-When any condition fails, the chip reads **BLOCKED** with the reason and nothing is sent. The rate follows the link, up to 50 Hz; a link that cannot carry stick input sends nothing. On an MSP link, the flight controller must use the MSP receiver, and the override then drives every RC channel. Stick mode is Mode 2 (throttle on the left stick) by default; switch to Mode 1 under **Settings → Input Devices**.
+When any condition fails, the chip reads **BLOCKED** with the reason, the sticks are let go and nothing more is sent. Hiding the window lets them go too. On an ArduPilot rover or boat, the centred throttle stick is stop and back is reverse. The rate follows the link, up to 50 Hz; a link that cannot carry stick input sends nothing. On an MSP link, the flight controller must use the MSP receiver, and the override then drives every RC channel. Stick mode is Mode 2 (throttle on the left stick) by default; switch to Mode 1 under **Settings → Input Devices**.
+
+## Follow this device
+
+**Follow this device** flies the drone after the phone or computer that runs Mission Control, using that device's location. It is a flight-controller reposition, separate from the camera-based [Follow-Me](/drone-agent/extensions/follow-me) extension, and it does not avoid obstacles.
+
+- The drone flies to a point at least 10 m from you, on the side it comes from, never to your own position. A less accurate location widens the distance to 5 m more than the location's error.
+- It starts only with a location accurate to 10 m, an armed drone in the air and a known ground height. It needs the internet to load terrain data that is not stored yet.
+- It holds the drone's height above home. Where the ground rises, the drone is closer to the ground than that. The session ends, and the drone holds where it is, when the ground is less than 8 m below it or its height is not known.
+- While ADOS Pilot has control it is refused: hand control to the flight controller first.
+
+Press the same button to stop.
 
 ## Loadouts and bindings
 

@@ -30,11 +30,11 @@ The agent refuses an install on a board that is not in the extension's board lis
 | Status | Released |
 | Risk | medium |
 | Type | Agent subprocess (Python) and Mission Control iframe |
-| Hardware | A MAVLink gimbal-manager gimbal on component 154 |
-| FC firmware | ArduPilot or PX4 forwarding the gimbal-manager messages |
+| Hardware | A gimbal behind a MAVLink gimbal manager: the flight controller's, or the gimbal's own |
+| FC firmware | ArduPilot or PX4 |
 | Resources | 64 MB RAM, 15% CPU, 8 processes |
 
-Drives a MAVLink gimbal-manager on component 154. Beyond manual pitch and yaw it runs a visual servo on the companion: click a detected subject in the cockpit and the gimbal keeps it centred. It stops commanding the moment the vision engine reports the subject uncertain or lost, and it never re-locks onto a different subject by itself. Cockpit Skills: **Aim** (`G`), **Recenter** (`Shift+C`), **Nadir** (`Shift+V`) and **Rate mode** (`Shift+G`).
+Drives a gimbal through the vehicle's MAVLink gimbal manager. Commands go to the component that announces itself as the manager, which is the flight controller on ArduPilot and PX4, or the gimbal itself; until one is heard, the flight controller is assumed. The extension takes control before it points the gimbal, and again when something else took it. Beyond manual pitch and yaw it runs a visual servo on the companion: click a detected subject in the cockpit and the gimbal keeps it centred. It uses the picture size and field of view that come with each detection, and starts from the angle the gimbal reports, so it waits while the gimbal reports nothing. It stops the gimbal the moment the subject is uncertain or lost, when Aim or Rate mode is turned off, and at the travel limits, and it never re-locks onto a different subject by itself. Cockpit Skills: **Aim** (`G`), **Recenter** (`Shift+C`), **Nadir** (`Shift+V`) and **Rate mode** (`Shift+G`).
 
 It speaks MAVLink Gimbal v2 only. A gimbal that does not present a gimbal-manager to the flight controller is not supported.
 
@@ -53,7 +53,7 @@ It speaks MAVLink Gimbal v2 only. A gimbal that does not present a gimbal-manage
 | Profiles | `drone`, `visor` |
 | Resources | heavy class, 768 MB RAM, 200% CPU, 512 processes |
 
-Position hold when GPS is unreliable. A downward camera plus the flight controller's gyro produce an optical-flow measurement about 30 times a second, sent as `OPTICAL_FLOW` to ArduPilot and iNav and as `OPTICAL_FLOW_RAD` to PX4. With a LiDAR or a Visor's stereo pair it runs a pose of its own (planar scan matching, 3D LiDAR odometry or stereo visual-inertial odometry), builds a live occupancy map and sweep cloud, and on ArduPilot sends the pose as `ODOMETRY` with automatic EKF source-set switching; a planar scan becomes `OBSTACLE_DISTANCE` for proximity avoidance. The pose, scan and map are shared topics the pilot, Capture and Mission Control's Map tab read. The **Engage** Skill (`Shift+N`) turns it on and off.
+Position hold when GPS is unreliable. A downward camera plus the flight controller's gyro produce an optical-flow measurement about 30 times a second, sent as `OPTICAL_FLOW` to ArduPilot and iNav and as `OPTICAL_FLOW_RAD` to PX4. With a LiDAR or a Visor's stereo pair it runs a pose of its own (planar scan matching, 3D LiDAR odometry or stereo visual-inertial odometry), builds a live occupancy map and sweep cloud, and on ArduPilot sends the pose as `ODOMETRY` with automatic EKF source-set switching; a planar scan becomes `OBSTACLE_DISTANCE` for proximity avoidance. It never cuts a position the drone is flying on: a setting changed in flight takes effect once the drone has switched to its fallback source, or after it is disarmed. The pose, scan and map are shared topics the pilot, Capture and Mission Control's Map tab read. The **Engage** Skill (`Shift+N`) turns it on and off.
 
 <ExtensionNavigation />
 
@@ -68,17 +68,17 @@ See the [Navigation guide](/drone-agent/navigation-overview).
 | Risk | high |
 | Type | Agent subprocess (Python) and Mission Control iframe |
 | Hardware | USB UVC or CSI camera bound to the vision pipeline; a gimbal is optional |
-| FC firmware | ArduPilot or PX4 in a guided position-hold mode (ArduPilot Copter Guided or Guided NoGPS, Plane and QuadPlane Guided, Rover Guided; PX4 Offboard) |
+| Vehicle | An ArduCopter multirotor flown by [ADOS Pilot](/drone-agent/pilot), in ADOS control |
 | Resources | 128 MB RAM, 25% CPU, 4 processes |
 
-Click a subject in the live video and the drone follows it at a set distance and height above the ground. A detector on the companion produces detections, you designate one, and the companion locks that track, estimates the subject's range from the feet ray, the box height and an optional planar LiDAR, tracks its velocity, and streams local-frame position, velocity feed-forward and yaw setpoints to the flight controller at 20 Hz. A downward rangefinder on the flight controller keeps the height above the terrain.
+Click a subject in the live video and the drone follows it at a set distance and height above the ground. A detector on the companion produces detections, you designate one, and the companion locks that track, estimates the subject's range from the feet ray, the box height and an optional planar LiDAR, tracks its velocity, and sends goals to ADOS Pilot 20 times a second. The pilot flies them through its obstacle planner, speed limits and geofence, and keeps its distance from people. The follow flies on the pilot's height above ground: from a downward rangefinder while it reads, from the last ground reading through a dropout.
 
-It stops commanding when the tracker reports the subject uncertain or lost. After a loss the operator-selectable re-acquire mode decides: **Strict** holds and waits for a new designation; **Smart** coasts on the prediction for a few seconds and re-designates a person who matches the subject's appearance where the subject should be, announcing it. The tracker never re-locks silently. The **Follow-Me** Skill (`Shift+F`) arms and disarms the behaviour and asks for confirmation first. An AI client gets two tools, `follow_status` and `stop_follow`, and no way to start a follow: a follow begins only when an operator designates a subject. See the [Follow-Me guide](/drone-agent/extensions/follow-me).
+It stops commanding when the tracker reports the subject uncertain or lost. After a loss the operator-selectable re-acquire mode decides: **Strict** holds and waits for a new designation; **Smart** follows the prediction, flies to a viewpoint and searches, and re-designates a person who matches the subject's appearance where the subject should be, announcing it. When the operator takes the drone, the follow switches off and flies again only when it is switched on again. The tracker never re-locks silently. The **Follow-Me** Skill (`Shift+F`) arms and disarms the behaviour and asks for confirmation first. An AI client gets two tools, `follow_status` and `stop_follow`, and no way to start a follow: a follow begins only when an operator designates a subject. See the [Follow-Me guide](/drone-agent/extensions/follow-me).
 
 <ExtensionFollowMe />
 
 <Warning>
-Follow-Me flies the drone with guided setpoints. Read [Safety](/operations/safety) before you use it.
+Follow-Me flies the drone. Read [Safety](/operations/safety) before you use it.
 </Warning>
 
 ## SIYI optical pod
@@ -92,9 +92,9 @@ Follow-Me flies the drone with guided setpoints. Read [Safety](/operations/safet
 | Hardware | A SIYI pod (A2 mini, A8 mini, ZR10, ZR30, ZT6, ZT30) on the pod network (`192.168.144.x`) or a TTL serial port |
 | Resources | 128 MB RAM, 25% CPU, 4 processes |
 
-Speaks the SIYI Gimbal Camera External SDK over UDP, TCP or TTL serial, so the agent drives what a stock autopilot mount cannot: thermal palette and gain, the laser rangefinder and subject geolocation. On start it queries the firmware and hardware id, picks that model's capability profile, and exposes only the controls the model supports.
+Speaks the SIYI Gimbal Camera External SDK over UDP, TCP or TTL serial, so the agent drives what a stock autopilot mount cannot: thermal palette and gain, the laser rangefinder and subject geolocation. The ZT30 is the one model with a laser rangefinder. On start it queries the firmware and hardware id, picks that model's capability profile, and exposes only the controls the model supports.
 
-Until the pod answers the identity query it is sent nothing. The query retries on a fixed interval with no attempt limit, so a pod powered on after boot comes online without a restart. Laser range plus gimbal angles plus the flight controller's pose resolve a subject latitude and longitude, which the geolocate tool reports. Gimbal attitude and laser range are mirrored to the flight controller as standard MAVLink, so the built-in gimbal panel works too.
+Until the pod answers the identity query it is sent nothing. The query retries on a fixed interval with no attempt limit, so a pod powered on after boot comes online without a restart. Laser range plus gimbal angles plus the flight controller's pose resolve a subject latitude and longitude, which the geolocate tool reports. A shot with no return says so, and geolocation refuses when the position, heading or gimbal angle is missing or older than half a second. Gimbal attitude is mirrored to the flight controller as standard MAVLink, so the built-in gimbal panel works too. The laser range is not mirrored: a flight controller would read it as its height above the ground, wherever the camera points.
 
 <ExtensionSiyiPod />
 

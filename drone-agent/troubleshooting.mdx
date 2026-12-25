@@ -99,8 +99,10 @@ With the [Black Box store](/drone-agent/black-box) turned on, use `ados logs que
 
   <Accordion title="Check mediamtx">
     ```bash
-    curl -s http://localhost:9997/v3/paths/list
+    sudo sh -c 'curl -s -u "ados:$(cat /run/ados/mediamtx-api.key)" http://127.0.0.1:9997/v3/paths/list'
     ```
+
+    The control API takes the user `ados` and a password that changes on every start.
 
     With the stream up you see a path named `main`. If mediamtx does not answer, check its log lines:
 
@@ -206,6 +208,10 @@ With the [Black Box store](/drone-agent/black-box) turned on, use `ados logs que
 
   <Accordion title="Check the device you connect from">
     The computer or phone running Mission Control must run Tailscale on the same tailnet. Check that `https://<node>.<tailnet>.ts.net/api/ping` opens in a browser on it. See [Remote access](/drone-agent/remote-access#troubleshooting).
+  </Accordion>
+
+  <Accordion title="The node answers 421">
+    The request named an address that is not the node's own. That happens with a router's port forward, a NAT address, or a DNS name you made yourself. Use the node's IP address, hostname, `.local` name or tailnet name, or the hostname of the Cloudflare tunnel set up on the node.
   </Accordion>
 </AccordionGroup>
 

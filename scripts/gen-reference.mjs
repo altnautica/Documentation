@@ -109,7 +109,6 @@ function renderRoutes(data) {
   return [
     ["agent-rest-routes.mdx", table(cols, rows(routes))],
     ["agent-rest-routes-native.mdx", table(cols, rows(routes.filter((r) => r.served_by === "native")))],
-    ["agent-rest-routes-residual.mdx", table(cols, rows(routes.filter((r) => r.served_by === "residual")))],
     ["agent-rest-routes-public.mdx", table(cols, rows(routes.filter((r) => r.public)))],
   ];
 }

@@ -17,7 +17,7 @@ The Drone Agent and the Ground Agent are the same software. The installer's `--p
 flowchart TB
     subgraph Drone["Tier 1: Drone"]
         FC["Flight controller<br/>(ArduPilot, PX4, Betaflight, iNav)"]
-        Agent["Drone Agent<br/>(Rust services + Python residual)"]
+        Agent["Drone Agent<br/>(systemd services)"]
         Camera["Camera<br/>(CSI or USB)"]
         WFB_TX["WFB-ng TX<br/>(5 GHz monitor mode)"]
         ELRS["ELRS receiver"]
@@ -118,7 +118,7 @@ Directory layouts for each repository are on [Project structure](/architecture/p
 
 **Multi-process over single-process.** Each agent function runs as its own systemd unit with its own cgroup limits. A crashed video encoder does not take down the MAVLink router. See [Agent services](/architecture/agent-services).
 
-**Rust for the long-running services.** The supervisor, MAVLink router, HTTP front, video pipeline, radio and ground receiver are native Rust binaries. Python remains for the residual API, setup, HAL board detection and AI sidecars.
+**Rust for the long-running services.** The supervisor, MAVLink router, HTTP front, setup, video pipeline, radio, vision engine and ground receiver are native Rust binaries. Python remains for the `ados` command, the NPU inference services and Python extensions.
 
 **Web first for the operator.** Mission Control runs in a browser: WebSerial and WebSocket for the flight controller, WebRTC for video, the Gamepad API for sticks. An Electron build adds native UDP and TCP links on the desktop. See [State management](/architecture/state-management).
 
