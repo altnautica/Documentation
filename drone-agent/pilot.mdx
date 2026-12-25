@@ -194,6 +194,8 @@ Two planners can fly skill goals and gotos, chosen with `pilot.planner`:
 
 `pilot.planner_shadow: true` also runs the trajectory planner beside the reactive one for skill goals and publishes its plan as a shadow that is never flown, so you can compare the two. It costs a full trajectory search every replan, so it is off by default.
 
+Planning runs beside the 50 Hz decision loop, never inside it. The drone flies its last plan until the next one is ready, and the obstacle brake works on every pass whatever the planner does. A new plan is checked against where the drone is and what it sees at that moment, and dropped if it no longer fits. `tick_ms_p99` and `replan_ms_p99` in `pilot.state` show how long the loop and a replan take.
+
 ## Link loss and stalls
 
 If no surface frame arrives for `pilot.link_loss_s` seconds, the pilot runs `pilot.link_loss_action` (`rth`, `hold` or `land`) and shows the countdown in its state. With an RC transmitter, any surface frame refreshes one shared timer. With no RC transmitter, each surface instance (`sid`) has its own timer, so a second surface never hides the loss of the first; an instance leaves the watch only through a `bye` sent while disarmed or while another instance holds the sticks.
