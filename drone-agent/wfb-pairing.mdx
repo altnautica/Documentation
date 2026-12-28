@@ -68,7 +68,7 @@ A ground station in the `direct` role with a radio and no key makes the fleet ke
 - **Drone** (`agent.profile: drone`): holds `tx.key`, the transmit half.
 - **Ground station** (`agent.profile: ground_station`): holds `rx.key`, the receive half. A ground station holds one key for its fleet, and every bind hands out the same one, so drones bound earlier stay connected. Drones are distinguished by `video.wfb.fleet_slot`, which the ground station issues at bind time.
 
-A drone that joins the station's [hotspot](/ground-agent/fleet-hotspot) and has a radio receives the key, its slot and its channel over Wi-Fi. It needs no bind.
+A drone that joins the station over its [hotspot](/ground-agent/fleet-hotspot) or a [fleet router](/ground-agent/fleet-router) and has a radio receives the key, its slot and its channel over Wi-Fi. It needs no bind.
 
 The two files are complementary halves, not copies. To check that two rigs belong together, compare the fingerprint `ados radio pair status` prints on each. See [Key model](/drone-agent/wfb-ng#key-model) for the file layout and [Swarm bus](/drone-agent/swarm-bus#fleet-addressing) for the fleet key.
 
@@ -91,7 +91,7 @@ To replace the fleet's key, for example after losing a drone, run this on the gr
 ados radio pair --rekey
 ```
 
-It lists the drones that will lose the radio link, asks, and waits for one drone in pairing mode. If none pairs, the old key stays. Drones on the hotspot then receive the new key once they are disarmed; pair the others again with `ados radio pair local`.
+It lists the drones that will lose the radio link, asks, and waits for one drone in pairing mode. If none pairs, the old key stays. Drones on the hotspot or the fleet router then receive the new key once they are disarmed; pair the others again with `ados radio pair local`.
 
 To start over on one node:
 

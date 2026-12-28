@@ -53,18 +53,18 @@ Two caveats on the AP passphrase. A value set in `network.hotspot.password` is u
 
 ### The fleet join file
 
-A fleet [join file](/ground-agent/fleet-hotspot#add-drones) (`ados-join.json`) is a credential. It holds the AP passphrase in plain text, the ground station's public key and a token that admits drones.
+A fleet [join file](/ground-agent/fleet-hotspot#add-drones) (`ados-join.json`) is a credential. It holds the passphrase of one Wi-Fi network in plain text (the station's hotspot or your [fleet router](/ground-agent/fleet-router)), the ground station's public key and a token that admits drones.
 
 Someone who has a copy can:
 
-- join the hotspot, and read what is sent on it, for as long as the passphrase stays the same. The hotspot proves who is talking, but it does not hide the traffic from others who know the passphrase;
+- join that network, and read what is sent on it, for as long as the passphrase stays the same. The station and the drones prove who is talking, but that does not hide the traffic from others who know the passphrase. On a router this includes everything else on its network, so use one that serves the drones only;
 - add a device of their own to the fleet until the file expires, is used up or is revoked. That device receives the fleet's radio key;
-- cut the link by disturbing the hotspot. A drone then uses its radio, or its own failsafe.
+- cut the link by disturbing the network. A drone then uses its radio, or its own failsafe.
 
 They cannot:
 
 - read another drone's join, which is encrypted with the station's key;
-- learn a drone's pairing key from the hotspot. It is never sent there in the clear; the station and the drone each prove that they hold it;
+- learn a drone's pairing key from the network. It is never sent there in the clear; the station and the drone each prove that they hold it;
 - change what a drone and the station send each other, or command a drone, with the passphrase alone. Every message between the two is signed in both directions, and one that does not check out ends the connection;
 - replace a drone that is already in the fleet. That needs an operator to remove it first.
 
@@ -72,7 +72,19 @@ So make the file short-lived and for as few drones as you need (`--hours`, `--ma
 
 1. Revoke it in **Add drones**, or make a new file, which ends the old one.
 2. Look for a drone you do not know in `ados fleet list`. If there is one, remove it and replace the radio key with `ados radio pair --rekey`.
-3. Change the hotspot passphrase. Every drone then needs a new join file.
+3. Change the hotspot passphrase, or the router's passphrase in the router and on the station. Every drone on that network then needs a new join file.
+
+### A fleet on your router
+
+On a [fleet router](/ground-agent/fleet-router) the network is not the station's own, so more depends on who else is on it:
+
+- **Mission Control talks to the station over plain HTTP on the local network.** Someone on the router's network who gets between the two, by faking an address or copying the access point, can read the key and take the station over. Pair and manage the station from its own computer (`http://localhost:8080`, or Mission Control on it), over its [Tailscale HTTPS address](/drone-agent/remote-access), or by a cable on a separate port.
+- **Use the router for the fleet only**, with a passphrase nobody else has. Change that passphrase after you lose a card or a join file.
+- **Pair the station and set its dashboard PIN before the router carries anyone else.** Whoever reaches an unpaired station first can claim it or set its PIN.
+- **An unpaired station that has the router's passphrase and has made a join file** can be paired only from its own computer, over Tailscale or over USB, not from the router's network.
+- **On a desktop PC, switching the router on opens the station to the local network.** Switching it off does not close it again. Turn off **Share on the local network** in Mission Control, under the station's **Agent** tab, **Security**.
+
+The link between the station and the drones is signed in both directions and is not affected. The video and telemetry on it can be read.
 
 ## Locking down the access point
 
@@ -81,7 +93,7 @@ The ground station's access point is WPA2-PSK with a per-unit passphrase, so it 
 1. **Read the generated passphrase and keep it.** The installer summary, the `ados` status page, and the on-box panel all show it. The panel also shows a join QR code. `ados network ap-passphrase` prints the value on its own with nothing around it, which is the one to use from a script or a pipe.
 2. **Do not put a shared passphrase in a fleet image.** If `network.hotspot.password` is set, every unit from that image shares one credential.
 3. **Turn the AP off if you do not use it.** Only if you have another way in. Disabling the AP on a box with no Ethernet and no USB tether means a monitor and keyboard to get it back.
-4. **Treat AP clients as trusted.** Devices on the AP reach the agent API, the video stream, and the MAVLink WebSocket. The AP subnet is treated as an operator route even on an unpaired box, which is what makes a fresh unit claimable. A ground station stops this for good, until a factory reset, once it has made its first [join file](/ground-agent/fleet-hotspot#add-drones) or holds a drone: from then on an unpaired station asks callers from the AP for its dashboard PIN.
+4. **Treat AP clients as trusted.** Devices on the AP reach the agent API, the video stream, and the MAVLink WebSocket. The AP subnet is treated as an operator route even on an unpaired box, which is what makes a fresh unit claimable. A ground station stops this for good, until a factory reset, once it has made its first [join file](/ground-agent/fleet-hotspot#add-drones) or holds a drone: from then on an unpaired station asks callers from the AP for its dashboard PIN. With a fleet router, your local network loses that trust too; see [A fleet on your router](#a-fleet-on-your-router).
 
 ## Set the dashboard PIN
 

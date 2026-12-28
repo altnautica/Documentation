@@ -7,7 +7,7 @@ icon: "wifi"
 
 import { GsEndpoints } from "/snippets/gs-endpoints.mdx";
 
-The ground station runs a Wi-Fi access point, also called its hotspot. Join it from a laptop or phone and open a browser for video and telemetry. No software to install, no radio drivers, no internet needed. Drones can join it too; see [Run a fleet from one PC](/ground-agent/fleet-hotspot).
+The ground station runs a Wi-Fi access point, also called its hotspot. Join it from a laptop or phone and open a browser for video and telemetry. No software to install, no radio drivers, no internet needed. Drones can join it too; see [Run a fleet from one PC](/ground-agent/fleet-hotspot). To let them join your own router instead, see [Run a fleet over a Wi-Fi router](/ground-agent/fleet-router).
 
 ## How it works
 
@@ -73,7 +73,7 @@ Android may show a "No internet" warning after you join. The ground station is a
 
 ## Several clients
 
-Each video client gets its own WebRTC session, and every client shares the airtime of its hotspot, so many video viewers slow each other down; telemetry over the WebSocket is light. Clients of the hotspot reach the station, not each other. Each radio admits 15 clients by default (`max_stations`), drones included.
+Each video client gets its own WebRTC session, and every client shares the airtime of its hotspot, so many video viewers slow each other down; telemetry over the WebSocket is light. Clients of the hotspot reach the station, not each other. Each radio admits 13 clients by default (`max_stations`), drones included.
 
 Only one client at a time holds pilot-in-command (PIC). A gamepad on the HDMI kiosk claims PIC automatically when no one holds it. Other clients claim or release it explicitly from Mission Control or the cockpit.
 
@@ -133,7 +133,7 @@ Omit a field to leave it unchanged. Each entry of `radios` has these keys:
 | `channel` | required | 1 to 13, 36 to 48, or 149 to 165 |
 | `width_mhz` | `80` | 20, 40 or 80. Channels 1 to 13 and 165 are always 20 MHz |
 | `standard` | `ac` | `n`, `ac` or `ax` |
-| `max_stations` | `15` | How many clients this radio admits, 1 to 128. The adapter may hold fewer |
+| `max_stations` | `13` | How many clients this radio admits, 1 to 128. The adapter may hold fewer |
 
 Channels shared with radar and the 6 GHz band are refused. The country set on the node can rule out more; see [Regulatory](/operations/regulatory).
 

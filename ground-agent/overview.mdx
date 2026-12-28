@@ -6,13 +6,13 @@ icon: "tower-broadcast"
 keywords: ["ados", "ground agent", "ground station", "wfb-ng", "overview"]
 ---
 
-The Ground Agent is a small Linux ground node that receives the drone's long-range radio link and puts video and telemetry on the screens around it: a laptop browser, a phone, an HDMI monitor with a gamepad, or all of them at once. It can also host a Wi-Fi hotspot that carries a fleet of up to 24 drones.
+The Ground Agent is a small Linux ground node that receives the drone's long-range radio link and puts video and telemetry on the screens around it: a laptop browser, a phone, an HDMI monitor with a gamepad, or all of them at once. It can also carry a fleet of up to 24 drones over Wi-Fi, on its own hotspot or on your router.
 
 It is the ADOS Drone Agent running with the `ground_station` profile. Same install script, same code, same updates.
 
 ## What it does
 
-1. **Receives the drones.** The ground node runs the WFB-ng radio receive path, so your laptop or phone never needs radio drivers. Drones can also join its [Wi-Fi hotspot](/ground-agent/fleet-hotspot).
+1. **Receives the drones.** The ground node runs the WFB-ng radio receive path, so your laptop or phone never needs radio drivers. Drones can also join its [Wi-Fi hotspot](/ground-agent/fleet-hotspot) or your own [Wi-Fi router](/ground-agent/fleet-router).
 2. **Serves video and telemetry.** WebRTC (WHEP) for video, a MAVLink WebSocket for telemetry, and the agent's own dashboard and cockpit over HTTP.
 3. **Reachable from anywhere when you choose to.** Put the ground station on your Tailscale network from its dashboard, cockpit, terminal console or `ados remote tailscale`, and Mission Control reaches it, and the drones it carries, over whichever uplink is active (Ethernet, Wi-Fi client or a cellular modem). See [Remote access](/drone-agent/remote-access).
 
@@ -22,7 +22,7 @@ It is the ADOS Drone Agent running with the `ground_station` profile. Same insta
 %%{init: {'theme': 'dark'}}%%
 flowchart LR
     Drone["Drone"] -->|WFB-ng radio link| GS["Ground Agent"]
-    Drone -.->|Wi-Fi hotspot| GS
+    Drone -.->|Wi-Fi hotspot or router| GS
     GS -->|Wi-Fi AP| Laptop["Laptop browser"]
     GS -->|USB-C tether| Wired["Laptop or phone"]
     GS -->|HDMI| Monitor["Monitor and gamepad"]

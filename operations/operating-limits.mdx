@@ -73,7 +73,8 @@ These are in the code, unlike the figures above.
 | Transmit power ceiling | 15 dBm (`video.wfb.tx_power_max_dbm`) | Configured maximum. The margin above it is a brownout guard, not a measured threshold |
 | Degraded link threshold | 50 percent loss, or -85 dBm | Reporting threshold |
 | Flight controller heartbeat timeout | 4 seconds | Past this the link is reported as not alive, and vehicle telemetry is withheld rather than shown frozen |
-| Hotspot clients per radio | 15 by default (`max_stations`) | Drones and other devices together. The adapter may hold fewer |
+| Hotspot clients per radio | 13 by default (`max_stations`) | Drones and other devices together. The adapter may hold fewer. A fleet of 24 drones needs two |
+| Fleet router network | Private, mask 255.255.255.0, not 192.168.4.x or 192.168.7.x | The station uses those two itself. See [Run a fleet over a Wi-Fi router](/ground-agent/fleet-router#what-the-network-needs) |
 | Hotspot channels | 1 to 13, 36 to 48, 149 to 165 | Radar channels and the 6 GHz band are refused |
 | Drones in focus at once | 4 by default (`fleet.policy.max_focus`) | One more takes the place of the drone focused longest |
 | Radio airtime per channel | 70 percent | Full quality that does not fit is refused with "Not enough radio capacity" |
@@ -90,7 +91,7 @@ These are in the code, unlike the figures above.
 
 ### Video defaults
 
-The full picture (`main`) defaults to **1280x720 at 30 fps, 4000 kbps** (`video.camera`). A drone streams a smaller, fixed picture until someone watches it closely: **848x480 at 15 fps, 800 kbps** on a hotspot, **640x360 at 10 fps, 600 kbps** when the radio carries it, and **320x180 at 1 fps, 50 kbps** as the lightest. A drone goes to full quality while anyone holds a lease on it (5 to 120 seconds, 30 by default) and drops back when the last lease ends. In a fleet the ground station grants that focus. See [Video tiers](/drone-agent/video-pipeline#video-tiers).
+The full picture (`main`) defaults to **1280x720 at 30 fps, 4000 kbps** (`video.camera`). A drone streams a smaller, fixed picture until someone watches it closely: **848x480 at 15 fps, 800 kbps** on a hotspot or fleet router, **640x360 at 10 fps, 600 kbps** when the radio carries it, and **320x180 at 1 fps, 50 kbps** as the lightest. A drone goes to full quality while anyone holds a lease on it (5 to 120 seconds, 30 by default) and drops back when the last lease ends. In a fleet the ground station grants that focus. See [Video tiers](/drone-agent/video-pipeline#video-tiers).
 
 ### Fleet size
 
@@ -99,7 +100,7 @@ One ground station registers up to **24 aircraft**.
 <Warning>
 Do not read 24 as a tested configuration. It is the number of slots, and a full fleet has not been characterised on hardware.
 
-On a single radio channel at default settings, **the committed fleet size is 8**, with one aircraft in full quality and the others on a smaller picture. A larger fleet needs a [hotspot](/ground-agent/fleet-hotspot) or several [radio channel groups](/drone-agent/wfb-ng#channel-groups), and what it carries depends on signal quality at your site. Add drones a few at a time and watch how busy each link is.
+On a single radio channel at default settings, **the committed fleet size is 8**, with one aircraft in full quality and the others on a smaller picture. A larger fleet needs a [hotspot](/ground-agent/fleet-hotspot), a [Wi-Fi router](/ground-agent/fleet-router) or several [radio channel groups](/drone-agent/wfb-ng#channel-groups), and what it carries depends on signal quality at your site. With a router it also depends on the access point, and we have no measured figures for that. Add drones a few at a time and watch how busy each link is.
 </Warning>
 
 **A swarm holds position until you give it another mode.** Try formation and flocking in simulation first, and keep a safety pilot per aircraft on the first flights with a fleet.

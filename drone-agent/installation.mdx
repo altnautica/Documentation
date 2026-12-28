@@ -101,8 +101,9 @@ Notes on specific flags:
 - `--profile` accepts `ground_station`; use that spelling in scripts.
 - `--tailscale-auth-key <key>` (or `ADOS_TAILSCALE_AUTH_KEY`): after install, installs Tailscale, logs the node in to your tailnet and publishes it over HTTPS. The key is never echoed. See [Remote access](/drone-agent/remote-access).
 - `--hotspot`, `--no-hotspot`: turn the ground station's Wi-Fi hotspot on or off. An upgrade without either keeps the earlier choice. `--hotspot-ssid <name>` must start with `ADOS-GS-`, and `--hotspot-pass-file <path>` holds the passphrase on its first line; both need `--hotspot`.
+- `--fleet-router-ssid <ssid>`, `--fleet-router-pass-file <path>`: on a ground station, the name of your own Wi-Fi router and a file that holds its passphrase. Give both together; `--hotspot` is not needed. The drones then join that router. An upgrade without them keeps the earlier choice. See [Run a fleet over a Wi-Fi router](/ground-agent/fleet-router).
 - `--country <CC>`: the two-letter code of the country you fly in. It decides which channels and power the node may use.
-- `--join-file <path>`: on a drone, the `ados-join.json` a ground station made. The drone joins that station's hotspot and pairs itself. See [Run a fleet from one PC](/ground-agent/fleet-hotspot).
+- `--join-file <path>`: on a drone, the `ados-join.json` a ground station made. The drone joins the Wi-Fi network the file names, the station's hotspot or its fleet router, and pairs itself. See [Run a fleet from one PC](/ground-agent/fleet-hotspot).
 
 ### Unattended install
 

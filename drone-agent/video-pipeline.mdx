@@ -69,17 +69,17 @@ A drone streams at one of four tiers, so that a drone nobody is watching closely
 | Tier | Picture | Used for |
 |---|---|---|
 | `main` | The camera's own `width`, `height`, `fps` and `bitrate_kbps`: 1280x720, 30 fps, 4000 kbps by default | The drone in focus |
-| `grid` | 848x480, 15 fps, 800 kbps | Tiles on a hotspot |
-| `low` | 640x360, 10 fps, 600 kbps | Busy hotspots, and the radio when it carries the drone |
-| `thumb` | 320x180, 1 fps, 50 kbps | The radio while the hotspot carries the drone |
+| `grid` | 848x480, 15 fps, 800 kbps | Tiles on a hotspot or fleet router |
+| `low` | 640x360, 10 fps, 600 kbps | Busy Wi-Fi, and the radio when it carries the drone |
+| `thumb` | 320x180, 1 fps, 50 kbps | The radio while Wi-Fi carries the drone |
 
 The lower three are fixed. The tier at start depends on the link:
 
 | Drone | Starts at |
 |---|---|
-| On a ground station's hotspot, or joined to one and with no radio | `grid` |
-| `video.mode: wfb`, not on a hotspot | `low` |
-| Any other mode, never joined to a hotspot | `main` |
+| On a ground station's hotspot or fleet router, or joined to one and with no radio | `grid` |
+| `video.mode: wfb`, on neither | `low` |
+| Any other mode, never joined to either | `main` |
 
 Whoever shows the drone in full asks for `main` with a short lease and renews it while the picture is open. The highest live lease wins, and the drone falls back when the last one ends. In a fleet the ground station does this for the drones in focus. The calls are on [REST API](/drone-agent/rest-api#video-tier).
 

@@ -47,7 +47,7 @@ Behaviour the table does not show:
 | `ados hardware` | Inspect the persisted hardware snapshot and clear the hardware-check cache. |
 | `ados logs` | Query, tail, aggregate and export the Black Box store. |
 | `ados mcp` | Manage AI-control (MCP) access tokens. |
-| `ados network` | Stable-MAC pinning, the operating-region posture, the hotspot and its passphrase. |
+| `ados network` | Stable-MAC pinning, the operating-region posture, the hotspot and its passphrase, the fleet router. |
 | `ados plugin` | Install, enable, disable, remove, inspect and read logs for extensions. |
 | `ados profile` | Show or override the node profile. |
 | `ados radio` | Inspect and tune the WFB-ng radio link, including pairing and the driver build. |
@@ -147,14 +147,14 @@ Per-hop verdicts on the subsystems that fail most often. Reach for these before 
 
 ## `ados doctor`
 
-`sudo ados doctor` checks this node and prints one fix for each thing that is wrong. On a ground station it checks the country, the Wi-Fi adapters, their USB speed, the hotspots, room for the fleet and the video server. On a drone it checks the camera and the AI accelerator.
+`sudo ados doctor` checks this node and prints one fix for each thing that is wrong. On a ground station it checks the country, the Wi-Fi adapters, their USB speed, the hotspots, room for the fleet and the video server. With a [fleet router](/ground-agent/fleet-router) switched on, it checks the station's connection to the router instead of the hotspot adapters. On a drone it checks the camera and the AI accelerator.
 
 ## `ados fleet`
 
 Run these on the ground station. `DRONE` is a slot (`3` or `d03`), a name or a device id.
 
 ```bash
-ados fleet invite [--out PATH] [--hours N] [--max N]   # write ados-join.json
+ados fleet invite [--out PATH] [--hours N] [--max N] [--network hotspot|router]   # write ados-join.json
 ados fleet list
 ados fleet rename DRONE NAME
 ados fleet select DRONE|--none                         # the drone the station's own controls fly
@@ -163,7 +163,7 @@ ados fleet release DRONE                               # free the slot of a remo
 ados fleet rebalance
 ```
 
-The join file holds the hotspot passphrase in plain text. See [Run a fleet from one PC](/ground-agent/fleet-hotspot#add-drones).
+Without `--network`, the join file is for the fleet router while that is switched on, and for the hotspot otherwise. The file holds the passphrase of that network in plain text. See [Run a fleet from one PC](/ground-agent/fleet-hotspot#add-drones) and [Run a fleet over a Wi-Fi router](/ground-agent/fleet-router#add-drones).
 
 ## `ados video`
 
@@ -224,6 +224,16 @@ ados network hotspot set --radio a --channel 44 --width 40
 ados network hotspot set --auto
 ados network hotspot clients
 ```
+
+`ados network router` controls the [fleet router](/ground-agent/fleet-router), your own Wi-Fi router that the drones join:
+
+```bash
+ados network router show
+ados network router set --ssid NAME --pass-file FILE [--port MAC]
+ados network router off
+```
+
+`--port` is the MAC address of the wired port the router is on. You need it only when several wired ports are connected. `off` keeps the name and the passphrase.
 
 `ados network ap-passphrase` reads `/etc/ados/ap-passphrase` and prints the value on its own line, so it works in a script or a pipe without a TTY. It never generates one: asking a unit that has never started its access point is an error. The file is mode 0600, so run it as root. The terminal dashboard shows the same value in the Overview tab's Link panel and, masked, on its Hotspot settings page. See [Regulatory](/operations/regulatory) for the region posture.
 

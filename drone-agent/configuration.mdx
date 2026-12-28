@@ -129,6 +129,22 @@ A passphrase set here is used while `/etc/ados/ap-passphrase` does not exist, so
 
 Each entry of `radios` sets one adapter: `id`, `match` (a MAC address or a USB port such as `1-1.2`), `channel`, `width_mhz`, `standard` and `max_stations`. Change the list with `ados network hotspot set` or Mission Control; `PUT /api/config` refuses it, because the radios are checked and set together. The rules are on [Wi-Fi access point](/ground-agent/wifi-ap#change-the-access-point).
 
+### Fleet router
+
+A ground station whose drones join your own Wi-Fi router keeps its settings here:
+
+```yaml
+network:
+  fleet_router:
+    enabled: false
+    ssid: ""             # the router's Wi-Fi name
+    interface: ""        # MAC address of the wired port; empty = automatic
+```
+
+The router's passphrase is not in this file. It is kept in `/etc/ados/fleet-router-passphrase`, mode 0600, and stays there when you switch the router off.
+
+These keys are set together, with `ados network router set`, in Mission Control, on the dashboard or with `PUT /api/v1/ground-station/network/fleet-router`. `PUT /api/config` refuses them. See [Run a fleet over a Wi-Fi router](/ground-agent/fleet-router).
+
 ### Fleet video
 
 A ground station that carries a fleet keeps its video rules under `fleet.policy`:
@@ -139,6 +155,8 @@ A ground station that carries a fleet keeps its video rules under `fleet.policy`
 | `max_focus` | `4` | How many drones may be in focus at once, 1 to 24. |
 | `busy_high_pct` | `70` | Above this share of a hotspot's airtime for 5 s, drones out of focus step down one tier. |
 | `busy_low_pct` | `50` | Below this share for 30 s, they step up one tier. Must be lower than `busy_high_pct`. |
+
+The two `busy` limits apply to the station's own hotspots. On a [fleet router](/ground-agent/fleet-router#automatic-quality) the station judges by how fast the drones answer and how old their picture is.
 
 The tiers are on [Video pipeline](/drone-agent/video-pipeline#video-tiers).
 
@@ -168,7 +186,7 @@ video:
     codec: "h264"
 ```
 
-The schema default is `wfb`; the installer writes `auto`. Only `disabled` (video exits) and `wfb` (low tier at boot) change behaviour. A drone on a ground station's hotspot boots at the `grid` tier in either running mode. Use `h264` for browser playback: WebRTC and MSE players expect H.264 High Profile. See [Video pipeline](/drone-agent/video-pipeline).
+The schema default is `wfb`; the installer writes `auto`. Only `disabled` (video exits) and `wfb` (low tier at boot) change behaviour. A drone on a ground station's hotspot or fleet router boots at the `grid` tier in either running mode. Use `h264` for browser playback: WebRTC and MSE players expect H.264 High Profile. See [Video pipeline](/drone-agent/video-pipeline).
 
 ### Radio link
 
@@ -203,7 +221,7 @@ Each table is generated from the config schema. Secret keys show "Secret, not sh
 | `logging` | [Black Box](/drone-agent/black-box) |
 | `mavlink` | [MAVLink proxy](/drone-agent/mavlink-proxy) |
 | `mcp` | [MCP server](/developers/mcp-server) |
-| `network` | [Hotspot](#hotspot), [Wi-Fi access point](/ground-agent/wifi-ap) |
+| `network` | [Hotspot](#hotspot), [Fleet router](#fleet-router), [Wi-Fi access point](/ground-agent/wifi-ap) |
 | `radio` | [ELRS and CRSF control lane](/ground-agent/elrs-crsf-control-lane), [Channel groups](/drone-agent/wfb-ng#channel-groups) |
 | `remote_access` | [Remote access](/drone-agent/remote-access) |
 | `storage` | [Drone Agent diagnostics](/drone-agent/diagnostics) |

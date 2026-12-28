@@ -35,7 +35,7 @@ curl http://localhost:8080/api/status \
 Three more rules apply at the auth edge:
 
 - **Public routes.** A few routes answer without a key so an unpaired node can be found and paired: `/api/pairing/info`, `/api/pairing/claim`, `/api/ping`, `/api/version`, `/healthz` and the dashboard PIN routes. The full list is in [Public routes](#public-routes).
-- **The unpaired gate.** While a node is unpaired, its data routes answer on-box callers and the first-boot lifelines (link-local, the node's own hotspot at `192.168.4.1` and USB tether at `192.168.7.1`), require a dashboard PIN session from other callers on the operator LAN, and refuse remote callers. The pairing claim is refused to remote callers. Once a ground station has made a [join file](/ground-agent/fleet-hotspot#add-drones) or holds a drone, its hotspot is no lifeline any more: from there, the data routes and the claim need the dashboard PIN session.
+- **The unpaired gate.** While a node is unpaired, its data routes answer on-box callers and the first-boot lifelines (link-local, the node's own hotspot at `192.168.4.1` and USB tether at `192.168.7.1`), require a dashboard PIN session from other callers on the operator LAN, and refuse remote callers. The pairing claim is refused to remote callers. Once a ground station has made a [join file](/ground-agent/fleet-hotspot#add-drones) or holds a drone, its hotspot is no lifeline any more: from there, the data routes and the claim need the dashboard PIN session. If a [fleet router](/ground-agent/fleet-router) has been entered as well, the claim needs it from the operator LAN too.
 - **Dashboard PIN session.** The browser dashboard exchanges its PIN at `POST /api/dashboard/pin/verify` and then sends the session in the `x-ados-dashboard-session` header instead of a key. The dashboard PIN itself is covered on [Agent dashboard overview](/drone-agent/dashboard-overview#access-and-authentication).
 
 A browser cannot set `X-ADOS-Key` on a WebSocket handshake. Mint a short-lived ticket with `POST /api/_ws/ticket` and body `{"scope": "<scope>"}` (authenticated with the key) and pass it as a subprotocol: `new WebSocket(url, ["ados-ws-ticket", ticket])`. The agent mints tickets only for the scopes it knows, for example `vision.detections` for the detection stream and `nav.stream` for the navigation stream.
@@ -168,12 +168,12 @@ These routes are under `/api/v1/ground-station/fleet` and answer `404` with `E_P
 
 | Route | Purpose |
 |---|---|
-| `POST`, `GET`, `DELETE /invite` | Make, read and revoke the join file. |
+| `POST`, `GET`, `DELETE /invite` | Make, read and revoke the join file. `POST` takes `network`: `"hotspot"` or `"router"`. Without it the file is for the fleet router while that is switched on, and for the hotspot otherwise. |
 | `GET`, `POST /join` | A drone asks for a challenge, then registers itself with an encrypted request. |
-| `GET /members` | Every drone with its link, signal, tier, video and slot; every hotspot; every radio group. A value that cannot be read is `null`. |
+| `GET /members` | Every drone with its link, signal, tier, video and slot; every hotspot; the fleet router; every radio group. A value that cannot be read is `null`. |
 | `PUT`, `DELETE /members/{device_id}` | Rename or remove a drone. `?force=true` removes one that is not heard. |
 | `DELETE /reserved/{slot}` | Free the slot of a removed drone that did not confirm. |
-| `POST /members/{device_id}/move` | Move a drone: `{"ap_id": "b"}` or `{"group": "g2"}`. |
+| `POST /members/{device_id}/move` | Move a drone: `{"ap_id": "b"}` or `{"group": "g2"}`. `ap_id` names a hotspot, so it does not apply to a drone on the fleet router. |
 | `POST /members/{device_id}/restart-video` | Restart one drone's video. |
 | `POST /focus`, `DELETE /focus?device_id=&holder=` | Hold a drone at full quality: `{"device_id", "holder", "ttl_s"}`, 5 to 120 seconds. |
 | `POST /tier` | Fix a drone's tier: `thumb`, `low` or `grid`; `null` returns it to the station. |
@@ -183,7 +183,16 @@ These routes are under `/api/v1/ground-station/fleet` and answer `404` with `E_P
 
 Play a drone's picture with `POST /whep?camera=<path>`. The member's `video.grid_path` and `video.main_path` name the paths, for example `d03-grid` and `d03-main`.
 
-`/api/v1/ground-station/relay-proxy/{device_id}/<path>` forwards a request to a drone's own API. It travels over the hotspot when the drone was heard there in the last few seconds, and over the radio otherwise. WebSockets need the hotspot: without it the answer is `409` `E_WS_NEEDS_LAN`. The pilot and MAVLink streams are not forwarded; use the station's own.
+`/api/v1/ground-station/relay-proxy/{device_id}/<path>` forwards a request to a drone's own API. It travels over Wi-Fi, on the hotspot or the fleet router, when the drone was heard there in the last few seconds, and over the radio otherwise. WebSockets need Wi-Fi: without it the answer is `409` `E_WS_NEEDS_LAN`. The pilot and MAVLink streams are not forwarded; use the station's own.
+
+For the [fleet router](/ground-agent/fleet-router):
+
+- `GET` and `PUT /api/v1/ground-station/network/fleet-router` read and set it. The fields are on [its own page](/ground-agent/fleet-router#set-it-over-rest).
+- `POST /invite` for the router answers `409` `E_ROUTER_NOT_READY` with the reason while drones cannot use it, and `409` `E_STATION_NOT_PAIRED` while the station is unpaired.
+- `POST /join` from any network but the hotspot and the router is refused with `E_NOT_ON_FLEET_NETWORK`.
+- In `GET /members`, `router` is `null` or holds `ssid`, `addr`, `problem` and `aps`, the access points with `id`, `bssid`, `drones` and `down` (how many quality steps its drones send less because of it). A drone on the router has `via_router: true`, `bearer: "wifi"` and `ap_id: null`.
+- `POST /api/v1/network/fleet-station` on a drone tells it the station's new address: `{"gs_device_id", "gs_addr"}`. The station calls it by itself. The drone answers `409` `E_NOT_MEMBER` when it does not belong to that station, and `409` `E_ADDRESS_NOT_HERE` when the address is not in the drone's own network.
+- `GET /api/telemetry` on a drone with Wi-Fi carries `wifi`: `bssid`, `signal_dbm`, `tx_mbps` and `retry_pct`, each `null` when the driver does not report it.
 
 ### Extension HTTP passthrough
 
