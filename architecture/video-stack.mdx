@@ -12,7 +12,7 @@ hop, MediaMTX for serving, WebRTC for delivery.
 
 On the aircraft the `ados-video` unit supervises the encoder and the local
 MediaMTX instance. On the ground station `ados-groundlink` owns the radio
-receiver and the fan-out, and its `--ground-video` mode (the `ados-mediamtx-gs`
+receiver, and its `--ground-video` mode (the `ados-mediamtx-gs`
 unit) runs a second MediaMTX instance that reads the radio stream and serves the
 browser.
 
@@ -30,10 +30,10 @@ DRONE
   [5]  wfb_tx -p 0 -u 5600  (FEC k=8/n=12, 20 MHz)
   [6]  RTL8812EU in monitor mode, 5 GHz
 GROUND
-  [7]  wfb_rx -p 0 -u 5599 -l 1000   decodes and FEC-recovers
-  [8]  fan-out :5599 -> :5600 (ground video ingest) + :5605 (on-box display)
-  [9]  ingest publishes the RTP to the ground MediaMTX over loopback RTSP (TCP, no ffmpeg)
-  [10] ground MediaMTX `main` path
+  [7]  wfb_rx -p 0, one per drone, each to its own loopback port   decodes and FEC-recovers
+  [8]  ingest publishes each drone's RTP to the ground MediaMTX over loopback RTSP (TCP, no ffmpeg)
+  [9]  ground MediaMTX path `dNN-rtl`, one per fleet slot (d03-rtl)
+  [10] ground MediaMTX `main` path, which reads the shown drone's path
   [11] :8080/whep (ados-control, relayed to MediaMTX on 127.0.0.1:8889) -> cockpit or Mission Control
 ```
 
@@ -43,7 +43,10 @@ auxiliary lane (radio ports 2 and 3, UDP 5602 and 5603), separate from video
 and 5810). A dark video feed with a live telemetry link is therefore a normal
 combination, and it points at hops 2 to 10.
 
-`main` is the canonical path name on both nodes. MediaMTX serves WHEP at
+On a drone `main` is the full picture. On a ground station it is the picture of
+the drone the station shows; each drone also has its own paths, such as
+`d03-grid` and `d03-main`. A drone on the station's hotspot skips hops 5 to 8:
+the ground MediaMTX reads its RTSP over Wi-Fi. MediaMTX serves WHEP at
 `127.0.0.1:8889/main/whep`, on loopback only; browsers reach it through
 `ados-control` at `:8080/whep`. Nothing publishes to `/ados`, so a zero byte count on that
 path is not evidence of a video fault.
@@ -93,6 +96,11 @@ ffmpeg -fflags nobuffer -flags low_delay \
 | `-bsf:v ...,dump_extra=freq=keyframe` | Re-inserts SPS/PPS in-band before every IDR |
 | `-max_delay 0 -muxdelay 0 -muxpreload 0` | ffmpeg's defaults here are about 0.7 s of mux delay plus 0.5 s of preload, in front of every downstream hop |
 | `-map 0:v -f tee` | One encode, two muxers. The RTP copy costs no second encode. |
+
+A camera that the vision engine captures works differently. Two encoders read
+its raw frames: one publishes `main`, the other the smaller `grid` path, and a
+separate tap copies one of the two to the radio. See
+[Video tiers](/drone-agent/video-pipeline#video-tiers).
 
 ### Parameter sets repeat before every IDR
 
@@ -163,11 +171,10 @@ a link that looks perfect on a bench dies at 150 m.
 
 ## Stage 4: Ground receive and serve
 
-`wfb_rx -p 0` decodes the radio packets and FEC-recovers gaps, then the fan-out
-forwards them to the ingest on UDP 5600 and to the on-box display on 5605. No
-ffmpeg sits in between. The ingest, part of `ados-groundlink --ground-video`,
-publishes the packets onto MediaMTX's `main` path over loopback RTSP with TCP
-transport.
+`wfb_rx -p 0` decodes the radio packets and FEC-recovers gaps. Each registered
+drone has its own receiver and its own ingest, part of
+`ados-groundlink --ground-video`, which publishes the packets onto that drone's
+`dNN-rtl` path over loopback RTSP with TCP transport. No ffmpeg sits in between.
 
 MediaMTX passes RTP that arrives over TCP straight on. RTP that arrives over UDP
 it holds back for up to 64 packets at every gap, to reorder it, which only adds

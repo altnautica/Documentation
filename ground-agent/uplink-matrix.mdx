@@ -59,7 +59,11 @@ Local clients are never affected. The count resets at the start of each calendar
 
 ## Wi-Fi client and the access point on one radio
 
-On a box with a single Wi-Fi radio, the access point stands down while that radio carries a working Wi-Fi client uplink, and comes back when the client link drops. On a box with more than one Wi-Fi radio, the access point stays up. The WFB-ng adapter is never used as an uplink or for the access point.
+The hotspot does not take the adapter that carries the box's own Wi-Fi connection. An adapter that was joined to a network, or that the system joins to one by itself, stays with that network even while it is briefly gone.
+
+On a box where that is the only adapter that can host, the access point stands down while the connection works. When the network has been gone for five minutes, the adapter is lent to the hotspot, so you still have a way in. It goes back when the network is seen again or nobody has used the hotspot for ten minutes, but never while a drone may be armed. To use such an adapter for the hotspot anyway, name it in the hotspot's [`radios`](/ground-agent/wifi-ap#change-the-access-point).
+
+The WFB-ng adapter does not count as a Wi-Fi radio here, and is never used as an uplink or for the access point.
 
 Join or leave a Wi-Fi network from Mission Control (node panel, **Network**) or with `PUT /api/v1/ground-station/network/client/join` and `DELETE /api/v1/ground-station/network/client`.
 

@@ -37,7 +37,7 @@ The agent advertises every way it can be reached, in priority order: the mDNS na
 | USB gadget | `http://192.168.7.1:8080` | Nothing on the network works; plug in a USB cable |
 | LAN address | `http://192.168.1.50:8080` (your node's address) | mDNS is not resolving but the lease is intact |
 
-Both the access point and the USB gadget subnets are treated as operator routes by the agent even when it is unpaired, so they stay usable on a box you cannot otherwise reach.
+Both the access point and the USB gadget subnets are treated as operator routes by the agent even when it is unpaired, so they stay usable on a box you cannot otherwise reach. The exception is the access point of a ground station that has made a [join file](/ground-agent/fleet-hotspot#add-drones) or holds a drone: while that station is unpaired, its access point needs the dashboard PIN. Use the box itself, your own network or USB there.
 
 If you do not know the address, scan the network for the hostname rather than guessing at old addresses.
 
@@ -48,6 +48,7 @@ If you can get a shell on it:
 ```bash
 ados                      # status page (interactive dashboard on a terminal)
 ados status --json        # the same status for scripts
+sudo ados doctor          # hotspot, adapters, camera and AI checks, one fix for each fault
 ados diag link            # radio link verdict from real counters
 ados diag video           # video pipeline, hop by hop
 ados diag storage         # write rate, throttle history, store footprint
@@ -101,7 +102,7 @@ Read the link state rather than the packet counters alone. `rf_unverified` is th
 <Warning>
 A well-formed radio key is not a working radio key. If one end has been reflashed or re-imaged, the other end may still hold a key for a peer that no longer exists. It will transmit into nothing while every local check passes, because the key file itself is valid.
 
-If `ados diag link` shows this end transmitting with nothing decoding, and both ends claim to be paired, re-pair them rather than continuing to diagnose the radio. Run `ados pair --role gs` on the ground station and `ados pair --role drone` on the aircraft. See [WFB-ng pairing](/drone-agent/wfb-pairing).
+If `ados diag link` shows this end transmitting with nothing decoding, and both ends claim to be paired, re-pair them rather than continuing to diagnose the radio. Run `ados pair --role gs` on the ground station and `ados pair --role drone` on the aircraft. Pairing one drone again keeps the fleet's key, so the others stay connected. See [WFB-ng pairing](/drone-agent/wfb-pairing).
 </Warning>
 
 Also confirm both ends are on the same channel, and that a pinned operating region is not excluding the channel one of them is trying to use. See [Regulatory](/operations/regulatory).
@@ -178,7 +179,7 @@ Recovery is a clean image plus a fresh install from a known release. That gets y
    <InstallGroundAgent />
 
    To set the hostname you will reach the node by as `<hostname>.local`, pass `--name <hostname>` to the installer (`sudo bash -s -- --name <hostname>`, alongside `--profile` on a ground station). Every installer flag is listed on [Install the Drone Agent](/drone-agent/installation).
-4. **Re-pair.** Pairing keys, radio keys, and the AP passphrase were on the old install and are gone. Pair the drone and ground station again, and re-pair Mission Control. See [Pairing](/drone-agent/pairing).
+4. **Re-pair.** Pairing keys, radio keys, and the AP passphrase were on the old install and are gone. Pair the drone and ground station again, and re-pair Mission Control. A reinstalled or reset ground station makes new fleet keys, so every one of its drones needs pairing again, or a new [join file](/ground-agent/fleet-hotspot#add-drones). A reinstalled drone of a fleet has to be [removed on the station first](/ground-agent/fleet-hotspot#reinstall-a-drone). See [Pairing](/drone-agent/pairing).
 5. **Verify before flying.** `ados` for overall status, `ados diag link` for the radio, `ados diag video` for the pipeline. Then work the pre-flight checklist in [Safety](/operations/safety).
 
 ## Removing the agent

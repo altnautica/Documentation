@@ -65,7 +65,7 @@ Uplink matrix, failover, Wi-Fi client, hotspot.
 </Frame>
 
 - **Uplink matrix:** the available uplinks and their failover order. See [Uplink matrix](/ground-agent/uplink-matrix).
-- **Setup hotspot:** switches `wlan0` to the setup access point after the confirm **Switch wlan0 to setup AP?**. Enabling it disconnects any active Wi-Fi client link.
+- **Setup hotspot:** switches the node's access point on after the confirm **Switch wlan0 to setup AP?**. On a node with one Wi-Fi radio this disconnects an active Wi-Fi client link.
 - **Wi-Fi:** scan, join, saved networks, forget and autoconnect.
 
 The cellular modem is under Cellular.
@@ -96,9 +96,9 @@ Detection engine, backend, and thresholds: **On-board detection engine** (off by
 
 | Backend | Runs on |
 | --- | --- |
-| **Auto** | The Rockchip NPU on Rockchip boards, else ONNX on the CPU. Auto never picks Hailo. |
+| **Auto** | The best the board has: a Hailo accelerator when it is fitted and the detector is not an `.onnx` file, the Rockchip NPU on Rockchip boards, else ONNX on the CPU. |
 | **RKNN** | The Rockchip NPU. |
-| **Hailo** | A Hailo-8 accelerator (Pi 5 AI HAT). Choose it explicitly. |
+| **Hailo** | A Hailo accelerator, such as a Raspberry Pi 5 AI HAT. |
 | **ONNX** | The CPU, through ONNX Runtime. |
 | **Mock** | Synthetic detections for bench tests. |
 

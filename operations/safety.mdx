@@ -160,9 +160,9 @@ Mission Control adds its own layer on top. Most parameter panels stay usable whi
 
 The agent will not write `SYSID_THISMAV`, or any other parameter that changes the vehicle's own MAVLink identity. The write is refused with a reason rather than accepted.
 
-The agent addresses the vehicle at system id 1. Changing the vehicle's system id would make it unreachable by the very connection needed to change it back, and would also stop arm, disarm, mode, and RTL commands reaching the aircraft. There is no way to undo it from the agent afterwards.
+Other programs and links know the vehicle by that number, and a change made in the middle of a session could stop arm, disarm, mode and RTL commands from reaching it. If you need another system id, set it with a parameter tool connected directly to the flight controller over USB.
 
-If you need a non-default system id, set it with a parameter tool connected directly to the flight controller over USB.
+There is one case where the agent sets the number itself: a drone that joins a ground station's fleet takes its fleet slot as its system id, on the ground and disarmed. See [System ids](/ground-agent/fleet-hotspot#system-ids).
 
 ## When the link drops
 

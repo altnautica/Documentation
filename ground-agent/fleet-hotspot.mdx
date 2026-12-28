@@ -1,0 +1,249 @@
+---
+title: "Run a fleet from one PC"
+sidebarTitle: "Fleet hotspot"
+description: "Set up a Linux PC as a ground station that hosts a 5 GHz hotspot, add up to 24 drones with one join file, and watch them all in Mission Control."
+icon: "tower-broadcast"
+keywords: ["ados", "ground station", "fleet", "hotspot", "join file", "video wall", "ados doctor"]
+---
+
+One Linux PC can be the ground station for up to 24 drones. It hosts the Wi-Fi network the drones join, receives their video, telemetry and detections, and passes your commands back. Mission Control connects to the PC only, and every drone appears through it. Long-range radios on the same PC can back up the hotspot or replace it.
+
+## What you need
+
+| Item | What to look for |
+|---|---|
+| PC | A 64-bit Linux PC. A desktop install keeps its desktop and login screen. |
+| Wi-Fi adapters | USB adapters whose Linux driver can host a **5 GHz** access point. Many adapters can only join a network, and many built-in laptop and mini PC cards refuse to host on 5 GHz. |
+| Internet for the PC | A cable. The hotspot adapters cannot join another Wi-Fi network at the same time. |
+| USB hubs | Powered hubs, if you add several long-range radios. A radio can draw more current than a PC port supplies. |
+| Drones | Companion computers with a Wi-Fi adapter that can join a 5 GHz network. |
+
+**Use two adapters for more than 15 drones.** Each hotspot admits 15 stations by default (`max_stations`), and the adapter's own firmware has a limit too. Two adapters give two hotspots with the same name and passphrase, and a drone can use either. If one adapter fails, only as many drones as the other has room for can move to it. A third adapter waits as a spare and steps in when one of the two is gone.
+
+To see whether an adapter can host, plug it in and run:
+
+```bash
+iw list | grep -A 12 "Supported interface modes"
+```
+
+The list must include `AP`. `sudo ados doctor` checks the rest once the agent is installed.
+
+## Set up the ground station
+
+<Steps>
+  <Step title="Install with the hotspot on">
+    Plug in the adapters, then run the installer with your own two-letter country code:
+
+    ```bash
+    curl -sSL https://raw.githubusercontent.com/altnautica/ADOSDroneAgent/main/scripts/install.sh | \
+      sudo bash -s -- --profile ground_station --hotspot --country US
+    ```
+
+    The country decides which channels and power the adapters may use. `--hotspot` works on the ground station profile only. On a desktop PC it also opens the node's control page to the network, so the drones and other computers can reach it. Without `--hotspot-ssid` and `--hotspot-pass-file`, the station makes its own name (`ADOS-GS-…`) and passphrase.
+  </Step>
+  <Step title="Check it">
+    ```bash
+    sudo ados doctor
+    sudo ados network hotspot status
+    ```
+
+    `ados doctor` checks the adapters, the country, the USB speed, the hotspots and the video server. Each check that fails prints one fix.
+  </Step>
+</Steps>
+
+An upgrade keeps the choice. `--no-hotspot` turns it off, and so does `sudo ados network hotspot off`.
+
+### Channels
+
+With no `radios` set, the station picks the adapters itself: the first hotspot on channel 36, the second on 149, both 80 MHz wide. When the country or the adapter rules one of them out, it uses the other block. On a station with a long-range radio the hotspots are 40 MHz wide and keep clear of the radio's channel, normally on 36 and 44.
+
+The station does not take the adapter that carries the PC's own Wi-Fi connection.
+
+You can choose 1 to 13, 36 to 48, or 149 to 165. **Channels shared with radar and the whole 6 GHz band are refused.** To set one by hand:
+
+```bash
+sudo ados network hotspot set --radio a --channel 44 --width 40
+sudo ados network hotspot set --auto      # hand the choice back to the station
+```
+
+The other settings are on [Wi-Fi access point](/ground-agent/wifi-ap#change-the-access-point).
+
+## Add drones
+
+A drone joins with a **join file**, `ados-join.json`. One file serves the whole fleet, so there is no step to repeat per drone on the station.
+
+<Warning>
+The join file is a secret. It contains the hotspot name and its passphrase in plain text, plus a token that admits drones. Anyone who copies it can join the network and add a drone. Keep it off shared drives and delete your copies when the drones have joined. [Hardening](/operations/hardening#the-fleet-join-file) says what a copy allows and what to do when one is lost.
+</Warning>
+
+**Pair the station, or set its dashboard PIN, before you make the first join file.** Until then you can set up a new station over its own hotspot. From the first join file or the first drone on, the hotspot belongs to the drones: from there, an unpaired station shows only its public pages, and pairing it takes its dashboard PIN, which you cannot set from the hotspot. If you missed this, pair it from the station itself, from your own network or over USB. This lasts until a factory reset.
+
+<Steps>
+  <Step title="Make the join file">
+    The hotspot must be running. Use whichever is closest:
+
+    <Tabs>
+      <Tab title="Mission Control">
+        Open the ground station, choose the **Links** tab, then **Add drones** and **Make join file**.
+      </Tab>
+      <Tab title="Dashboard">
+        Open **Links** on the station's own dashboard and choose **Add drones**.
+      </Tab>
+      <Tab title="Command line">
+        ```bash
+        sudo ados fleet invite --out /media/usb/ados-join.json
+        ```
+
+        `--hours` (default 24, at most 720) and `--max` (default 24 drones) limit the file.
+      </Tab>
+    </Tabs>
+
+    A new file ends the previous one. Drones that already joined are not affected.
+  </Step>
+  <Step title="Give it to each drone">
+    - **The agent is already on the card.** Put the SD card in your computer and copy `ados-join.json` to its boot partition (`bootfs` on Raspberry Pi OS). The drone reads the file at its next start and deletes it from there.
+    - **You are installing the agent now.** Pass the file to the installer:
+
+    ```bash
+    curl -sSL https://raw.githubusercontent.com/altnautica/ADOSDroneAgent/main/scripts/install.sh | \
+      sudo bash -s -- --profile drone --country US --join-file ./ados-join.json
+    ```
+  </Step>
+  <Step title="Power on and watch them arrive">
+    Each drone saves the hotspot, joins it, pairs itself with the station and takes a fleet slot from 1 to 24. If the station is off or out of range, the drone tries again every 3 seconds with no limit.
+
+    Watch them in the **Add drones** window, or run:
+
+    ```bash
+    sudo ados fleet list
+    ```
+  </Step>
+</Steps>
+
+A drone that joined keeps its slot. It does not need the file again after a restart. It needs a new one when you change the hotspot's name or passphrase, or reset the station. What a drone and the station say to each other while joining is encrypted with a key from the join file.
+
+To prepare many drones, install the agent on one card, start that drone once, and copy the card. A copy that starts on another board takes its own device id and drops the pairing and radio keys of the original. Log the first drone out of Tailscale before you copy its card.
+
+### System ids
+
+Flight controllers leave the factory on the same MAVLink system id. The station, its dashboard, Mission Control and the Android app name each drone by its device id, so drones on one system id are still controlled one by one. Only other programs that address drones by system id are refused while two drones use the same one.
+
+To end that, a drone that joins takes its slot number as its system id and restarts its autopilot once by itself. It waits until the drone is disarmed and on the ground, and until nobody has flown it, changed it or calibrated it for 30 seconds. If you set `mavlink.adopt_slot_system_id` yourself, the join leaves your choice as it is.
+
+### Remove a drone
+
+```bash
+sudo ados fleet remove <drone>
+```
+
+The station asks the drone to give up the fleet's radio key and its slot, and frees the slot when the drone confirms. An armed drone is not removed. A drone that is switched off or out of range cannot confirm, so removing it needs `--force`. Its slot then stays reserved until it confirms, because it may still hold the radio key.
+
+If that drone will not come back, free the slot with `sudo ados fleet release <drone>`. Do not do this for a drone that may fly again with its old settings: one command could then reach two drones.
+
+### Reinstall a drone
+
+A join file cannot replace a drone that is already in the fleet. When you install a drone's card afresh, remove the old entry on the station first:
+
+```bash
+sudo ados fleet remove <drone> --force
+```
+
+The drone then joins by itself with the join file it has, and gets the same slot back. If that file has expired, make a new one and copy it to the drone. The drone's own status says which of the two applies.
+
+## Connect Mission Control
+
+Pair Mission Control with the ground station as usual. See [Connect to a node](/mission-control/connecting). If Mission Control runs on the station PC itself, it offers **Connect to this computer's ground station**.
+
+Every drone of the fleet then appears by itself. Do not pair the drones one by one.
+
+### The video wall
+
+The **Grid** view plays every tile you can see. Tiles are ordered by pin, then fleet slot, so a drone keeps its place. Choose a layout from 1+7 to 6x4, and use pages for the rest.
+
+- **Focus.** Click a tile, or press `1` to `9`, to enlarge it. The drone switches to full quality, and `Esc` goes back. The other drones stay on the smaller picture to save airtime.
+- **Limit.** Four drones can be in focus at once by default. One more takes the place of the drone focused longest.
+- **Pop out.** **Pop out video** opens a drone in its own window, with its own focus.
+- **Slow computer.** If this computer cannot decode every tile, the least important ones pause and say so. The station still receives them.
+
+The station lowers the quality of drones out of focus while a hotspot is busy, and raises it again when there is room. Change the limits under the station's **Agent** tab, **Fleet**, **Fleet video**. The picture sizes are in [Video tiers](/drone-agent/video-pipeline#video-tiers).
+
+### Which drone the station's sticks fly
+
+A controller plugged into the station, its cockpit and its HDMI screen control one drone at a time. Choose it in the cockpit's drone picker, with **Put station controls here** on the **Carried drones** tab, or with `sudo ados fleet select <drone>`. With several drones and none chosen, the controls reach no drone.
+
+## Add long-range radios
+
+Each long-range radio adapter on the PC listens on one channel. The station sorts them into **channel groups**, normally two adapters per group, on different USB hubs where it can.
+
+| Group | Default channel |
+|---|---|
+| `g1` | The station's own channel, 149 unless you changed it |
+| `g2` | 153 |
+| `g3` | 161 |
+| `g4` | 165 |
+
+Up to three adapters form one group, four form two, and eight form four. With one group the radio works as on any other ground station. With several, each group stays on its channel and channel hopping is off. How drones move between groups and how to change a channel is on [WFB-ng](/drone-agent/wfb-ng#channel-groups).
+
+A drone that joins the hotspot and has a radio receives the radio key and its channel with its slot, so it needs no separate bind. A drone without the hotspot binds on `g1`; see [WFB-ng pairing](/drone-agent/wfb-pairing). The station spreads disarmed drones over the groups. A drone that loses the station on its channel looks for it by itself. Drones that fly as one swarm must share one group, because they hear each other over the radio.
+
+## When a link is lost
+
+| What happens | What the station does |
+|---|---|
+| One hotspot stops | The other keeps serving. Its drones may join there while there is room. The station checks every 3 seconds and restarts the failed one. |
+| A drone loses Wi-Fi and its radio is heard | Commands move to the radio after half a second without an answer. Video moves to the radio at lower quality, with a short freeze. |
+| Wi-Fi comes back | The drone returns to it after 10 steady seconds, and at least 20 seconds after its last move. |
+| A drone loses Wi-Fi and has no radio | It is offline until it rejoins. The **Links** tab says there is no backup. |
+| Both links are lost | The drone follows its own failsafe. Set it in the flight controller before you fly. |
+
+Telemetry travels on both links at once, and the station drops the duplicates.
+
+<Warning>
+Test the change of link with propellers off before you rely on it. Range and speed depend on your adapters, antennas and site, so measure them for your own setup.
+</Warning>
+
+## Update the fleet
+
+Update the station, its drones and the Android app together. Different releases may not talk to each other. Do it on the ground with every drone disarmed. See [Update Drone Agent](/drone-agent/updating).
+
+## Troubleshooting
+
+Start with `sudo ados doctor` on the station, then on the drone.
+
+| Message | What it means | What to do |
+|---|---|---|
+| `The hotspot is not running. Turn it on before inviting drones.` | No access point is on the air. | `sudo ados network hotspot on`, then read the reason in `sudo ados network hotspot status`. |
+| `No free Wi-Fi adapter that can host a hotspot is plugged in` | Every adapter is missing, in use, or can only join networks. | Plug in an adapter whose driver supports access point mode. |
+| `The free Wi-Fi adapter is kept for the node's own Wi-Fi connection.` | The only free adapter belongs to the PC's own network. | Plug in another adapter, or name this one as `match` in the hotspot's [`radios`](/ground-agent/wifi-ap#change-the-access-point). |
+| `This Wi-Fi adapter cannot host a hotspot` | The driver has no access point mode. | Use a different adapter. |
+| `Channel 52 is shared with radar.` | Radar channels are refused. | Use 1 to 13, 36 to 48, or 149 to 165. |
+| `… is in the 6 GHz band, which is not allowed here` | 6 GHz is refused. | Use a 5 GHz channel. |
+| `No country is set, so the hotspot may use channels that are not allowed here.` | The region was never set. | `sudo ados network hotspot set --country US`, with your own code. |
+| `This join file has expired. Create a new one on the ground station.` | The file is past its time limit. | Make a new file and copy it to the drone. |
+| `This join file is not the one the ground station gave out last.` | A newer file replaced it. | Copy the newest file to the drone. |
+| `All 24 fleet slots are taken. Remove a drone first.` | The fleet is full. | `sudo ados fleet remove <drone>`. |
+| `This drone has no Wi-Fi adapter that can join a network.` | The drone cannot join a hotspot. | Add an adapter, or pair it over the radio. |
+| `Not enough radio capacity` | Full quality does not fit on that radio channel. | Release another focus, or move a drone to another group. |
+| `Another drone with the same device id is connected` | This drone's SD card was probably copied from a drone that is online. | Restart this drone. If that does not help, install its card afresh. |
+| `A drone with this device id is already in the fleet` | The station cannot tell that this is the same drone, usually because its card was installed afresh. | `sudo ados fleet remove <drone> --force`. See [Reinstall a drone](#reinstall-a-drone). |
+| `The drone … is connected at this drone's address right now.` | Two drones use one network address. | Restart this drone. |
+| `This ground station cannot read this drone's join.` | The station was reset or its card was moved to another computer since the file was made, or it is a different station. | Make a new join file and copy it to the drone. |
+
+The drone shows its own join state and reason on its dashboard, in the **Network** card on Home.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Wi-Fi access point" icon="wifi" href="/ground-agent/wifi-ap">
+    Name, passphrase, channels and client access.
+  </Card>
+  <Card title="Ground station tabs" icon="satellite-dish" href="/mission-control/ground-station-panel">
+    Links, radio, network and carried drones in Mission Control.
+  </Card>
+  <Card title="CLI reference" icon="terminal" href="/drone-agent/cli-reference">
+    Every `ados fleet`, `ados video` and `ados network hotspot` command.
+  </Card>
+  <Card title="Operating limits" icon="gauge" href="/operations/operating-limits">
+    What limits fleet size, video and range.
+  </Card>
+</CardGroup>

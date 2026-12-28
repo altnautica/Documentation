@@ -1,7 +1,7 @@
 ---
 title: "Ground station node panel"
 sidebarTitle: "Ground station panel"
-description: "Manage a Ground Agent node from Mission Control: status, radio, network, Mesh & RX, ELRS link, display, buttons, peripherals and logs."
+description: "Manage a Ground Agent node from Mission Control: status, the fleet's links, radio, network, Mesh & RX, ELRS link, display, buttons, peripherals and logs."
 icon: "tower-broadcast"
 ---
 
@@ -18,7 +18,8 @@ A node running the Ground Agent (`ground_station` profile) gets its own detail p
 | Status | **Overview** | Always |
 | | **Cockpit** | Always |
 | | **Carried drones** | Always |
-| Link | **Radio** | Not in the `receiver` role, which does not transmit |
+| Link | **Links** | Always |
+| | **Radio** | Not in the `receiver` role, which does not transmit |
 | | **Network** | Always |
 | | **Mesh & RX** | Always. It holds the role picker. |
 | | **RC / ELRS Link** | Only when an ExpressLRS CRSF link is present |
@@ -41,6 +42,19 @@ Hands over to the drone this ground station carries: **This ground station carri
 ### Carried drones
 
 The aircraft this ground station relays, when each was last heard, and what authority this browser holds over it. "Last heard" is a decode on the ground station, not a heartbeat from the drone's own uplink. See [Transitive enrollment](/ground-agent/transitive-enrollment).
+
+When the station carries several drones, **Put station controls here** chooses the drone that the station's own controller, cockpit and HDMI screen fly. The chosen drone reads **Station controls**.
+
+### Links
+
+Every link between this station and its drones, live:
+
+- **Hotspots**: channel, number of drones and how busy each one is, with the reason when one is down.
+- **Radio groups**: the channel and adapters of each long-range group.
+- **Drones**: link, signal, speed, loss, quality, video, boxes and when each was last seen. **Focus** plays a drone in full quality. The row menu has **Move to**, **Restart video**, **Rename** and **Remove**. An armed drone cannot be moved or removed.
+- **Add drones** makes the join file. **Rebalance** spreads the drones over the hotspots again and skips armed ones.
+
+See [Run a fleet from one PC](/ground-agent/fleet-hotspot).
 
 ### Radio
 

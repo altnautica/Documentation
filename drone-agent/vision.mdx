@@ -17,13 +17,15 @@ It runs on the `drone` and `visor` profiles. The supervisor starts it when `visi
 
 | Backend | Runs on |
 |---|---|
-| `auto` (default) | The best backend the board has, read from its SoC: the NPU on RK3588 and RK3576 boards (unless the detector is an `.onnx` file), the GPU on a Jetson, ONNX on the CPU elsewhere. |
+| `auto` (default) | The best backend the board has: Hailo for a `.hef` detector, or when the board has a Hailo accelerator and the detector is not an `.onnx` file; the NPU on RK3588 and RK3576 boards (unless the detector is an `.onnx` file); the GPU on a Jetson; ONNX on the CPU elsewhere. |
 | `rknn` | A Rockchip NPU, through the `ados-vision-rknn` sidecar. |
 | `hailo` | A Hailo accelerator, through the `ados-vision-hailo` sidecar. |
 | `onnx` | ONNX Runtime on the CPU. |
 | `mock` | A mock backend for testing. A mock model is never reported as inference-capable. |
 
 The NPU sidecars are separate units because the vendor runtimes are separate. The engine talks to them over IPC and holds a lease so one model runs on the accelerator at a time.
+
+On a Raspberry Pi 5 with a ribbon camera, the engine captures the camera itself and shares the frames with the video service; see [Cameras the vision engine captures](/drone-agent/multi-camera#cameras-the-vision-engine-captures). With a Hailo accelerator on Raspberry Pi OS, the installer also sets up its runtime and a detector. If that fails, detection falls back to the CPU and the install says so.
 
 Extensions never talk to the engine directly. They call the plugin host, which checks the extension's vision capability and forwards the call to the engine over `/run/ados/vision.sock`.
 
@@ -112,10 +114,10 @@ Models live in `vision.models_dir` (default `/opt/ados/models/vision`), with the
 
 `POST /api/vision/models/upload` is a multipart request with two parts:
 
-- a file part: the model (`.rknn`, `.onnx` or `.tflite`);
+- a file part: the model (`.rknn`, `.hef`, `.onnx` or `.tflite`);
 - a metadata part: JSON `{id, name, classes, head, input_w, input_h, runtime, board_match}`.
 
-The file is stored as `<id>` plus the suffix for `runtime` (`rknn` → `.rknn`, `tflite` → `.tflite`, otherwise `.onnx`); the uploaded file name is not used. The id must match `[A-Za-z0-9._-]` with no `..`. Re-using an id replaces the earlier upload. A missing id, an empty file or a `*.engine` file is `400`.
+The file is stored as `<id>` plus the suffix for `runtime` (`rknn` → `.rknn`, `hailo` → `.hef`, `tflite` → `.tflite`, otherwise `.onnx`); the uploaded file name is not used. The id must match `[A-Za-z0-9._-]` with no `..`. Re-using an id replaces the earlier upload. A missing id, an empty file or a `*.engine` file is `400`.
 
 ## Configuration
 

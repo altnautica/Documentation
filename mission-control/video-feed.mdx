@@ -16,8 +16,8 @@ Mission Control plays live H.264 video from a Drone Agent over WebRTC. The agent
 - **Flight tab**: video under the HUD, full screen in immersive mode. A drone with several cameras shows stream tabs (keys 1 to 9) and a picture-in-picture inset (key P). See [Flight tab](/mission-control/cockpit#layout).
 - **Overview tab**: a video card for the drone, with the transport switcher.
 - **Ground station Overview**: a video card for the drone the ground station receives.
-- **Grid view**: a live tile per node, up to four playing at once.
-- **Swarm view**: a video rail for the selected hero drone.
+- **Grid view**: the video wall. Every tile you can see plays. See [Dashboard](/mission-control/dashboard#grid).
+- **Swarm view**: a video rail for the drones in focus.
 
 ## Transports
 
@@ -47,9 +47,14 @@ For a node published on your tailnet, WHEP and HLS ride the node's HTTPS address
 
 Mission Control uses the WHEP URL the agent advertises, served on the agent's port 8080 at `/whep` (or `/whep?camera=<id>` for a specific camera), and sends the pairing key with the request. For a drone at `192.168.1.50` the URL is `http://192.168.1.50:8080/whep`.
 
-### Full-rate video while you watch
+### Full quality while you watch
 
-A drone that shares the WFB radio channel boots on the low-rate `thumbnail` profile (320x180 at 1 fps), so a fleet powering up together does not flood the channel. When you open a detail view of that drone over LAN Direct (the Overview video card, the Cockpit, or a feed on its Agent tab), Mission Control asks the agent for the full-rate `hero` profile with a 30-second lease and renews it every 15 seconds. About 5 seconds after the last of those views closes, it releases the lease and the drone returns to its base profile. A closed or crashed tab simply stops renewing, so the lease lapses on its own. Grid tiles never take a lease, and a ground station is never promoted. The lease call is `POST /api/video/profile`; see [Video pipeline](/drone-agent/video-pipeline).
+A drone streams a smaller picture until someone looks at it closely, so a fleet does not fill the channel. The sizes are in [Video tiers](/drone-agent/video-pipeline#video-tiers).
+
+- **Drone paired directly.** When you open a detail view over LAN Direct (the Overview video card, the Cockpit, or a feed on its Agent tab), Mission Control asks the drone for the `main` tier with a 30-second lease and renews it every 10 seconds. About 5 seconds after the last of those views closes it releases the lease, and the drone returns to its base tier. A closed or crashed tab stops renewing, so the lease ends on its own. The call is `POST /api/video/tier`; see [REST API](/drone-agent/rest-api#video-tier).
+- **Drone of a ground station's fleet.** Mission Control plays the picture from the station and asks the station to put the drone in focus. The station limits how many drones are in focus at once, and one more takes the place of the drone focused longest.
+
+The smaller picture keeps playing until the full one arrives. If that takes more than 5 seconds, the tile says **High quality unavailable** and tries again.
 
 ### ICE
 
@@ -65,7 +70,7 @@ Expected latency per path is on [Video stack](/architecture/video-stack).
 - **Picture in picture**: the browser's floating video window.
 - **Enter fullscreen** / **Exit fullscreen**.
 - **Reconnect video**.
-- **Pop out video**: opens the video in its own window.
+- **Pop out video**: opens the drone's video in its own browser window, in full quality.
 
 The Cockpit's **REC** records video and telemetry together as a flight recording. Its tooltip shows the two apart, because telemetry keeps recording while the video waits for its picture.
 
@@ -82,7 +87,7 @@ One status report without video does not end a playing picture: it is held for a
 | Node | Stages |
 |---|---|
 | Drone | **Camera and encoder**, **Radio transmitter** |
-| Ground station | **Radio receiver**, **Hand-over to the video server**, **Video server** |
+| Ground station | **Radio receiver**, **Video server** |
 
 For a drone reached through a ground station, both nodes are checked when this browser is paired with the station. Each stage reads **Working**, **No video**, **Not confirmed** or **Waiting for an earlier stage**. Below them, a chart shows the radio's signal and packet loss over the last five minutes: on a ground station for the video coming down, on a drone for the control link going up.
 

@@ -48,8 +48,31 @@ The pairing key is the one to be careful with. It is presented as an `X-ADOS-Key
 - **The AP passphrase is generated per unit** on first boot rather than shipped as a shared string. See [WiFi AP mode](/ground-agent/wifi-ap#the-ap-passphrase).
 
 <Note>
-Two caveats on the AP passphrase. A value set in `network.hotspot.password` takes precedence over the generated one, so an image carrying that key gives every unit built from it the same passphrase. And if the system cannot produce randomness the generator fails closed: nothing is written and the access point does not come up, rather than substituting a string every unit would share. Check the passphrase the box is actually using rather than assuming it generated one.
+Two caveats on the AP passphrase. A value set in `network.hotspot.password` is used instead of a generated one while `/etc/ados/ap-passphrase` does not exist, so an image carrying that key gives every unit built from it the same passphrase. And if the system cannot produce randomness the generator fails closed: nothing is written and the access point does not come up, rather than substituting a string every unit would share. Check the passphrase the box is actually using rather than assuming it generated one.
 </Note>
+
+### The fleet join file
+
+A fleet [join file](/ground-agent/fleet-hotspot#add-drones) (`ados-join.json`) is a credential. It holds the AP passphrase in plain text, the ground station's public key and a token that admits drones.
+
+Someone who has a copy can:
+
+- join the hotspot, and read what is sent on it, for as long as the passphrase stays the same. The hotspot proves who is talking, but it does not hide the traffic from others who know the passphrase;
+- add a device of their own to the fleet until the file expires, is used up or is revoked. That device receives the fleet's radio key;
+- cut the link by disturbing the hotspot. A drone then uses its radio, or its own failsafe.
+
+They cannot:
+
+- read another drone's join, which is encrypted with the station's key;
+- learn a drone's pairing key from the hotspot. It is never sent there in the clear; the station and the drone each prove that they hold it;
+- change what a drone and the station send each other, or command a drone, with the passphrase alone. Every message between the two is signed in both directions, and one that does not check out ends the connection;
+- replace a drone that is already in the fleet. That needs an operator to remove it first.
+
+So make the file short-lived and for as few drones as you need (`--hours`, `--max`), and delete the copies once the drones have joined. If one is lost:
+
+1. Revoke it in **Add drones**, or make a new file, which ends the old one.
+2. Look for a drone you do not know in `ados fleet list`. If there is one, remove it and replace the radio key with `ados radio pair --rekey`.
+3. Change the hotspot passphrase. Every drone then needs a new join file.
 
 ## Locking down the access point
 
@@ -58,7 +81,7 @@ The ground station's access point is WPA2-PSK with a per-unit passphrase, so it 
 1. **Read the generated passphrase and keep it.** The installer summary, the `ados` status page, and the on-box panel all show it. The panel also shows a join QR code. `ados network ap-passphrase` prints the value on its own with nothing around it, which is the one to use from a script or a pipe.
 2. **Do not put a shared passphrase in a fleet image.** If `network.hotspot.password` is set, every unit from that image shares one credential.
 3. **Turn the AP off if you do not use it.** Only if you have another way in. Disabling the AP on a box with no Ethernet and no USB tether means a monitor and keyboard to get it back.
-4. **Treat AP clients as trusted.** Devices on the AP reach the agent API, the video stream, and the MAVLink WebSocket. The AP subnet is treated as an operator route even on an unpaired box, which is what makes a fresh unit claimable.
+4. **Treat AP clients as trusted.** Devices on the AP reach the agent API, the video stream, and the MAVLink WebSocket. The AP subnet is treated as an operator route even on an unpaired box, which is what makes a fresh unit claimable. A ground station stops this for good, until a factory reset, once it has made its first [join file](/ground-agent/fleet-hotspot#add-drones) or holds a drone: from then on an unpaired station asks callers from the AP for its dashboard PIN.
 
 ## Set the dashboard PIN
 
@@ -88,7 +111,7 @@ The raw MAVLink endpoints speak to the flight controller, and a MAVLink byte str
 Do not expose 8080, 8765, 5760, 14550, or 14551 to the internet, and do not put a powered-up drone on a network you do not control. Anything that can reach 5760 can command the flight controller.
 </Warning>
 
-The API is open when the node is unpaired, but only from a narrow set of peers: loopback, link-local, a device on the node's own access point, and a host on the USB gadget link. Another host on your LAN gets data only behind a dashboard PIN session. The public pairing routes answer the LAN so a fresh box can be claimed, but the claim itself, which hands out the node's key, is refused to a remote caller: a public-internet host, or any request that arrives through a proxy or tunnel. Pair a node promptly rather than leaving it unpaired on a shared network.
+The API is open when the node is unpaired, but only from a narrow set of peers: loopback, link-local, a device on the node's own access point (until a ground station's hotspot serves a fleet), and a host on the USB gadget link. Another host on your LAN gets data only behind a dashboard PIN session. The public pairing routes answer the LAN so a fresh box can be claimed, but the claim itself, which hands out the node's key, is refused to a remote caller: a public-internet host, or any request that arrives through a proxy or tunnel. Pair a node promptly rather than leaving it unpaired on a shared network.
 
 Loopback traffic is treated as on-box and bypasses API authentication, on the reasoning that a local shell already exceeds anything the API could grant. A forwarding header disqualifies a request from that treatment, so a tunnel terminating on localhost cannot impersonate a local operator.
 
@@ -145,7 +168,7 @@ After a reset, reboot. The box comes up in setup mode with auto-pair on and a fr
 1. Run `ados support-bundle` if you want a record of its state.
 2. Factory reset it.
 3. Confirm the pairing key, radio keys, and AP passphrase are gone.
-4. Re-pair the remaining fleet if that node held fleet radio keys. Its copy of the fleet key is what gave it the radio link to the others.
+4. If that node held fleet radio keys, replace the fleet's key: run `ados radio pair --rekey` on the ground station and pair the remaining drones again. Pairing alone hands out the same key. See [WFB-ng pairing](/drone-agent/wfb-pairing#manual-bind).
 5. Reflash if the node held anything you care about beyond what the reset deletes, such as recordings.
 
 ## Next steps

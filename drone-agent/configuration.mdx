@@ -110,19 +110,37 @@ With `serial_port` empty the agent ignores `baud_rate` and sweeps common rates f
 
 `agent.profile: "auto"` lets the agent detect the profile at boot. `workstation` and `compute` are never auto-detected; they are chosen at install time with `--profile`. `ados profile set` persists `drone`, `ground_station` or `visor`. Detection rules are on [Node profiles](/getting-started/node-profiles).
 
-### Hotspot passphrase
+### Hotspot
 
 ```yaml
 network:
   hotspot:
-    password: ""
+    enabled: true
+    ssid: ""             # empty = ADOS-GS-<id>
+    password: ""         # empty = generated for this unit
+    radios: []           # empty = the station picks the adapters and channels
 ```
 
-Empty is the default and means "generate a per-unit passphrase on first use". The generated value is written mode 0600 to `/etc/ados/ap-passphrase` and shown on the OLED access-point page, in the terminal dashboard and on the installer's completion card. Read it with `ados network ap-passphrase`.
+An empty `password` is the default and means "generate a per-unit passphrase on first use". The generated value is written mode 0600 to `/etc/ados/ap-passphrase` and shown on the OLED access-point page, in the terminal dashboard and on the installer's completion card. Read it with `ados network ap-passphrase`.
 
 <Warning>
-A configured value takes precedence over the generated one, so naming a passphrase here gives every unit in your fleet the same key. Set it only to pin a deliberate shared passphrase.
+A passphrase set here is used while `/etc/ados/ap-passphrase` does not exist, so an image that carries one gives every unit built from it the same key. Set it only to pin a deliberate shared passphrase.
 </Warning>
+
+Each entry of `radios` sets one adapter: `id`, `match` (a MAC address or a USB port such as `1-1.2`), `channel`, `width_mhz`, `standard` and `max_stations`. Change the list with `ados network hotspot set` or Mission Control; `PUT /api/config` refuses it, because the radios are checked and set together. The rules are on [Wi-Fi access point](/ground-agent/wifi-ap#change-the-access-point).
+
+### Fleet video
+
+A ground station that carries a fleet keeps its video rules under `fleet.policy`:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `grid_tier` | `grid` | The most a drone out of focus streams: `grid`, `low` or `thumb`. |
+| `max_focus` | `4` | How many drones may be in focus at once, 1 to 24. |
+| `busy_high_pct` | `70` | Above this share of a hotspot's airtime for 5 s, drones out of focus step down one tier. |
+| `busy_low_pct` | `50` | Below this share for 30 s, they step up one tier. Must be lower than `busy_high_pct`. |
+
+The tiers are on [Video pipeline](/drone-agent/video-pipeline#video-tiers).
 
 ### Remote access
 
@@ -145,16 +163,16 @@ The HTTP API on port 8080 is plain HTTP on the LAN, with the pairing key at the 
 
 ```yaml
 video:
-  mode: "wfb"      # wfb (radio; boots the thumbnail profile until a hero is chosen) | disabled | other values run LAN-only at full rate
+  mode: "wfb"      # wfb (radio; boots the low tier) | disabled | other values run LAN-only at full rate
   camera:
     codec: "h264"
 ```
 
-The schema default is `wfb`; the installer writes `auto`. Only `disabled` (video exits) and `wfb` (thumbnail at boot) change behaviour. Use `h264` for browser playback: WebRTC and MSE players expect H.264 High Profile. See [Video pipeline](/drone-agent/video-pipeline).
+The schema default is `wfb`; the installer writes `auto`. Only `disabled` (video exits) and `wfb` (low tier at boot) change behaviour. A drone on a ground station's hotspot boots at the `grid` tier in either running mode. Use `h264` for browser playback: WebRTC and MSE players expect H.264 High Profile. See [Video pipeline](/drone-agent/video-pipeline).
 
 ### Radio link
 
-The `video.wfb` keys (channel, TX power and its ceiling, FEC, fleet slot, regulatory domain, link presets, adaptive bitrate and auto-hop) are documented on [WFB-ng](/drone-agent/wfb-ng). The full list is in the video table below.
+The `video.wfb` keys (channel, TX power and its ceiling, FEC, fleet slot, regulatory domain, link presets, adaptive bitrate and auto-hop) are documented on [WFB-ng](/drone-agent/wfb-ng). The full list is in the video table below. A ground station with several radio adapters also reads `radio.groups`, the channel of each group; see [Channel groups](/drone-agent/wfb-ng#channel-groups).
 
 ### Vision backend
 
@@ -164,7 +182,7 @@ vision:
   backend: "auto"  # auto | rknn | hailo | onnx | mock
 ```
 
-`auto` selects `rknn` on a Rockchip SoC, otherwise the ONNX CPU backend when the build includes it, otherwise `mock` (no detections). Set `hailo` explicitly for a Raspberry Pi 5 AI HAT.
+`auto` selects `hailo` for a `.hef` detector, or when the board has a Hailo accelerator and the detector is not an `.onnx` file. Otherwise it selects `rknn` on a supported Rockchip SoC, and ONNX elsewhere. See [Inference backends](/drone-agent/vision#inference-backends).
 
 ### Swarm
 
@@ -180,12 +198,13 @@ Each table is generated from the config schema. Secret keys show "Secret, not sh
 | `api`, `security` | [REST API](/drone-agent/rest-api) |
 | `battery` | [Battery health](/drone-agent/battery-health) |
 | `discovery`, `pairing` | [Pairing](/drone-agent/pairing) |
+| `fleet` | [Fleet video](#fleet-video) |
 | `ground_station` | [Ground Agent setup](/ground-agent/setup) |
 | `logging` | [Black Box](/drone-agent/black-box) |
 | `mavlink` | [MAVLink proxy](/drone-agent/mavlink-proxy) |
 | `mcp` | [MCP server](/developers/mcp-server) |
-| `network` | [Wi-Fi access point](/ground-agent/wifi-ap) |
-| `radio` | [ELRS and CRSF control lane](/ground-agent/elrs-crsf-control-lane) |
+| `network` | [Hotspot](#hotspot), [Wi-Fi access point](/ground-agent/wifi-ap) |
+| `radio` | [ELRS and CRSF control lane](/ground-agent/elrs-crsf-control-lane), [Channel groups](/drone-agent/wfb-ng#channel-groups) |
 | `remote_access` | [Remote access](/drone-agent/remote-access) |
 | `storage` | [Drone Agent diagnostics](/drone-agent/diagnostics) |
 | `swarm` | [Swarm bus](/drone-agent/swarm-bus) |

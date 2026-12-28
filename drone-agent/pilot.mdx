@@ -74,6 +74,10 @@ WS /api/v1/pilot/stream
 
 A browser authenticates with a ticket for scope `pilot.control`: call `POST /api/_ws/ticket` with `{"scope": "pilot.control"}` and the pairing key, then open the socket with the subprotocols `["ados-ws-ticket", <ticket>]`. A native client passes `X-ADOS-Key` on the handshake. MCP tokens never receive this scope.
 
+On a ground station the same address serves the drones of its fleet. A frame names the drone it is for with `target_device`, the drone's device id. Without it the station acts only when exactly one drone is registered. It never sends to all drones at once. A frame that names a drone by its MAVLink system id is `malformed`.
+
+On the radio, every drone hears the station, and each one obeys only the commands that name it. An action sent over the radio is answered `ok` only once the drone has confirmed it. With no answer in about 2.5 seconds the result is `delivery_unknown`. Give each action an `id`: without one, an action over the radio cannot be confirmed.
+
 ### Frames from the agent
 
 | Frame | When |
@@ -87,7 +91,7 @@ A browser authenticates with a ticket for scope `pilot.control`: call `POST /api
 
 ### Frames from a surface
 
-Each frame is JSON with an `op`, the surface name in `src` and the surface instance id in `sid`. The stream accepts only these ops; any other op is answered `unknown_op`.
+Each frame is JSON with an `op`, the surface name in `src`, the surface instance id in `sid` and, on a ground station, the drone's device id in `target_device`. The stream accepts only these ops; any other op is answered `unknown_op`.
 
 | `op` | Purpose | Fields |
 |---|---|---|
@@ -96,6 +100,7 @@ Each frame is JSON with an `op`, the surface name in `src` and the surface insta
 | `release` | Release the sticks | `session` |
 | `hb` | Heartbeat | none |
 | `bye` | The surface is leaving | none |
+| `subscribe` | Ask a ground station for one drone's state | `target_device` |
 | `action` | Run a named action | `name`, optional `args`, optional `id` echoed in the result |
 
 Axis signs: pitch positive is forward, throttle positive is climb, yaw positive is clockwise, roll positive is right. The surface applies its own stick mode mapping and dead zone before it sends.
@@ -142,6 +147,13 @@ An unknown action answers `unknown_action`. A malformed frame answers `malformed
 | `obstacle_data_stale` | A `goto` while the obstacle sensor's scans have stopped. Wait for fresh ones. |
 | `not_ready:<item>` | A blocking readiness item is not met. |
 | `failsafe` | The flight controller flies its own failsafe. |
+| `target_required` | The frame names no drone, and the ground station does not have exactly one. |
+| `target_unknown` | No drone with that device id is in the fleet. |
+| `target_unreachable` | No link hears that drone. |
+| `target_outdated` | The drone is on the radio and its agent is older than the station's. Update it. |
+| `target_mismatch` | The frame names another drone than the one that got it. |
+| `aux_unavailable` | The drone is on the radio and the station's radio cannot send now. |
+| `delivery_unknown` | The action left the station and the drone has not answered. It may have been carried out or not. Check the drone's state before you send it again. |
 
 ## Fly Here
 

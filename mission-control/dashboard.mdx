@@ -63,13 +63,16 @@ With no node selected, a switcher picks the view. Grid is the default.
 
 ### Grid
 
-The **Agent Overview** grid has one tile per node with live video where the node has it.
+Grid is the fleet's video wall: one tile per node, with live video where the node has it. A ground station that carries a fleet has no tile of its own; its drones do.
 
-- **Stat tiles**: Total, Live, Stale and Offline, plus Video, FC and GPU nodes when they apply.
-- **Filter chips**: All, Live, Video, Stale/offline, and Workstation when workstations exist.
-- **Tiles**: chips for liveness, node type, **FC ON** or **FC OFF**, and **ARMED** or **DISARMED**. Drone tiles show Battery, GPS, Alt, Mode, CPU, Mem, Temp and Video. Ground tiles show the role, link state and RSSI, SNR, Loss and Link. Workstation tiles show CPU, Mem, Disk and Temp.
+- **Filters**: All, Live, Video, Stale, Offline, Flight controllers, Compute and Workstation, each with its count.
+- **Tiles**: name, link, battery, armed state, and the picture's quality, bitrate and age. A wide tile adds flight, radio or computer readings. A new detection or a link fault outlines the tile for a moment and never moves the focus.
+- **Order**: pinned tiles first, then fleet slot, then name, so a drone keeps its place.
+- **Layout**: **Auto**, 1+7, 3x3, 4x4 or 6x4, with pages (Page Up and Page Down). Auto uses 1+7 for up to 8 tiles and 3x3 above that. On a narrow window the wall is a scrolling list.
 
-Up to four video feeds play at once. Pin a tile to keep its feed, or pause it.
+Every tile you can see plays. Click a tile or press `1` to `9` to enlarge it in full quality, and press `Esc` to go back. Double-click a tile or press Enter to open the drone. When this computer drops too many frames, the least important tiles pause with **Paused: this computer can't decode more**.
+
+See [Run a fleet from one PC](/ground-agent/fleet-hotspot#the-video-wall).
 
 ### Overview
 
@@ -105,7 +108,7 @@ Tabs are grouped under small labels. Extension tabs follow the built-in ones.
     | Group | Tabs |
     |---|---|
     | Status | **Overview**, **Flight**, **Carried drones** |
-    | Link | **Radio** (not in the receiver role), **Network**, **GNSS** (when a receiver is fitted), **LoRa** (when a LoRa radio is fitted), **Mesh & RX**, **RC / ELRS Link** (when CRSF is present) |
+    | Link | **Links**, **Radio** (not in the receiver role), **Network**, **GNSS** (when a receiver is fitted), **LoRa** (when a LoRa radio is fitted), **Mesh & RX**, **RC / ELRS Link** (when CRSF is present) |
     | Device | **Display**, **Buttons**, **Peripherals** |
     | No group | **Logs**, **Agent** |
 
@@ -142,29 +145,16 @@ The round-trip time appears only while the node is live over a direct LAN link. 
 
 ## Demo fleet
 
-In demo mode (`npm run demo`, `?demo=true`, or **Demo Mode** in **Settings → General**) the fleet holds 19 nodes. Every vehicle-gated panel has a node to render on.
+In demo mode (`npm run demo`, `?demo=true`, or **Demo Mode** in **Settings → General**) Mission Control shows a simulated fleet. Every vehicle-gated panel has a node to render on.
 
-| Node | Firmware and class | Notes |
-|---|---|---|
-| Alpha-01 | ArduPilot copter | Companion agent |
-| Bravo-02 | ArduPilot copter | Flight controller only, no companion agent |
-| Charlie-03 | PX4 copter | Companion agent |
-| Delta-04 | PX4 VTOL | Companion agent |
-| Echo-05 | ArduPilot plane | Companion agent |
-| Foxtrot-06 | ArduPilot plane VTOL | Companion agent, also reachable on the LAN |
-| Golf-07 | ArduPilot tailsitter | Companion agent |
-| Hotel-08 | ArduPilot tiltrotor | Companion agent |
-| India-09 | ArduPilot rover | Companion agent |
-| Juliet-10 | ArduPilot boat | Companion agent |
-| Kilo-11 | ArduPilot sub | Companion agent |
-| Lima-12 | ArduPilot heli | Companion agent |
-| Mike-13 | Betaflight | Companion agent, also reachable on the LAN |
-| November-14 | iNav plane | Companion agent |
-| Sierra-19 (USB FC) | ArduPilot copter | A flight controller connected directly over USB |
-| Romeo-15 | Relayed drone | Reached over WFB through Ground Station Alpha |
-| Whiskey-23 | Relayed drone | Reached over WFB through Ground Station Alpha, shown as a down relay |
-| Forge Workstation | Workstation | Compute node |
-| Ground Station Alpha | Ground station | Relay role |
+| Nodes | What they show |
+|---|---|
+| 24 drones with a companion agent, Alpha-01 to Zulu-26 | A full fleet on two hotspots. The vehicles cover ArduPilot copter, plane, tailsitter, tiltrotor, rover, boat, heli and sub, PX4 copter and VTOL, Betaflight and iNav |
+| Bravo-02 | A flight controller only, with no companion agent |
+| Ground Station Bravo | The station that hosts the hotspots and carries the 24 drones |
+| Ground Station Alpha | A second ground station |
+| Forge Workstation | A workstation |
+| Visor Alpha | A visor |
 
 Each simulated vehicle generates telemetry with GPS noise, battery discharge and radio signal variation.
 

@@ -180,6 +180,29 @@ The upgrade unmasks the service and the supervisor starts it.
 
 With several adapters, `radio.adapters` assigns each one a role by USB path or MAC: the link, the mesh, `survey` or `idle`. A `survey` adapter only listens: it walks the enabled channels and records how busy each one is, and on the userspace path hop decisions use that record while it is fresh. An `idle` adapter is left alone. Roles apply the next time the radio services start; Mission Control sets them from the adapter cards in node settings.
 
+### Channel groups
+
+A ground station with four or more link adapters splits them into groups, each on its own channel, so a fleet has more airtime. Adapters are shared out two per group, on different USB hubs where possible: the first transmits and receives, the second only receives.
+
+```yaml
+radio:
+  groups:
+    - {id: g1, channel: null}   # the station's own channel, video.wfb.channel
+    - {id: g2, channel: 153}
+    - {id: g3, channel: 161}
+    - {id: g4, channel: 165}
+```
+
+Those are the defaults. Up to three adapters run one group, which hops as described above. Several groups stay on their channels, and hopping is off. To pin an adapter to a group, set `group` on its `radio.adapters` entry.
+
+Drones pair on `g1`, and `g1` follows the station's own channel (`video.wfb.channel`), so a station that gets more adapters stays where its drones are. Another group set to that same channel does not run, and the station says so.
+
+**Moving drones.** The station spreads disarmed drones over the groups. A move you ask for is refused while the drone is armed. To balance the airtime, the station itself may also move a drone in steady flight. A drone with `swarm.enabled` is never moved, because a swarm's beacons do not cross channels.
+
+A drone settles on a new channel only when it hears the station there; otherwise it goes back within seconds. If a power cut or a restart leaves the two apart, every group listens for a drone that has been quiet for a minute, and a drone that has heard nothing for two minutes also looks on the channel it was paired on.
+
+**Changing a channel.** `g2` to `g4` keep their old channel while drones are registered on them, and the station asks you to move those drones first. `g1` changes at once. A drone that only knows that channel is not found again until the station returns to it, so change it before you pair, or with the drones on the hotspot.
+
 ## Relay through another drone
 
 A drone can relay another drone's link to the ground, to reach past a hill or a building. Give the relay drone the `relay` role:
@@ -255,7 +278,7 @@ The drone holds `tx.key` and the ground station `rx.key`, complementary halves o
 
 Each start of a transmitter counts up, and a receiver refuses a session older than the newest it accepted, so a recorded session cannot be replayed. The counts are kept beside the keys, in `/etc/ados/wfb/epoch/`. If you put one end back on an agent version from before this check, pair the two again.
 
-A ground station holds one receive key for its fleet; drones are distinguished by `video.wfb.fleet_slot`. You never edit key files by hand: a bind writes them and `ados radio pair unpair` wipes them. See [WFB-ng pairing](/drone-agent/wfb-pairing) for the bind itself and [Swarm bus](/drone-agent/swarm-bus#fleet-addressing) for the fleet key.
+A ground station holds one receive key for its fleet, and every drone of the fleet holds the matching half; drones are distinguished by `video.wfb.fleet_slot`. Binding another drone hands out the same key, so the others stay connected. You never edit key files by hand: a bind or a hotspot join writes them and `ados radio pair unpair` wipes them. See [WFB-ng pairing](/drone-agent/wfb-pairing) for the bind itself and [Swarm bus](/drone-agent/swarm-bus#fleet-addressing) for the fleet key.
 
 ## Link health
 

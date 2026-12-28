@@ -46,7 +46,7 @@ Notes on specific units:
 
 - **`ados-control`** is the HTTP front on port 8080 on every profile. It serves the whole REST API itself, setup and peripherals included.
 - **`ados-logd`** ships masked; see [Black Box](/drone-agent/black-box). The supervisor starts it only when `logging.store.enabled` is on.
-- **`ados-hostapd`** runs `hostapd` directly. The access point it serves is configured by `ados-net`, which runs under `ados-uplink-router`.
+- **`ados-hostapd@<id>`** runs `hostapd` for one hotspot radio, so a station with two hotspots has `ados-hostapd@a` and `ados-hostapd@b`. `ados-net`, which runs under `ados-uplink-router`, writes their settings and starts and stops them. One `ados-dnsmasq-gs` gives out addresses for all of them.
 - **`ados-pic`** is the pilot-in-command arbiter on a ground station. It also reads the front-panel buttons.
 - **`ados-mediamtx-gs`** is the ground-side MediaMTX relay that serves received video to browsers.
 - **Boot helpers.** The units with no category in the table (`ados-power`, `ados-usb-otg-host`, `ados-camera-probe`, `ados-display-probe` and `ados-fbcon-detach`) are one-shot boot helpers. systemd runs them at boot; they are not in the supervisor's registry.
@@ -96,7 +96,7 @@ Each unit has a memory cap, and the units that keep the aircraft reachable come 
 
 ```ini
 [Service]
-MemoryMax=50M
+MemoryMax=96M
 CPUWeight=400
 OOMScoreAdjust=-500
 ```
@@ -110,7 +110,7 @@ The ground station units with explicit ordering:
 ```text
 ados-kiosk         After=ados-mediamtx-gs ados-control
 ados-uplink-router After=NetworkManager.service
-ados-dnsmasq-gs    After=ados-hostapd  Requires=ados-hostapd
+ados-dnsmasq-gs    started and stopped by ados-uplink-router, not tied to one hotspot radio
 ```
 
 ## Manage services

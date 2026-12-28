@@ -1,21 +1,21 @@
 ---
 title: "Transitive enrollment"
-description: "A drone reached over the radio through a ground station appears in Mission Control as its own node, with its own feed and a label that says how it is reached."
+description: "A drone reached through a ground station, over the radio or its Wi-Fi hotspot, appears in Mission Control as its own node, with its own feed and a label that says how it is reached."
 icon: "diagram-project"
 ---
 
-In the field you usually pair Mission Control with the ground station, not with the drone. The ground station has the antenna and a WFB-ng link to a drone that has no direct network path to your laptop. Transitive enrollment makes that drone a node in Mission Control anyway, because the chain to it exists: Mission Control reaches the ground station, and the ground station reaches the drone over the radio.
+In the field you usually pair Mission Control with the ground station, not with the drone. The drone has no direct network path to your laptop, but the ground station reaches it over the WFB-ng radio or over the station's own [Wi-Fi hotspot](/ground-agent/fleet-hotspot). Transitive enrollment makes that drone a node in Mission Control anyway, because the chain to it exists: Mission Control reaches the ground station, and the ground station reaches the drone.
 
 You do not add the drone by hand. While the chain is up, it enrolls itself.
 
 ## The connection chain
 
 ```text
-Mission Control  ->  Ground station  ->  (WFB-ng radio)  ->  Drone
-   (LAN or Tailscale)    (paired)                         (linked over the air)
+Mission Control  ->  Ground station  ->  (WFB-ng radio or hotspot)  ->  Drone
+   (LAN or Tailscale)    (paired)
 ```
 
-You pair with the ground station once, by hostname or IP on the LAN, or by its address on your tailnet. The ground station is already linked to the drone over the radio. Mission Control reads the drone's identity from the ground station's status and registers the drone as its own node.
+You pair with the ground station once, by hostname or IP on the LAN, or by its address on your tailnet. Mission Control reads each drone's identity from the ground station and registers the drone as its own node.
 
 ## What you see
 
@@ -25,7 +25,7 @@ You pair with the ground station once, by hostname or IP on the LAN, or by its a
 | Fleet card | A **Relayed** badge on the drone's card |
 | Ground station node panel | A **Carried drones** tab listing the drones this ground station relays |
 
-The drone's video and telemetry, which already reach the ground station over the radio, are registered under the drone's node, not the ground station's. One ground station and one drone read as two nodes, with the feed on the right one.
+The drone's video and telemetry, which already reach the ground station, are registered under the drone's node, not the ground station's. One ground station and one drone read as two nodes, with the feed on the right one.
 
 ## Reach provenance
 
@@ -33,7 +33,7 @@ Every node states how it is reached, so you can tell a LAN link, a Tailscale lin
 
 ## Several drones
 
-One ground station can carry more than one drone. Each enrolls as its own node with its own feed and reach label, and each appears on the ground station's **Carried drones** tab.
+One ground station can carry up to 24 drones. Each enrolls as its own node with its own feed and reach label, and each appears on the ground station's **Links** and **Carried drones** tabs.
 
 ## A relayed node upgrades in place
 

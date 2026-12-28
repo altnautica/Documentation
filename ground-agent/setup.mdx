@@ -9,7 +9,7 @@ import InstallGroundAgent from "/snippets/install-ground-agent.mdx";
 import PairingKinds from "/snippets/pairing-kinds.mdx";
 import { GsEndpoints } from "/snippets/gs-endpoints.mdx";
 
-This page takes one ground station from a fresh install to receiving a drone. To grow it into a relay and receiver mesh afterwards, continue with [Build a mesh](/ground-agent/mesh-setup).
+This page takes one ground station from a fresh install to receiving a drone. To carry a fleet over Wi-Fi from a PC, see [Run a fleet from one PC](/ground-agent/fleet-hotspot). To grow a station into a relay and receiver mesh afterwards, continue with [Build a mesh](/ground-agent/mesh-setup).
 
 ## Before you start
 
@@ -118,13 +118,15 @@ Open the reach URL and work down the steps. A ground station has nine steps. An 
   </Step>
 </Steps>
 
-Once the node is in Mission Control, its node panel is the richest management surface: **Overview**, **Cockpit**, **Carried drones**, **Radio** (not on a receiver), **Network**, **Mesh & RX**, **RC / ELRS Link** (when a CRSF module is present), **Display**, **Buttons**, **Peripherals** and **Logs**. See [Ground station node panel](/mission-control/ground-station-panel).
+Once the node is in Mission Control, its node panel is the richest management surface: **Overview**, **Links**, **Cockpit**, **Carried drones**, **Radio** (not on a receiver), **Network**, **Mesh & RX**, **RC / ELRS Link** (when a CRSF module is present), **Display**, **Buttons**, **Peripherals** and **Logs**. See [Ground station node panel](/mission-control/ground-station-panel).
 
 ## Pair with Mission Control
 
 <PairingKinds />
 
 In Mission Control, open **Add a node**, pick the ground station from the list discovered on your network (or enter its hostname or IP, `192.168.4.1` on its access point), and click **Pair**. No account or code is needed. A ground station on your tailnet can be added by its `https://<node>.<tailnet>.ts.net` address instead.
+
+Pair the station before you make its first [join file](/ground-agent/fleet-hotspot#add-drones). After that, pairing an unpaired station over its own access point needs its dashboard PIN.
 
 See [Connect Mission Control](/mission-control/connecting) and [Pairing](/drone-agent/pairing).
 
@@ -140,7 +142,7 @@ After pairing:
 - The pairing survives reboots and power cycles.
 - Several drones can share one ground station's key; each takes its own fleet slot.
 
-To pair with a different fleet, unpair first: the **Unpair** button on the LCD **Pair drone** page (two taps), Mission Control's **Radio** tab, or `DELETE /api/v1/ground-station/wfb/pair`. Unpairing wipes the station's radio keys for every drone.
+To add another drone, open a bind window on both sides; the station hands out the same key, so the drones already paired stay connected. Unpairing wipes the station's radio keys for every drone: use the **Unpair** button on the LCD **Pair drone** page (two taps), Mission Control's **Radio** tab, or `DELETE /api/v1/ground-station/wfb/pair`.
 
 Key material and the channel plan are on [WFB-ng pairing](/drone-agent/wfb-pairing).
 

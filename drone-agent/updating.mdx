@@ -13,7 +13,11 @@ A node installed on the stable channel stays on stable; `--check-only` still rep
 
 The command compares the installed version with the version on `main`. If they differ, it fetches the latest `scripts/install.sh` and runs it with `--upgrade`, passing the profile recorded in `/etc/ados/profile.conf` so the upgrade cannot change what the node is. On the edge channel the installer reads the `prebuilt-main` release's `manifest.json`, which names the commit to install, and fetches the service binaries from that commit's `rev-<sha>` release, so the source and the binaries always match.
 
-On a drone or ground station, the update is refused while the vehicle is armed or its arm state is unknown or stale, because an upgrade restarts the MAVLink, radio and video services. The command prints `Refusing to update` with the reason. Disarm first, or pass `--force-armed`; the installer's own preflight applies the same check and honours the same override.
+On a drone, the update is refused while the vehicle is armed or its arm state is unknown or stale, because an upgrade restarts the MAVLink, radio and video services. A ground station without a flight controller of its own is refused only while it hears an armed drone. The command prints `Refusing to update` with the reason. Disarm first, or pass `--force-armed`; the installer's own preflight applies the same check and honours the same override.
+
+<Warning>
+Update a ground station, its drones and the Android app together. They prove their identity to each other and address each other by device id, and older releases do neither. A drone and a station on different releases may not talk over the hotspot, and commands over the radio can be refused with `target_outdated`.
+</Warning>
 
 - **Linux.** The installer re-runs as root (the command elevates with `sudo` when needed). It updates the Rust service binaries, the systemd units and the CLI, then restarts the agent.
 - **macOS.** The installer runs without `sudo` and rebuilds the per-user install from source.

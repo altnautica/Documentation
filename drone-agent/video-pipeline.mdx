@@ -1,6 +1,6 @@
 ---
 title: "Video pipeline"
-description: "Camera detection, encoding, hero and thumbnail profiles, MediaMTX serving, WFB-ng transmission and recording on the drone."
+description: "Camera detection, encoding, video tiers, MediaMTX serving, WFB-ng transmission and recording on the drone."
 icon: "video"
 ---
 
@@ -34,6 +34,8 @@ The RTP framing matters. `wfb_tx` needs each datagram to survive loss on its own
 
 When radio video goes dark, those are the two things to check on the drone: that something is producing on UDP 5600, and that `/etc/ados/wfb/video.sdp` matches what the encoder is emitting. `ados diag video` does both and names the hop that stopped.
 
+That is the flow for one encoder. A camera that the vision engine captures, such as a ribbon camera on a Raspberry Pi 5, has two encoders: one publishes `main` at full quality, the other publishes the smaller `grid` path. A separate tap then copies the right one to UDP 5600 for the radio, with no second encode.
+
 ## Camera detection
 
 The camera manager scans for cameras at startup:
@@ -60,16 +62,28 @@ video:
 There is no test-pattern source value. To exercise the pipeline with no camera attached, point `source` at an RTSP URL served by a local generator.
 </Note>
 
-## Hero and thumbnail profiles
+## Video tiers
 
-A radio-linked drone boots at 1 fps thumbnail until selected. One fleet shares one WFB channel, so only one aircraft streams full video at a time.
+A drone streams at one of four tiers, so that a drone nobody is watching closely does not use the airtime of full video.
 
-| `video.mode` | Boot profile | Settings |
+| Tier | Picture | Used for |
 |---|---|---|
-| `wfb` | Thumbnail | `video.camera.thumbnail`: 320x180, 1 fps, 50 kbps by default |
-| Anything else (LAN only) | Hero | The top-level `width`, `height`, `fps` and `bitrate_kbps` |
+| `main` | The camera's own `width`, `height`, `fps` and `bitrate_kbps`: 1280x720, 30 fps, 4000 kbps by default | The drone in focus |
+| `grid` | 848x480, 15 fps, 800 kbps | Tiles on a hotspot |
+| `low` | 640x360, 10 fps, 600 kbps | Busy hotspots, and the radio when it carries the drone |
+| `thumb` | 320x180, 1 fps, 50 kbps | The radio while the hotspot carries the drone |
 
-The ground station or Mission Control promotes one drone to hero with `POST /api/video/profile`, and that drone switches to its full settings. A one-drone fleet is promoted automatically. Only the primary leg is switched. See [Airtime and the thumbnail profile](/drone-agent/multi-camera#airtime-and-the-thumbnail-profile) for the configuration block.
+The lower three are fixed. The tier at start depends on the link:
+
+| Drone | Starts at |
+|---|---|
+| On a ground station's hotspot, or joined to one and with no radio | `grid` |
+| `video.mode: wfb`, not on a hotspot | `low` |
+| Any other mode, never joined to a hotspot | `main` |
+
+Whoever shows the drone in full asks for `main` with a short lease and renews it while the picture is open. The highest live lease wins, and the drone falls back when the last one ends. In a fleet the ground station does this for the drones in focus. The calls are on [REST API](/drone-agent/rest-api#video-tier).
+
+A drone with two encoders keeps `main` running all the time, so a change of tier restarts only the smaller one. A drone with one encoder restarts it at the new tier, which is a short gap in the picture. Only the primary leg follows the tier; see [Multi-camera](/drone-agent/multi-camera#airtime-and-video-tiers).
 
 ## Encoding
 
@@ -151,7 +165,7 @@ webrtcICEServers2: []              # LAN profiles gather no STUN
 
 UDP ICE is pinned to one port, 8189, so a firewall rule is one line. No STUN is configured: the browser connects on host candidates (LAN addresses, plus the node's Tailscale address when Tailscale is up), so a STUN entry would be pure handshake latency before the first frame.
 
-The generated paths keep `useAbsoluteTimestamp: false` on both profiles, so a reader gets frames as soon as the encoder publishes. With it on, MediaMTX would drop every packet until the encoder's first RTCP sender report, about 5 s of blank video after each encoder start, camera recovery or hero and thumbnail switch. Frame capture time for latency measurement travels in the wall-clock SEI the agent injects (`video.wfb.sei_latency`), not in RTP timestamps.
+The generated paths keep `useAbsoluteTimestamp: false` on both profiles, so a reader gets frames as soon as the encoder publishes. With it on, MediaMTX would drop every packet until the encoder's first RTCP sender report, about 5 s of blank video after each encoder start, camera recovery or tier change. Frame capture time for latency measurement travels in the wall-clock SEI the agent injects (`video.wfb.sei_latency`), not in RTP timestamps.
 
 ### Reading over RTSP
 
@@ -250,7 +264,7 @@ For a per-hop verdict rather than a summary, `ados diag video` samples the cumul
 
 ## More than one camera
 
-Everything above describes the single `video.camera` block. A node with several cameras declares a `video.cameras` list instead, one entry per video leg, each served as its own MediaMTX path and WHEP leg. See [Multi-camera](/drone-agent/multi-camera).
+Everything above describes the single `video.camera` block. A node with several cameras declares a top-level `cameras` list instead, one entry per video leg, each served as its own MediaMTX path and WHEP leg. See [Multi-camera](/drone-agent/multi-camera).
 
 ## Next steps
 

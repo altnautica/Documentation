@@ -43,18 +43,20 @@ Behaviour the table does not show:
 |---|---|
 | `ados config` | Inspect and migrate the on-disk agent config. |
 | `ados diag` | Per-hop verdicts on the video pipeline, the radio link, and storage wear. |
+| `ados fleet` | Invite drones to a ground station, list, rename, remove and rebalance them. |
 | `ados hardware` | Inspect the persisted hardware snapshot and clear the hardware-check cache. |
 | `ados logs` | Query, tail, aggregate and export the Black Box store. |
 | `ados mcp` | Manage AI-control (MCP) access tokens. |
-| `ados network` | Stable-MAC pinning, the operating-region posture, and the access point passphrase. |
+| `ados network` | Stable-MAC pinning, the operating-region posture, the hotspot and its passphrase. |
 | `ados plugin` | Install, enable, disable, remove, inspect and read logs for extensions. |
 | `ados profile` | Show or override the node profile. |
 | `ados radio` | Inspect and tune the WFB-ng radio link, including pairing and the driver build. |
 | `ados record` | Start, stop, list, and clip ground-station recordings. |
 | `ados remote tailscale` | Install Tailscale, connect to your tailnet, publish over HTTPS, log out. See [Remote access](/drone-agent/remote-access). |
+| `ados video` | List a fleet's video, focus a drone, fix its tier. |
 
 <Note>
-Every subgroup except `ados logs` is hidden from `ados --help` so the first-run surface stays short. All of them are supported, and `ados <group> --help` works for each one.
+The advanced subgroups are hidden from `ados --help` so the first-run surface stays short; `fleet`, `video`, `remote` and `logs` are listed. All of them are supported, and `ados <group> --help` works for each one.
 </Note>
 
 ## `ados`
@@ -143,6 +145,39 @@ Per-hop verdicts on the subsystems that fail most often. Reach for these before 
 
 `ados diag storage` reads back wear the box records continuously. Check it first on a node that reboots on its own: undervoltage and thermal throttling both show up there. See [Drone Agent diagnostics](/drone-agent/diagnostics).
 
+## `ados doctor`
+
+`sudo ados doctor` checks this node and prints one fix for each thing that is wrong. On a ground station it checks the country, the Wi-Fi adapters, their USB speed, the hotspots, room for the fleet and the video server. On a drone it checks the camera and the AI accelerator.
+
+## `ados fleet`
+
+Run these on the ground station. `DRONE` is a slot (`3` or `d03`), a name or a device id.
+
+```bash
+ados fleet invite [--out PATH] [--hours N] [--max N]   # write ados-join.json
+ados fleet list
+ados fleet rename DRONE NAME
+ados fleet select DRONE|--none                         # the drone the station's own controls fly
+ados fleet remove DRONE [--yes] [--force]              # --force: a drone that is not heard
+ados fleet release DRONE                               # free the slot of a removed drone that did not confirm
+ados fleet rebalance
+```
+
+The join file holds the hotspot passphrase in plain text. See [Run a fleet from one PC](/ground-agent/fleet-hotspot#add-drones).
+
+## `ados video`
+
+```bash
+ados video list
+ados video focus DRONE [--ttl SECONDS]
+ados video unfocus DRONE
+ados video tier DRONE thumb|low|grid|auto
+```
+
+`tier` fixes a drone's quality until you set it to `auto`.
+
+`ados doctor`, `ados fleet`, `ados video` and `ados network hotspot` take `--json` and exit with `0` for success, `1` for a failure, `2` for wrong usage and `3` when it works with a problem.
+
 ## `ados hardware`
 
 <AgentCliHardware />
@@ -179,6 +214,17 @@ ados remote tailscale logout [--yes]
 
 `ados network regulatory region <CC>` takes an ISO 3166-1 alpha-2 code (for example `US`, `DE`) and applies after a restart. `ados network regulatory unrestricted` clears the pin, which is the default posture.
 
+`ados network hotspot` controls the ground station's access point:
+
+```bash
+ados network hotspot status
+ados network hotspot on|off
+ados network hotspot set --ssid ADOS-GS-FIELD --pass-file ./pass.txt --country US
+ados network hotspot set --radio a --channel 44 --width 40
+ados network hotspot set --auto
+ados network hotspot clients
+```
+
 `ados network ap-passphrase` reads `/etc/ados/ap-passphrase` and prints the value on its own line, so it works in a script or a pipe without a TTY. It never generates one: asking a unit that has never started its access point is an error. The file is mode 0600, so run it as root. The terminal dashboard shows the same value in the Overview tab's Link panel and, masked, on its Hotspot settings page. See [Regulatory](/operations/regulatory) for the region posture.
 
 ## `ados profile`
@@ -193,7 +239,7 @@ The installer accepts five profiles (`drone`, `ground_station`, `workstation`, `
 
 <AgentCliRadio />
 
-`ados radio set-tx-power` is refused above `tx_power_max_dbm`. `ados radio pair local` opens a local over-radio bind window; run it on both nodes within the window. `ados radio pair auto on` re-arms auto-pair only while unpaired.
+`ados radio set-tx-power` is refused above `tx_power_max_dbm`. `ados radio pair local` opens a local over-radio bind window; run it on both nodes within the window. `ados radio pair auto on` re-arms auto-pair only while unpaired. `ados radio pair --rekey` on a ground station replaces the fleet's radio key; it lists the drones it will cut off and asks first.
 
 TX power limits, channels and link automation are on [WFB-ng](/drone-agent/wfb-ng). Binding is on [WFB-ng pairing](/drone-agent/wfb-pairing).
 
