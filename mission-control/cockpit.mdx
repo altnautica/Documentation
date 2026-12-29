@@ -60,12 +60,12 @@ Every flight action goes through one confirmation, whether you fire it from the 
 | Mode change | A connected flight controller | None for Loiter, Brake, Alt Hold, PosHold, QLoiter, QHover and FlowHold. Slide for Auto. Hold for every other mode. |
 
 <Warning>
-The emergency stop cuts the motors. In flight the vehicle falls. On an ArduPilot plane that ADOS Pilot does not control, STOP is refused unless the advanced failsafe (`AFS_ENABLE`) is set up to terminate.
+The emergency stop cuts the motors. In flight the vehicle falls. Mission Control before 0.71.1 could not stop an ArduPilot plane or VTOL this way without ADOS Pilot: update before you fly one.
 </Warning>
 
 Hold the button on the sheet, Enter, or Cross on a controller. Releasing early cancels. Press Esc or the sheet's close button to decline. For the emergency stop: outside the Flight tab, start the hold within 3 seconds or the request cancels.
 
-**Pause and missions.** On PX4, and on an ArduPilot plane without ADOS Pilot, Pause does not stop a mission: choose **Loiter** under **Flight modes**.
+**Pause and missions.** Without ADOS Pilot, a copter pauses inside its mission, a plane circles in Loiter, and PX4 uses its Hold mode. A hovering ArduPilot VTOL holds in QLoiter, which follows the throttle stick: with the stick down it descends. **Resume** goes back into the mission. On a rover or submarine, go on with **Auto** under **Flight modes**. Mission Control before 0.71.1 could not pause a mission on PX4 or an ArduPilot plane.
 
 Take off arms the vehicle and climbs to the height in the sheet (1 to 120 m, 3 m to start with). [ADOS Pilot](/drone-agent/pilot) flies the take-off when it runs on the drone and flies its firmware. On PX4, and on a drone with no pilot, the flight controller flies it.
 

@@ -93,7 +93,7 @@ Keep people out of the flight area. On an ArduCopter drone flown by ADOS Pilot t
 
 After any of these, no skill and no swarm moves the aircraft by itself again. A skill flies only after you switch it on again, and the swarm only after **Resume swarm**. ADOS Pilot does not take over while the flight controller flies its own failsafe.
 
-On PX4, and on an ArduPilot plane without ADOS Pilot, Pause does not stop a mission: choose **Loiter** under **Flight modes**. While the control mode is **ADOS Pilot** and the flight controller flies Stabilize, Alt Hold or Loiter, the gamepad does nothing. Press **Take control** (Shift+C) in flight, or set the control mode to **FC Manual** before take-off.
+In Mission Control without ADOS Pilot, **Pause** holds a copter inside its mission, a plane circles in Loiter, and PX4 uses its Hold mode. A hovering ArduPilot VTOL holds in QLoiter, which follows the throttle stick: with the stick down it descends. Mission Control before 0.71.1 could not pause a mission on PX4 or an ArduPilot plane, and [the cockpit on the drone](/drone-agent/cockpit) cannot without ADOS Pilot. While the control mode is **ADOS Pilot** and the flight controller flies Stabilize, Alt Hold or Loiter, the gamepad does nothing. Press **Take control** (Shift+C) in flight, or set the control mode to **FC Manual** before take-off.
 
 ## Arming
 
@@ -101,7 +101,7 @@ Arm, Disarm, Take off, Land, Return to Home and the emergency stop open a confir
 
 - **Arm** needs a disarmed aircraft and a hold of 0.8 seconds. If the pre-flight checklist is incomplete, the sheet lists the open items and stays inert until you turn on **Override checklist**. The override is recorded as a safety event. Skipping the checklist stays possible, because a field sometimes demands it, but it cannot happen quietly.
 - **Disarm** is the same hold, and works only while the aircraft is on the ground.
-- **Emergency stop** (the **STOP** button, or Shift+X) cuts the motors after a hold of 3 seconds. Letting go earlier cancels. In flight the aircraft falls. Outside the Flight tab, start the hold within 3 seconds or the request cancels. On an ArduPilot plane that ADOS Pilot does not control, STOP is refused unless the advanced failsafe (`AFS_ENABLE`) is set up to terminate.
+- **Emergency stop** (the **STOP** button, or Shift+X) cuts the motors after a hold of 3 seconds. Letting go earlier cancels. In flight the aircraft falls. Outside the Flight tab, start the hold within 3 seconds or the request cancels. Mission Control before 0.71.1 could not stop an ArduPilot plane or VTOL this way without ADOS Pilot: update before you fly one.
 
 Every hold can also be done with Enter, or with Cross on a controller. L1 + R1 arms only with the left stick centred. All actions and their default hotkeys are on [Cockpit and Skills](/mission-control/cockpit).
 
