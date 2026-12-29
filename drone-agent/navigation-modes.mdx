@@ -5,7 +5,7 @@ description: "The four Navigation modes, their pre-arm checks, the scale ladder 
 icon: "layer-group"
 ---
 
-Navigation has four modes. Set the mode with the `mode` key in the plugin's per-drone config (see [Install and configure](/drone-agent/navigation-install#set-the-per-drone-config)). The Navigation page's mode card is read-only: it lists the modes the agent can run and marks the active one. A config change restarts the plugin on the new mode.
+Navigation has four modes. Pick the mode on the Navigation page under **What the autopilot flies on**, or write the per-drone `mode` key (see [Install and configure](/drone-agent/navigation-install#set-the-per-drone-config)). The mode card on the same page shows the modes the agent can run and marks the active one. A config change restarts the plugin on the new mode.
 
 ## The four modes
 
@@ -30,11 +30,11 @@ The same tracker, with scale from the scale ladder instead of a rangefinder. It 
 
 ### `external_nav`
 
-ArduPilot only. A pose another plugin publishes is sent as `ODOMETRY`, and the plugin switches the EKF source set between the external pose and a fallback set as tracking comes and goes. An optional obstacle feed turns a planar scan into `OBSTACLE_DISTANCE`. Its configuration, switching rules and pre-arm checks are on [External nav and obstacles](/drone-agent/navigation-external-nav).
+ArduPilot only. The pose of the extension's own LiDAR or stereo service, or one another plugin publishes, is sent as `ODOMETRY`, and the plugin switches the EKF source set between the external pose and a fallback set as tracking comes and goes. An optional obstacle feed turns a planar scan into `OBSTACLE_DISTANCE`. Its configuration, switching rules and pre-arm checks are on [External nav and obstacles](/drone-agent/navigation-external-nav).
 
 ## Pre-arm checks
 
-The flow modes run these checks. `external_nav` runs its own set: `extnav_source`, `extnav_health`, `ekf_origin`, `fc_params`, `viso_delay` and, with the obstacle feed on, `obstacle_feed` (see [External nav pre-arm checks](/drone-agent/navigation-external-nav#pre-arm-checks)).
+The flow modes run these checks. `external_nav` runs its own set: `extnav_source`, `extnav_health`, `ekf_origin`, `fc_params`, `viso_delay`, `fc_flow` when a source set takes flow velocity and, with the obstacle feed on, `obstacle_feed` (see [External nav pre-arm checks](/drone-agent/navigation-external-nav#pre-arm-checks)).
 
 | Check | Card row | `off` | `optical_flow` | `optical_flow_degraded` |
 |---|---|---|---|---|

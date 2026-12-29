@@ -8,7 +8,7 @@ keywords: ["ados", "vision navigation", "optical flow", "gps-denied", "extension
 
 Navigation is a first-party extension, `com.altnautica.navigation`. It lets a drone hold position when GPS is weak or missing: indoors, under a bridge, between tall buildings. A downward camera tracks the ground, the flight controller's gyro removes the drone's own rotation, and the result reaches the flight controller as an optical-flow measurement about 30 times a second. Position hold, loiter and missions then keep working through the flight controller's own estimator.
 
-In its flow modes the extension does optical flow only: it does not estimate a full pose and does not run visual-inertial odometry. In `external_nav` mode it estimates nothing itself either: it forwards a pose another plugin publishes (for example a planar LiDAR SLAM) to ArduPilot as `ODOMETRY`, switches the EKF source set as tracking comes and goes, and can turn a planar scan into `OBSTACLE_DISTANCE`.
+In its flow modes the extension sends optical flow only. With a LiDAR, or a Visor's stereo cameras, its `lidar-slam` service also works out a pose of its own: planar scan matching, 3D LiDAR odometry or stereo visual-inertial odometry. In `external_nav` mode the extension sends that pose, or one another plugin publishes, to ArduPilot as `ODOMETRY`, switches the EKF source set as tracking comes and goes, and can turn a planar scan into `OBSTACLE_DISTANCE`.
 
 <Frame caption="The Navigation page on a drone in optical_flow mode.">
   ![Mission Control Navigation page with the mode card, sensors, flow health and pre-arm checks for a drone in optical flow mode](/images/extensions/navigation/navigation-page.png)
@@ -32,7 +32,7 @@ Accuracy depends on the surface, the light, the camera and the airframe. The ext
 | `optical_flow_degraded` | Downward camera, no rangefinder needed. Scale comes from the flight controller's height, and from GPS height when `outdoor` is on. |
 | `external_nav` | ArduPilot only. A shared pose topic sent as `ODOMETRY` on component 197, with EKF source-set switching and an optional planar-scan obstacle feed. See [External nav and obstacles](/drone-agent/navigation-external-nav). |
 
-The mode is a per-drone config key, not a picker in the Navigation page. See [Modes and fallback](/drone-agent/navigation-modes).
+Pick the mode on the Navigation page under **What the autopilot flies on**, or write the per-drone `mode` key. See [Modes and fallback](/drone-agent/navigation-modes).
 
 ## How the flow modes work
 
@@ -50,7 +50,7 @@ The plugin checks itself on every frame. If flow quality drops below the gate, t
 
 ## Supported hardware and firmware
 
-- **Companion boards:** the boards in the extension's manifest, listed in the [Extensions catalog](/drone-agent/extensions-catalog#navigation). The agent refuses the install on any other board.
+- **Companion boards:** any board the agent supports, on 64-bit ARM or x86-64 Linux.
 - **Flight controllers:** ArduPilot 4.5 and newer, PX4 1.14 and newer, iNav 7.0 and newer. Betaflight has no position estimator, so it can't use optical flow.
 - **Cameras:** a downward USB UVC or CSI camera (global or rolling shutter).
 - **Rangefinders:** a TF-Luna on a companion serial port, or any rangefinder the flight controller already publishes as `DISTANCE_SENSOR`.
@@ -59,7 +59,7 @@ Details and wiring are on [Hardware](/drone-agent/navigation-hardware).
 
 ## Version requirements
 
-The extension needs Drone Agent 0.99.125 or newer and Mission Control 0.56.0 or newer.
+The extension needs Drone Agent 0.124.21 or newer and Mission Control 0.66.0 or newer.
 
 ## Next steps
 

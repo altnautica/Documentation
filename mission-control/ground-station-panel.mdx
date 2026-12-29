@@ -8,7 +8,7 @@ icon: "tower-broadcast"
 A node running the Ground Agent (`ground_station` profile) gets its own detail panel in Mission Control. Select the ground station in the Fleet sidebar to open it.
 
 <Frame caption="A ground station's Overview tab.">
-  ![Ground station Overview tab with Agent Status, link, paired drone, uplink, mesh and video cards](/images/mission-control/ground-station-panel.png)
+  ![Ground station Overview tab with the received video, the values panel and the fleet map](/images/mission-control/ground-station-panel.png)
 </Frame>
 
 ## Tabs
@@ -16,13 +16,15 @@ A node running the Ground Agent (`ground_station` profile) gets its own detail p
 | Group | Tab | Shown |
 |---|---|---|
 | Status | **Overview** | Always |
-| | **Cockpit** | Always |
+| | **Flight** | Always |
 | | **Carried drones** | Always |
 | Link | **Links** | Always |
 | | **Radio** | Not in the `receiver` role, which does not transmit |
 | | **Network** | Always |
+| | **GNSS** | When a receiver is fitted |
+| | **LoRa** | When a LoRa radio is fitted |
 | | **Mesh & RX** | Always. It holds the role picker. |
-| | **RC / ELRS Link** | Only when an ExpressLRS CRSF link is present |
+| | **RC / ELRS link** | Only when an ExpressLRS CRSF link is present |
 | Device | **Display** | Always |
 | | **Buttons** | Always |
 | | **Peripherals** | Always |
@@ -33,9 +35,9 @@ The top bar also shows the ground station's role (**Direct**, **Relay**, **Recei
 
 ### Overview
 
-Status at a glance: the Agent Status card (CPU, memory, disk, temperature and control-plane round-trip time), link health, the paired drone, the uplink, the mesh summary, the video card, resource gauges, the service table and a log viewer.
+The received video and the fleet map, with a panel of tabs: **Values** (signal, bitrate, lost packets, channel, CPU and temperature), **Drone**, **Radio**, **Uplink**, **Mesh**, **Agent** (services and system resources) and **Logs**.
 
-### Cockpit
+### Flight
 
 Hands over to the drone this ground station carries: **This ground station carries {name}** with a **Fly {name}** button. With no drone linked, it points to **Carried drones**. See [Cockpit and Skills](/mission-control/cockpit).
 
@@ -80,7 +82,7 @@ The mesh between ground stations and the distributed receive it carries. **Direc
 
 See [Build a mesh](/ground-agent/mesh-setup).
 
-### RC / ELRS Link
+### RC / ELRS link
 
 The ExpressLRS control lane this node transmits: RSSI, SNR, uplink and downlink LQ, band, packet rate, TX power, frame counts, control mode, channel source, pilot in command and relay role. See [ELRS CRSF control lane](/ground-agent/elrs-crsf-control-lane).
 
@@ -90,7 +92,7 @@ The SPI LCD on the ground station: **Local Display** (auto-detect or force HDMI,
 
 ### Buttons
 
-<Frame caption="The Buttons tab (Physical UI) with the OLED contrast slider, the button map and the screen list.">
+<Frame caption="The Buttons tab (Physical UI) with the button map, the screen list, the OLED contrast slider and Bluetooth.">
   ![Ground station Buttons tab with the OLED contrast slider, the B1 to B4 button map and the OLED screen list](/images/mission-control/ground-station-buttons.png)
 </Frame>
 

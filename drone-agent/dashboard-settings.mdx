@@ -1,39 +1,42 @@
 ---
 title: "Agent dashboard: Settings"
 sidebarTitle: "Settings"
-description: "Sixteen settings sections, grouped and filtered by profile, on the agent's browser dashboard."
+description: "The settings sections of the agent's browser dashboard, grouped and filtered by profile."
 icon: "settings"
 keywords: ["ados", "drone agent", "dashboard", "settings", "profile", "network", "security"]
 ---
 
-Settings lives under `/settings/<section>`; `/settings` opens Profile. The nav groups sixteen sections under five headers (Identity, Link & network, Video & vision, Remote access, System & safety), and each section shows its one-line blurb under its name.
+Settings lives under `/settings/<section>`; `/settings` opens Profile. The menu groups nineteen sections under five headers (Identity, Link & network, Video & vision, Remote access, System & safety). What a section is for is behind the info icon beside its title.
 
 ## Profile visibility
 
-Sections are filtered by profile like the pages are. A drone sees 15 sections and a ground station 11. While the profile is auto or one the dashboard has no pages for, every section shows.
+Sections are filtered by profile like the pages are. A drone sees 16 sections, a ground station 11 and a visor 14. While the profile is auto or one the dashboard has no pages for, every section shows.
 
-| Section | Group | Drone | Ground station |
-| --- | --- | --- | --- |
-| Profile | Identity | yes | yes |
-| Network | Link & network | yes | yes |
-| Cellular | Link & network | yes | yes |
-| MAC pinning | Link & network | yes | yes |
-| Discovery | Link & network | yes | yes |
-| MAVLink | Link & network | yes | no |
-| Vision | Video & vision | yes | no |
-| Camera | Video & vision | yes | no |
-| Swarm | Video & vision | yes | no |
-| Remote access | Remote access | yes | yes |
-| Region | System & safety | yes | yes |
-| Battery | System & safety | yes | no |
-| Self-heal | System & safety | yes | yes |
-| Security | System & safety | yes | yes |
-| Display | System & safety | no | yes |
-| Advanced | System & safety | yes | yes |
+| Section | Group | Drone | Ground station | Visor |
+| --- | --- | --- | --- | --- |
+| Profile | Identity | yes | yes | yes |
+| Network | Link & network | yes | yes | yes |
+| Cellular | Link & network | no | yes | no |
+| MAC pinning | Link & network | yes | yes | yes |
+| Discovery | Link & network | yes | yes | yes |
+| MAVLink | Link & network | yes | no | yes |
+| Vision | Video & vision | yes | no | yes |
+| Camera | Video & vision | yes | no | yes |
+| Capture | Video & vision | no | no | yes |
+| Sensors | Video & vision | yes | no | yes |
+| Swarm | Video & vision | yes | no | no |
+| Remote access | Remote access | yes | yes | yes |
+| Region | System & safety | yes | yes | no |
+| Aircraft setup | System & safety | yes | no | no |
+| Battery | System & safety | yes | no | yes |
+| Self-heal | System & safety | yes | yes | yes |
+| Security | System & safety | yes | yes | yes |
+| Display | System & safety | no | yes, not on a personal computer | no |
+| Advanced | System & safety | yes | yes | yes |
 
 ## How changes save
 
-Most sections hold edits as drafts until you press the section's save button and confirm; an edited section shows "unsaved changes" and asks before you leave it. Some controls save at once: the log level (Advanced), the setup hotspot toggle (Network) and the Security toggles.
+Most sections hold edits as drafts until you press the section's save button; an edited section shows "Unsaved changes" and asks before you leave it. Switches save at once. When a stored setting needs a service or the node to restart first, the page says so and offers **Restart now**.
 
 Writes go through `POST /api/v1/setup/apply` and `PUT /api/config`, plus section routes for Wi-Fi, MAC pinning, cellular and the ground-station network. Profile, network, region and Wi-Fi changes are refused while the vehicle is armed; see [Safety interlocks](/drone-agent/dashboard-overview#safety-interlocks).
 
@@ -45,55 +48,55 @@ Writes go through `POST /api/v1/setup/apply` and `PUT /api/config`, plus section
 
 ### Profile
 
-Drone or ground station, role, restart on apply.
+What this node is and what it is called.
 
-- **Current:** `<profile> / role <role> · source <profile_source>`. The source is one of detected, tiebreaker, override, default or user.
-- **Profile cards:** Drone (the air-side companion that routes MAVLink and streams video) or Ground station ("Ground-side receiver. Hosts WFB-rx, displays the video feed, optionally bridges over mesh.").
-- **Role cards:** shown after you pick Ground station: **Direct** ("Single ground node receiving the drone link directly."), **Relay** ("Forwards a drone link to another ground node, optional batman-adv bridge.") or **Receiver** ("Aggregates streams from multiple relay nodes.").
-- **Restart services after apply:** on by default.
+- **Current** shows the profile, the role and where they come from: detected from hardware, picked by tiebreak, set by override, default, or set by the operator. **Re-detect hardware** runs the detection again.
+- **Profile:** Drone, Ground station or Visor.
+- **Ground station role:** shown for a ground station: **Direct**, **Relay** or **Receiver**. See [Pick a role](/ground-agent/setup#pick-a-role).
+- **Node name:** the name the node shows everywhere.
 
-Press **Save profile** and confirm **Switch agent profile?**. A profile change restarts the agent when **Restart services after apply** is on; the dashboard reconnects in a few seconds. If the vehicle is armed, the dashboard asks **Vehicle is armed** and applies only after **Apply anyway**.
+Press **Save profile** and confirm **Switch agent profile?**. The node moves its services to the new profile and restarts, and the page disconnects until the agent is back. If the vehicle is armed, the dashboard asks **Vehicle is armed** and applies only after **Apply anyway**.
 
 ## Link and network
 
 ### Network
 
-Uplink matrix, failover, Wi-Fi client, hotspot, fleet router.
+The networks this node joins and in which order, the hotspot it opens, and the router its drones use.
 
 <Frame caption="Settings → Network.">
-  ![Agent dashboard Settings Network section on a drone: the note that the uplink matrix runs on the ground station, the Setup hotspot toggle and the Wi-Fi client panel](/images/drone-agent/dashboard/settings-network.png)
+  ![Agent dashboard Settings Network section on a drone: the uplink note, the hotspot switch and the Wi-Fi client panel](/images/drone-agent/dashboard/settings-network.png)
 </Frame>
 
-- **Uplink matrix:** the available uplinks and their failover order. See [Uplink matrix](/ground-agent/uplink-matrix).
-- **Setup hotspot:** switches the node's access point on after the confirm **Switch wlan0 to setup AP?**. On a node with one Wi-Fi radio this disconnects an active Wi-Fi client link.
+- **Uplinks:** on a ground station, the available uplinks and their failover order. See [Uplink matrix](/ground-agent/uplink-matrix).
+- **Wi-Fi hotspot:** switches the node's access point on after the confirm **Turn the hotspot on?**. A radio can join a network or open one, not both, so on a node with one Wi-Fi radio this drops its own Wi-Fi connection.
 - **Fleet router** (ground station): the name and passphrase of your own Wi-Fi router, for a fleet that joins it. See [Run a fleet over a Wi-Fi router](/ground-agent/fleet-router).
 - **Wi-Fi:** scan, join, saved networks, forget and autoconnect.
 
-The cellular modem is under Cellular.
+On a personal computer that runs as a ground station, the page holds only the fleet router: set the computer's networks in its own system settings.
 
 ### Cellular
 
-Modem status, APN, and data cap. The **Cellular uplink** switch turns the modem on or off. Status rows show presence, state, operator, technology, signal, IP and data used. Set the **APN** for your SIM and an optional **Data cap (GB)** (0 clears the cap).
+Ground station only. The modem's state, its APN and a data cap. **Cellular uplink** turns the modem on or off after a confirmation. Status rows show presence, state, operator, technology, signal, IP and data used. Set the **APN** for your SIM and an optional **Data cap (GB)** (0 clears the cap).
 
 ### MAC pinning
 
-Adapter stability and stable-MAC pins. Each adapter shows its chipset, current MAC, pinned MAC and source, with **Auto-pin a stable MAC** and **Allow live re-tag** switches.
+Keeps a network adapter's address the same across restarts. Each adapter shows its chipset, current MAC, pinned MAC and how it was detected, with **Pin** or **Unpin**. The switches are **Automatic MAC pinning** and **Change the address live**.
 
 ### Discovery
 
-Advertised reach names and mDNS. Shows how to reach this node (hostname, LAN host, LAN IPs, service type) and the **Advertise over mDNS** switch.
+How this node announces itself, and the names and addresses that reach it (hostname, network address, IP addresses and links), with the **Announce this node on the network** switch for its `.local` name.
 
 ### MAVLink
 
-FC transport, endpoints, and IDs. Pick the flight-controller transport (auto-discover and baud-probe, or a fixed serial port and **Baud rate**), and set the **System ID** and **Component ID**. See [MAVLink proxy](/drone-agent/mavlink-proxy).
+How the agent connects to the flight controller: **Auto** (finds the port and baud rate), **Serial** (a **Serial port** and **Baud rate**), **UDP** or **TCP** (a **Network address**). **Agent identity** sets the **System ID** and **Component ID**. See [MAVLink proxy](/drone-agent/mavlink-proxy).
 
 ## Video and vision
 
 ### Vision
 
-Detection engine, backend, and thresholds: **On-board detection engine** (off by default), **Inference backend**, **Confidence threshold**, **Models directory** and **Model cache cap (MB)**. The active detector model is chosen in Mission Control's vision hub, not here.
+The detection engine, the hardware it runs on, and its thresholds: **On-board detection engine** (off by default), **Runs on**, **Confidence threshold**, **Models directory**, **Model cache cap (MB)**, and the pace of the detector and of the depth layers. The detector model is chosen in Mission Control, on the drone's Perception setup page.
 
-**Inference backend** choices:
+**Runs on** choices:
 
 | Backend | Runs on |
 | --- | --- |
@@ -105,11 +108,19 @@ Detection engine, backend, and thresholds: **On-board detection engine** (off by
 
 ### Camera
 
-Image orientation: rotation, hflip, vflip. Rotate by quarter turns or upside down, and set **Horizontal flip** and **Vertical flip**.
+Which camera is used, its picture size, its codec and its orientation: a rotation in quarter turns, **Horizontal flip** and **Vertical flip**.
+
+### Capture
+
+Visor only. The capture storage with its budget and write speed, and the capture exposure. See [Capture](/drone-agent/extensions/capture).
+
+### Sensors
+
+The sensor hub's state, the rig file (**Upload rig** replaces the sensor list and its calibration) and the clock sources. See [Sensors and clock](/drone-agent/sensors-and-clock).
 
 ### Swarm
 
-Swarm participation, the **Mode** (**Hold**, **Flocking** or **Formation**), the default formation and **Default spacing (m)**, the distances to other aircraft, the return heights by slot, and the flocking gains. With **Swarm participation** on and the aircraft in Guided mode, this node steers the aircraft, and a change here applies within seconds. The page asks first when you turn participation on, pick a mode that moves the aircraft, or change a separation distance. See [Swarm bus](/drone-agent/swarm-bus).
+**Swarm participation**, the **Mode** (**Hold**, **Flocking** or **Formation**), the default formation and **Default spacing (m)**, the distances to other aircraft, the return heights by slot, and the flocking gains. With **Swarm participation** on and the aircraft in Guided mode, this node steers the aircraft, and a change here applies within seconds. The page asks first when you turn participation on, pick a mode that moves the aircraft, or change a separation distance. See [Swarm bus](/drone-agent/swarm-bus).
 
 ## Remote access
 
@@ -118,49 +129,54 @@ Swarm participation, the **Mode** (**Hold**, **Flocking** or **Formation**), the
 Route `/settings/remote-access`. Two cards:
 
 - **Tailscale**: **Install Tailscale**; **Connect**, which shows "Approve this node in your Tailscale account" with **Open link** and **Copy link**, or **Use an auth key** (**Auth key** field, **Connect with key**); **Publish over HTTPS**, after which the **HTTPS address** `https://<node>.<tailnet>.ts.net` shows with **Open** and **Copy**; **Stop publishing** and **Disconnect**, each with a confirmation. When HTTPS certificates are off in the tailnet it shows "HTTPS is off in your tailnet." with **Enable HTTPS certificates** and **Check again**. The full state table and troubleshooting are on [Remote access](/drone-agent/remote-access).
-- **Cloudflare**: takes a Cloudflare tunnel token, or the whole `cloudflared service install` command from the Cloudflare dashboard, in the **Tunnel token** field. Press **Set token**: the agent stores it, enables the tunnel and restarts it. A stored token is never shown.
+- **Cloudflare tunnel**: takes a Cloudflare tunnel token, or the whole `cloudflared service install` command from the Cloudflare dashboard, in the **Tunnel token** field. Press **Set token**: the agent stores it, enables the tunnel and restarts it. A stored token is never shown.
 
 ## System and safety
 
 ### Region
 
-Operating-region RF posture: unrestricted or pinned. **Unrestricted** leaves local RF compliance to the operator. **Pin a region** enforces a single jurisdiction's channel and power limits; pick a country or enter an **ISO 3166-1 alpha-2 code**. Press **Save region** and confirm **Change operating region?**. The radio re-reads this at the next restart. See [Regulatory](/operations/regulatory).
+Which country's radio rules apply. **Unrestricted** leaves local radio compliance to you. **Pin a region** keeps the radio to one country's channel and power limits; pick a country or enter another **Two-letter country code**. Press **Save region** and confirm **Change operating region?**. The radio applies it at its next restart. See [Regulatory](/operations/regulatory).
+
+### Aircraft setup
+
+The guided setup and tuning of the flight controller, run by the agent. See [Aircraft setup](/drone-agent/fc-setup).
 
 ### Battery
 
-Cell health, sag and time-to-reserve. **Battery health monitoring** evaluates cell, sag, temperature and time-to-reserve rules on every pack and logs each alert. Thresholds: critical cell (mV), cell divergence (mV), voltage sag (mV/s), temperature spike (0.1 °C/s), the reserve level and the prediction window (s). See [Battery health](/drone-agent/battery-health).
+Battery readings and the levels that raise a warning. **Battery health monitoring** evaluates cell, sag, temperature and time-to-reserve rules on every pack and logs each alert. See [Battery health](/drone-agent/battery-health) for the thresholds.
 
 ### Self-heal
 
-Onboard Wi-Fi and camera auto-recovery. **Re-associate a dead onboard Wi-Fi link** (on by default) with its **Fail threshold (checks)** and **Cooldown (seconds)**, and **Recover a wedged camera** with optional **Per-port power re-enable** on a hub that exposes per-port power switching.
+Repairs the node makes to its own Wi-Fi and camera. **Keep the onboard Wi-Fi connected** (on by default) reconnects an onboard Wi-Fi link that passes no traffic, with the number of failed checks and the **Wait between repairs (s)**. **Bring back a lost USB camera** retries a camera that did not appear, and **Switch the camera's USB port off and on** does so on a hub that can switch the power of one port.
 
 ### Security
 
-API key, MAVLink WS auth, dashboard PIN.
+Who can reach this node: its key, its PIN and its sign-in rules.
 
 <Frame caption="Settings → Security.">
-  ![Agent dashboard Settings Security section with Agent API key, Dashboard access PIN and the auth toggles](/images/drone-agent/dashboard/settings-security.png)
+  ![Agent dashboard Settings Security section with the pairing key and dashboard PIN states and the sign-in switches](/images/drone-agent/dashboard/settings-security.png)
 </Frame>
 
-- **Agent API key:** whether the node holds a pairing key (read-only).
-- **Dashboard access PIN:** whether a PIN is set. See [Dashboard PIN](/drone-agent/dashboard-overview#dashboard-pin).
-- **Enforce MAVLink WS auth:** requires authentication on the MAVLink WebSocket, after the confirm **Enforce MAVLink WS authentication?**.
-- **HMAC replay protection** and **Require a setup token:** switches that save at once.
+- **Pairing API key:** whether the node is paired and holds a key (read-only; the key is never shown).
+- **Dashboard PIN:** whether a PIN is set. See [Dashboard PIN](/drone-agent/dashboard-overview#dashboard-pin).
+- **Ask for the pairing key on MAVLink:** requires authentication on the MAVLink WebSocket.
+- **Require signed requests** and **Require a setup token:** switches that save at once.
 
 ### Display
 
-Ground station only. Local kiosk display selection: a read-only **Local kiosk display** card with the active display and the panels this board supports. Installing a panel needs a reboot and is not done from this page. See [HDMI kiosk](/ground-agent/hdmi-kiosk) and [Front panel](/ground-agent/display).
+Ground station only. The screen attached to this ground station: the active display and the displays this board supports. Installing a panel needs a reboot and is not done from this page. See [HDMI kiosk](/ground-agent/hdmi-kiosk) and [Front panel](/ground-agent/display).
 
 ### Advanced
 
-Log level and board override.
+Logs, and the board the agent runs on.
 
 <Frame caption="Settings → Advanced.">
   ![Agent dashboard Settings Advanced section with the Log level choice and the Board override field](/images/drone-agent/dashboard/settings-advanced.png)
 </Frame>
 
 - **Log level:** debug, info, warning, error or critical; default info. Saved on selection.
-- **Board override:** a board slug (empty means auto-detect). Press **Save override** and confirm **Override the detected board?**. See [HAL and tiers](/drone-agent/hal-and-tiers).
+- **Keep logs on this node:** the [Black Box](/drone-agent/black-box) store, off by default.
+- **Board override:** a **Board name** (empty means auto-detect). Press **Save override** and confirm. See [HAL and tiers](/drone-agent/hal-and-tiers).
 
 The dashboard has no factory reset; see [Hardening](/operations/hardening).
 
@@ -175,6 +191,7 @@ The dashboard has no factory reset; see [Hardening](/operations/hardening).
 | `/api/v1/network/mac/*` | MAC pinning |
 | `/api/v1/ground-station/network*` | ground-station uplinks |
 | `GET /api/v1/setup/display/options` | Display |
+| `/api/v1/fc-setup` | Aircraft setup |
 
 ## Next steps
 

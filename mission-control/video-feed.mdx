@@ -13,7 +13,7 @@ Mission Control plays live H.264 video from a Drone Agent over WebRTC. The agent
 
 ## Where video appears
 
-- **Flight tab**: video under the HUD, full screen in immersive mode. A drone with several cameras shows stream tabs (keys 1 to 9) and a picture-in-picture inset (key P). See [Flight tab](/mission-control/cockpit#layout).
+- **Flight tab**: video under the data layers, full screen with **Full screen**. A drone with several cameras lets you pick one (keys 1 to 9) and a picture-in-picture inset (key P). See [Flight tab](/mission-control/cockpit#layout).
 - **Overview tab**: a video card for the drone, with the transport switcher.
 - **Ground station Overview**: a video card for the drone the ground station receives.
 - **Grid view**: the video wall. Every tile you can see plays. See [Dashboard](/mission-control/dashboard#grid).
@@ -26,10 +26,10 @@ The video card's transport switcher has three options:
 | Option | What it does |
 |---|---|
 | **Auto** | The default. Tries direct WebRTC to the agent, then HLS from the same agent. |
-| **LAN Direct** | WebRTC (WHEP) straight to the agent, on your network or over your tailnet. Unavailable when Mission Control has no direct path to the agent. |
+| **LAN direct** | WebRTC (WHEP) straight to the agent, on your network or over your tailnet. Unavailable when Mission Control has no direct path to the agent. |
 | **Off** | No video. |
 
-The pill on the card shows the active transport (for example **AUTO · LAN DIRECT**), the link latency, and states such as **CONNECTING…**, **RETRYING IN {n}s** or **AUTO · FAILED**. Your choice persists across sessions.
+The pill on the card shows the active transport (for example **Auto · LAN direct**), the link latency, and states such as **Connecting**, **Retrying in {n} s** or **Last attempt failed**. Your choice persists across sessions.
 
 Video always comes straight from the agent. There is no relay server in the path.
 
@@ -37,7 +37,7 @@ Video always comes straight from the agent. There is no relay server in the path
 
 1. **WebRTC (WHEP)** to the agent's address, with a 10 second timeout.
 2. **HLS** from the same address, when WebRTC cannot form a media path (for example over some tailnet or cellular paths). HLS adds a few seconds of latency.
-3. If both fail, the pill reads **AUTO · FAILED** and the menu shows each transport's error.
+3. If both fail, the pill says that the last attempt failed and the menu shows each transport's error.
 
 ### Over Tailscale
 

@@ -46,12 +46,12 @@ Scripts and other non-browser clients use the `X-ADOS-Key` header instead of a P
 ## Layout
 
 <Frame caption="Home on a drone-profile node.">
-  ![Agent dashboard Home on a drone node with the Enter Cockpit banner, status tiles and panels](/images/drone-agent/dashboard/home.png)
+  ![Agent dashboard Home on a drone node with the cockpit banner, status tiles and panels](/images/drone-agent/dashboard/home.png)
 </Frame>
 
 - **Top bar:** online dot, device name, the node's .local name (click to copy), profile badge with ground role, board, agent version, uptime, a Settings shortcut and the theme toggle (dark, light, system).
 - **Sidebar:** the pages for this profile (see the next section). Below the `lg` width the sidebar becomes a drawer, and a bottom dock carries Home and Settings.
-- **Enter Cockpit banner:** on Home, opens the full-screen [agent cockpit](/drone-agent/cockpit) at `/cockpit`.
+- **Open the cockpit:** the banner on Home opens the full-screen [agent cockpit](/drone-agent/cockpit) at `/cockpit`.
 - **Region chip:** on Home, reads **Region: Unrestricted** or **Region: Pinned to** a country code, and opens **Settings → Region**.
 - **Banners:** "Agent is unreachable. Reconnecting…" while the agent stops answering, and "Flight controller is disconnected." on a drone with no FC link.
 - **Offline page:** Home shows **Agent unreachable** when the agent's REST API does not answer (check power, network and that `ados-supervisor` is running), or **Access not set up yet** when the agent answered and declined; reload to set up access with the PIN.
@@ -70,16 +70,17 @@ Each page downloads its code on first visit. The shell and the access gate poll 
 
 The sidebar and the routes follow the profile the agent reports through `GET /api/pairing/info`:
 
-- **Shared:** Home, Pairing, Extensions, Peripherals, Logs, Diagnostics, Settings.
-- **Drone adds:** Telemetry, Video, WFB Transmit.
-- **Ground station adds:** WFB Receive, Display & Joystick, Mesh (relay and receiver roles), Sources (receiver role).
+- **Shared:** Home, Pairing, Extensions, Peripherals, Agent logs, Diagnostics, Settings.
+- **Drone adds:** Telemetry, Video, Radio transmit, LoRa, Sensors.
+- **Ground station adds:** Radio receive, Links, Controllers & display, GNSS, LoRa, Mesh (relay and receiver roles), Sources (receiver role).
+- **Visor adds:** Telemetry, Video, GNSS, Capture, Sensors.
 
 Until the agent reports drone or ground_station (profile auto, or a profile the dashboard has no pages for), every route renders and the sidebar shows only shared entries.
 
 Opening a route that belongs to another profile shows a **Not available on this profile** panel instead of the page.
 
 <Frame caption="A ground-only route opened on a drone node.">
-  ![Not available on this profile panel shown on a drone node opening WFB Receive](/images/drone-agent/dashboard/route-gate.png)
+  ![Not available on this profile panel shown on a drone node opening the radio receive page](/images/drone-agent/dashboard/route-gate.png)
 </Frame>
 
 ### Routes and profiles
@@ -88,7 +89,7 @@ The Profiles column lists where a route renders; `n/a` means every profile. Sett
 
 <AgentDashboardRoutes />
 
-To change the profile, open **Settings → Profile**, pick Drone or Ground station (and a role), keep **Restart services after apply** on, press **Save profile** and confirm. See [Settings](/drone-agent/dashboard-settings#profile).
+To change the profile, open **Settings → Profile**, pick Drone, Ground station (and a role) or Visor, press **Save profile** and confirm. See [Settings](/drone-agent/dashboard-settings#profile).
 
 ## First-run setup
 
@@ -129,7 +130,7 @@ The dashboard also accepts the token in **Settings → Remote access**, in the s
 While the vehicle is armed, the agent refuses actions that can drop the aircraft's link or change how it flies, on the drone and ground station profiles. A vehicle state older than 3 seconds, or none at all, counts as armed. In the dashboard that covers:
 
 - parameter writes on [Telemetry](/drone-agent/dashboard-telemetry);
-- **Reboot board** and restarts of link services on [Diagnostics](/drone-agent/dashboard-diagnostics);
+- **Reboot companion computer** and restarts of link services on [Diagnostics](/drone-agent/dashboard-diagnostics);
 - profile, network, region and Wi-Fi changes in [Settings](/drone-agent/dashboard-settings);
 - installing, enabling or disabling an extension, and peripheral actions.
 

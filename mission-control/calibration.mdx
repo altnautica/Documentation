@@ -5,11 +5,13 @@ description: "Calibrate the accelerometer, gyro, compass, level, airspeed, barom
 icon: "compass"
 ---
 
-Calibrate the sensors before the first flight and after any change to how the flight controller or compass is mounted. The guided wizards live in one panel: open the node, go to the **Setup** tab, and choose **SENSORS** → **Calibration**. The calibration tiles in the node's System view open the same panel.
+Calibrate the sensors before the first flight and after any change to how the flight controller or compass is mounted. The calibrations are on one page: open the node, go to the **Setup** tab, and choose **Sensors** → **Calibration**. The page lists every calibration the vehicle has, beside its live attitude. Do the accelerometer first, then the compass, then level.
 
-<Frame caption="The Calibration panel (Setup tab, SENSORS) with a compass calibration running.">
-  ![Calibration panel with the compass wizard in progress and the calibration log on the right](/images/mission-control/setup-calibration.png)
+<Frame caption="The Calibration page in the Setup tab.">
+  ![Calibration page with the live attitude on the left and the list of calibrations on the right](/images/mission-control/setup-calibration.png)
 </Frame>
+
+On a drone whose agent runs [Aircraft setup](/drone-agent/fc-setup), the calibrations here are its steps: the agent runs them, and they show the same pictures and buttons. On a flight controller connected without an agent, Mission Control runs them itself.
 
 <Warning>
 Remove the propellers before ESC calibration and CompassMot: the motors spin. Every calibration's start button is disabled, with the reason shown, while the aircraft is armed or its arm state is unknown, and stays disabled until the flight controller reports it is disarmed. A calibration that is already running can still be cancelled.
@@ -22,32 +24,32 @@ Remove the propellers before ESC calibration and CompassMot: the motors spin. Ev
 | Accelerometer | Six positions | Six positions | Single level capture | Six orientations |
 | Gyroscope | Yes | Yes | Runs at every boot | n/a |
 | Compass | Rotation, with pre-flight checks | Rotation | Use Betaflight Configurator or the CLI | Timed rotation |
-| Level | Yes | Yes, plus **Quick Level (PX4)** | n/a | n/a |
-| Airspeed | Yes | Yes | n/a | n/a |
+| Level | Yes | Yes, plus **Quick level** | n/a | n/a |
+| Airspeed | Planes and VTOL with an airspeed sensor switched on | Planes and VTOL | n/a | n/a |
 | Barometer | Yes | Yes | n/a | n/a |
-| RC | Yes | Yes | n/a | n/a |
-| ESC | Yes | Yes | n/a | n/a |
-| CompassMot | Yes | Yes | n/a | n/a |
+| Radio | Yes | Yes | n/a | n/a |
+| Speed controllers | Multirotors with analog (PWM) motor outputs | Yes | n/a | n/a |
+| Compass interference from the motors (CompassMot) | Multirotors | n/a | n/a | n/a |
 | Known-heading compass | n/a | Yes | n/a | n/a |
 
 ## Run a wizard
 
 <Steps>
-  <Step title="Open the panel">
-    Open the node, then **Setup** → **SENSORS** → **Calibration**.
+  <Step title="Open the page">
+    Open the node, then **Setup** → **Sensors** → **Calibration**.
   </Step>
   <Step title="Start a calibration">
-    Read the tips in the wizard card and click start.
+    Click the calibration to open it, read its tips and click start.
   </Step>
   <Step title="Follow the positions">
     For multi-position calibrations the wizard shows which orientation to hold. The progress bar fills as the flight controller collects samples, and the wizard advances to the next position.
   </Step>
   <Step title="Review and save">
-    The wizard reports success or failure. A before-and-after table shows the values that changed. If the result needs a reboot, a banner offers **Reboot**.
+    The wizard reports success or failure. A before-and-after table shows the values that changed. If the result needs a reboot, a banner offers **Reboot flight controller**.
   </Step>
 </Steps>
 
-The calibration log on the right of the panel shows the flight controller's status text as it arrives, with warnings and errors highlighted. A failed calibration usually names its reason there.
+The calibration log below the list shows the flight controller's status text as it arrives, with warnings and errors highlighted. A failed calibration usually names its reason there.
 
 ## Accelerometer
 
@@ -71,17 +73,17 @@ PX4 can calibrate the compass from the world magnetic model and a known heading,
 
 ## Level
 
-Level sets the reference attitude after the flight controller is mounted. Place the aircraft level and start. **Quick Level (PX4)** does the same on PX4 in one step.
+Level sets the reference attitude after the flight controller is mounted. Place the aircraft level and start. **Quick level** does the same on PX4 in one step.
 
 ## Airspeed and barometer
 
-Airspeed calibration zeroes a pitot-tube sensor on planes and VTOL aircraft. Barometer calibration resets the pressure baseline; the panel shows the current pressure.
+Airspeed calibration zeroes a pitot-tube sensor on planes and VTOL aircraft. Barometer calibration resets the pressure baseline and shows the current pressure.
 
-## RC
+## Radio
 
 Move every stick and switch to its full range, then centre the sticks. The wizard records each channel's minimum, centre and maximum and writes them to the flight controller.
 
-## ESC
+## Speed controllers
 
 ESC calibration teaches all ESCs the same throttle range. Remove the propellers, start the wizard and follow its prompts. The ESCs beep to confirm.
 

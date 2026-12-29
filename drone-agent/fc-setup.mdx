@@ -5,7 +5,18 @@ description: "The agent-run setup and tuning wizards: the ground and air steps f
 icon: "wand-magic-sparkles"
 ---
 
-Aircraft setup takes a flight controller from fresh firmware to a tuned aircraft that [ADOS Pilot](/drone-agent/pilot) can fly. The drone's agent runs it, not the ground station: the setup engine lives in the pilot daemon, talks to the flight controller over MAVLink, and keeps its state on the drone. Any surface can show it; Mission Control renders it on **Settings › Aircraft setup** and on the drone's **Setup** tab. ADOS Pilot itself flies ArduPilot only: a PX4 aircraft set up here is flown by its flight controller.
+Aircraft setup takes a flight controller from fresh firmware to a tuned aircraft that [ADOS Pilot](/drone-agent/pilot) can fly. The drone's agent runs it, not the ground station: the setup engine lives in the pilot daemon, talks to the flight controller over MAVLink, and keeps its state on the drone. Mission Control shows it on the drone's **Setup** tab and on **Settings › Aircraft setup**; the agent's own dashboard and cockpit and the Android app show the same steps. ADOS Pilot itself flies ArduPilot only: a PX4 aircraft set up here is flown by its flight controller.
+
+### Supported vehicles
+
+| Vehicle | Aircraft setup |
+|---|---|
+| ArduPilot copters, planes and VTOL | Yes |
+| PX4 copters, planes and VTOL | Yes, with the shorter step list below |
+| Rovers, boats and submarines, on ArduPilot or PX4 | No |
+| Betaflight, iNav and other firmware | No |
+
+On a vehicle it does not support, the setup says **Setup cannot start** with **Firmware not supported here**, shows no step count and opens none of its cards, and a start is refused with `unsupported_firmware`. Mission Control leaves the page out for Betaflight and iNav. Configure these vehicles with the other pages of the [Setup tab](/mission-control/fc-configuration).
 
 ## Two wizards
 
@@ -33,7 +44,7 @@ Each step can also be run again on its own later. State is kept per flight contr
 | `frame` | Frame class and type (copter, VTOL), wing outputs (plane) or airframe (PX4), plus the prop, motor and battery facts later steps use. |
 | `accel` | Six-position accelerometer calibration. |
 | `level`, `gyro`, `airspeed` | One-command calibrations. |
-| `compass` | Onboard magnetometer calibration. |
+| `compass` | Onboard magnetometer calibration. The pictures of the accelerometer, level and compass steps show a plane on a plane or VTOL, and a multirotor otherwise. |
 | `radio` | Captures RC minimum, maximum and trim. |
 | `rc_ados_switch` | Assigns one flight-mode switch position to GUIDED, labelled ADOS. |
 | `outputs` | Motor order and spin direction, control-surface directions. Motors spin one at a time behind a "Propellers are removed" hold-confirm. For a reversed DShot motor the step asks for the ESC type when none is set, writes the direction, spins the motor again after the restart, and is done only when you confirm it. With an ESC it cannot reverse, it tells you to swap two motor wires. |
@@ -77,6 +88,14 @@ The stream needs a ticket for scope `fc.setup` from `POST /api/_ws/ticket`. Whil
 
 ## In Mission Control
 
-Open **Settings › Aircraft setup**, pick a drone with a reachable agent, and the page shows a tab per wizard with the connected flight controller. Each wizard opens on an overview (progress, component cards and one primary button: **Start**, **Continue** or **Run again**) with a guided one-step-at-a-time flow behind it. The parameter-snapshot revert and the setup report follow.
+Open the drone's **Setup** tab and choose **Aircraft setup**, or press **Set up this aircraft** in the drone's header. **Settings › Aircraft setup** shows the same page after you pick a drone with an agent.
 
-`/config/aircraft-setup?drone=<id>&step=<id>` opens a drone's setup at a given step, which is where an alert's "Open setup" link lands. The same view is on the drone's **Setup** tab as **Aircraft setup**.
+<Frame caption="The Frame step of a plane, with the list of steps beside it.">
+  ![Aircraft setup on a plane: the two wizard tabs, the list of steps, and the Frame step with three wing types, the battery cells and the Apply button](/images/mission-control/aircraft-setup.png)
+</Frame>
+
+The page has a tab per wizard, **Aircraft setup** (`ground`) and **Flight tuning** (`air`), and names the connected flight controller. Each wizard opens on an overview: the progress, a card per part of the aircraft (**Frame**, **Sensors**, **Radio**, **Motors & outputs**, **Battery**, **Flight behavior**, **Safety**, **ADOS Pilot**) and one primary button (**Start setup**, **Continue setup** or **Run again**). A card that needs attention says how many settings it would change, for example **3 settings to change**; the step it opens lists them.
+
+The guided flow shows one step at a time. When the page is wide enough, the list of steps stands beside the current one. Results read in words, such as "Frame class: Quad". The parameter-snapshot revert and the setup report follow below.
+
+`/config/aircraft-setup?drone=<id>&step=<id>` opens a drone's setup at a given step, which is where an alert's "Open setup" link lands.

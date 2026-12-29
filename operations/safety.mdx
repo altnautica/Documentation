@@ -65,20 +65,20 @@ ADOS Pilot watches your link separately. When no operator surface has been heard
 
 ### 3. Work the pre-flight checklist
 
-Mission Control's cockpit checklist has 18 items, most of them verified against live telemetry rather than against your memory:
+Mission Control's cockpit checklist reads the live state of the aircraft. Open it from the **Menu** on the **Flight** tab. It shows, in this order:
 
-- **Hardware:** battery above 20 percent, at least 3.7 V per cell, props secured, frame intact, motors free to spin
-- **Software:** 3D GPS fix, at least 8 satellites, EKF variances within limits, sensors healthy, firmware pre-arm pass
-- **Environment:** wind acceptable, airspace clear, launch area clear, observers briefed
-- **Mission:** flight plan loaded, geofence set, return-to-launch set, emergency procedures reviewed
+- **Vehicle link** fresh, **GPS** fix 3D or better, **battery** above the low band, and **home position** set.
+- What **ADOS Pilot** reports about its readiness, when the drone runs it.
+- The **flight controller's own pre-arm checks**, with the newest reason it gives.
+- The **navigation source**, a warning when it is degraded or not reported.
+- The **controller**, while ADOS Pilot flies the sticks: a warning when none is connected and the on-screen sticks are off.
+- **On-board storage**, on a drone with a companion computer: a warning from 90 percent used, a failure from 97 percent.
 
-Items with a telemetry source verify themselves, and drop back to pending when that telemetry goes stale. The rest you confirm by hand. A checklist belongs to one aircraft: completing it on one drone never vouches for another.
+A failing item blocks the checklist; a warning does not. Once nothing fails, press **Checks done**. That opens the first arm, and it accepts the warnings. The checklist belongs to one aircraft: passing it on one drone never vouches for another.
 
-<Note>
-The checklist's pre-arm item is derived from the sensor-health report, not from the flight controller's own pre-arm text. Read the Health panel for the FC's actual pre-arm verdict and its named blockers. The two can disagree, and the FC is the one that decides whether the motors spin.
-</Note>
+It does not check what it cannot measure. Before each flight, check by hand that the props are secured, the frame is intact and the motors turn freely, that the wind, the airspace and the launch area are clear, that observers are briefed, and that the plan, the geofence and the return height are set.
 
-There is a second, shorter checklist in the mission planner. That one is advisory, is not persisted, and does not gate arming. The cockpit checklist is the one that matters.
+There is a second checklist in the mission planner. That one is advisory, is not persisted, and does not gate arming. The cockpit checklist is the one that matters.
 
 ## People near the aircraft
 
@@ -93,15 +93,17 @@ Keep people out of the flight area. On an ArduCopter drone flown by ADOS Pilot t
 
 After any of these, no skill and no swarm moves the aircraft by itself again. A skill flies only after you switch it on again, and the swarm only after **Resume swarm**. ADOS Pilot does not take over while the flight controller flies its own failsafe.
 
+On PX4, and on an ArduPilot plane without ADOS Pilot, Pause does not stop a mission: choose **Loiter** under **Flight modes**. While the control mode is **ADOS Pilot** and the flight controller flies Stabilize, Alt Hold or Loiter, the gamepad does nothing. Press **Take control** (Shift+C) in flight, or set the control mode to **FC Manual** before take-off.
+
 ## Arming
 
-Arming is a skill in the cockpit Skill Bar, not a button that can be brushed. It requires the aircraft to be disarmed, and each flight-critical skill opens a confirmation sheet with its own gesture:
+Arm, Disarm, Take off, Land, Return to Home and the emergency stop open a confirmation that you hold. **Pause**, **Resume** and **Take control** act on one press, and so does a change to a mode that holds position.
 
-- **Arm** is a slide-to-confirm. If the pre-flight checklist is incomplete, the sheet lists the open items and the slide stays inert until you turn on **Override checklist**. The override is recorded as a safety event. Skipping the checklist stays possible, because a field sometimes demands it, but it cannot happen quietly.
-- **Disarm** is press-and-hold.
-- **Kill** opens with its guard armed for 3 seconds. Only a hold started inside that window cuts the motors; if the window lapses, the request is cancelled.
+- **Arm** needs a disarmed aircraft and a hold of 0.8 seconds. If the pre-flight checklist is incomplete, the sheet lists the open items and stays inert until you turn on **Override checklist**. The override is recorded as a safety event. Skipping the checklist stays possible, because a field sometimes demands it, but it cannot happen quietly.
+- **Disarm** is the same hold, and works only while the aircraft is on the ground.
+- **Emergency stop** (the **STOP** button, or Shift+X) cuts the motors after a hold of 3 seconds. Letting go earlier cancels. In flight the aircraft falls. Outside the Flight tab, start the hold within 3 seconds or the request cancels. On an ArduPilot plane that ADOS Pilot does not control, STOP is refused unless the advanced failsafe (`AFS_ENABLE`) is set up to terminate.
 
-Every gesture can also be completed by holding Enter or the bound gamepad button. Default hotkeys and the full Skill Bar are on [Cockpit and Skills](/mission-control/cockpit).
+Every hold can also be done with Enter, or with Cross on a controller. L1 + R1 arms only with the left stick centred. All actions and their default hotkeys are on [Cockpit and Skills](/mission-control/cockpit).
 
 ### What a command confirmation means
 
@@ -198,7 +200,7 @@ If a wired primary link stays down and onboard WiFi has a usable path, the box c
     Your obligations as the operator, and pinning a radio region.
   </Card>
   <Card title="Cockpit and Skills" icon="gamepad" href="/mission-control/cockpit">
-    The Skill Bar, confirmation gestures, and hotkeys.
+    Flight actions, their confirmations, and hotkeys.
   </Card>
   <Card title="Geofences and rally points" icon="draw-polygon" href="/mission-control/geofences-rally">
     Draw the boundaries the flight controller enforces.

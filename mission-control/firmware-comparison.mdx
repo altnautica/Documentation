@@ -22,9 +22,9 @@ Mission Control works with four flight controller firmware families. It detects 
 | Rally points | Yes | No | No | No |
 | Safehomes | No | No | No | Yes (8 slots) |
 | Flight modes | Mode select over MAVLink | Mode select over MAVLink | Box modes on AUX channels | Box modes plus navigation modes |
-| OSD | OSD Editor | No | OSD Editor and OSD Preview | iNav OSD, Custom OSD and OSD Preview |
-| Flight logs | Download from the FC, Log Analysis | Download from the FC, Log Analysis | Blackbox | Blackbox |
-| Command line | CLI | Shell (NuttShell over MAVLink) | CLI | CLI |
+| OSD | On-screen display | No | On-screen display and Goggles picture | On-screen display, Custom elements and Goggles picture |
+| Flight logs | Download from the FC, Log analysis | Download from the FC, Log analysis | Blackbox | Blackbox |
+| Command line | No. **Messages** shows the status text | PX4 shell (NuttShell over MAVLink) | Command line | Command line |
 | Flash from Mission Control | Yes | Yes | Yes | No. Use iNav Configurator |
 | LED strip | Yes | No | Yes | Yes |
 | Gimbal and camera | Yes | Yes | No | No |
@@ -37,18 +37,18 @@ Stick control streams only while it is switched on, the aircraft is armed and th
 
 The demo fleet includes aircraft on every firmware. See [Dashboard and fleet](/mission-control/dashboard).
 
-## Shared panels
+## Shared pages
 
-The **Setup** tab uses one set of panels across firmwares and adapts each panel to the connected firmware. For example, **Receiver** reads RC settings from parameters on ArduPilot and PX4 and from `MSP_RX_CONFIG` on Betaflight and iNav. Panels gate on firmware capability, vehicle class and firmware type. The full list is on [Flight controller setup](/mission-control/fc-configuration).
+The **Setup** tab uses one set of pages across firmwares and adapts each page to the connected firmware. For example, **Receiver** reads RC settings from parameters on ArduPilot and PX4 and from `MSP_RX_CONFIG` on Betaflight and iNav. Pages depend on firmware capability, vehicle class and firmware type. The full list is on [Flight controller setup](/mission-control/fc-configuration).
 
-## Firmware-specific panels
+## Firmware-specific pages
 
-| Firmware | Panels specific to it |
+| Firmware | Pages specific to it |
 |---|---|
-| ArduPilot | **Helicopter**, **VTOL**, **Sub Config**, **Sailboat**, **EKF3**, **Non-GPS Nav**, **Airspeed**, **Gripper / Payload**, **Harmonic Notch**, **TECS / L1**, **ADS-B & Avoidance**, **Stream Rates**, **MAVLink Signing**, **Scripts** (Lua) |
-| PX4 | **Airframe** and **Actuators** (the PX4 names for **Frame** and **Outputs**), **VTOL Transition**, **Thermal Cal**, **Flight Behavior**, **Fixed-Wing Tuning**, **Autotune**, **Control Allocation**, **Shell** |
-| Betaflight | **Configuration**, **All Settings**, and with iNav: **Aux Modes**, **Motors & ESC**, **Rate Profiles**, **Adjustments**, **VTX**, **Blackbox**, **OSD Preview** (MSP DisplayPort) |
-| iNav | **Navigation Config**, **iNav Mission**, **Mixer Profiles**, **Output Mapping**, **Servos (iNav)**, **FW Approach**, **Failsafe (iNav)**, **Safehome**, **Geozones**, **Battery Profiles**, **Temp Sensors**, **Control Profiles**, **MC Braking**, **Rate Dynamics**, **EZ Tune**, **Nav PID**, **iNav OSD**, **Custom OSD**, **Logic Conditions**, **Global Variables**, **Programming PIDs**, **Programming (JS)** |
+| ArduPilot | **Helicopter**, **VTOL**, **Submarine**, **Sailboat**, **Speed controllers**, **Pilot controls**, **Stream rates**, **Airspeed**, **Obstacle avoidance**, **Precision landing**, **Parachute**, **Remote ID**, **Air traffic**, **Without satellites**, **Position control**, **Motor thrust**, **Speeds**, **Throttle and airspeed**, **Speed and height**, **Soaring**, **Balance and docking**, **Gripper**, **Winch**, **Relays**, **Lights and sounds**, **Network**, **MAVLink signing**, **Scripts** (Lua), **Messages** |
+| PX4 | **Airframe** and **Actuators** (the PX4 names for **Frame** and **Outputs**), **VTOL transition**, **Control allocation**, **Temperature calibration**, **Failure and return**, **Collision prevention**, **Attitude control**, **Flight behavior**, **Wing tuning**, **Autotune**, **Submarine control**, **MAVLink links**, **DDS bridge**, **PX4 shell** |
+| Betaflight | **Alignment and mixer**, **Profiles**, **OSD options**, **VTX table**, **Configuration**, and with iNav: **Motors**, **Switch modes**, **Adjustments**, **Stick rates**, **Goggles picture** (MSP DisplayPort), **LED strip**, **Video transmitter**, **All settings**, **Blackbox**, **Command line** |
+| iNav | **Mixer**, **Output mapping**, **Servos**, **Telemetry**, **Battery**, **Board and sensors**, **Temperature sensors**, **Safehomes**, **Geozones**, **Navigation**, **Mission**, **Landing approach**, **Braking**, **Stick feel**, **Navigation tuning**, **EZ tune**, **Custom elements**, **Features**, **Logic conditions**, **Global variables**, **Programming PIDs**, **Script** |
 
 ## Choosing a firmware
 
@@ -76,6 +76,6 @@ ArduPilot, PX4, Betaflight and iNav are all configurable and flyable from Missio
     USB, WebSocket, UDP, TCP and Bluetooth links.
   </Card>
   <Card title="Flight controller setup" icon="sliders" href="/mission-control/fc-configuration">
-    Every Setup tab panel.
+    Every Setup tab page.
   </Card>
 </CardGroup>

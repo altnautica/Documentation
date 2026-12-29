@@ -14,8 +14,8 @@ Navigation installs on one drone at a time. Each drone keeps its own permission 
 
 1. **Choose a mode.** `optical_flow` if the drone has a downward rangefinder, `optical_flow_degraded` if it doesn't. See [Modes and fallback](/drone-agent/navigation-modes).
 2. **Mount and wire the hardware.** A downward camera, plus the rangefinder for `optical_flow`. See [Hardware](/drone-agent/navigation-hardware).
-3. **Check the versions.** The drone runs Drone Agent 0.99.125 or newer (check with `ados version`) and you use Mission Control 0.56.0 or newer.
-4. **Check the board.** The drone's board must be in the extension's board list on the [Extensions catalog](/drone-agent/extensions-catalog#navigation).
+3. **Check the versions.** The drone runs Drone Agent 0.124.21 or newer (check with `ados version`) and you use Mission Control 0.66.0 or newer.
+4. **Check the computer.** Any board the agent supports will do, on 64-bit ARM or x86-64 Linux.
 
 ## Install from Mission Control
 
@@ -96,7 +96,7 @@ Engaging Navigation changes how the flight controller estimates position. Read [
 
 ## What you have now
 
-- The plugin runs as its own sandboxed unit on the drone, with up to 512 MB RAM, 80% of a CPU core and 24 processes.
+- The plugin runs as its own sandboxed unit, with up to 320 MB RAM, 80% of a CPU core and 64 processes on a drone (768 MB, two cores and 512 processes on a Visor).
 - In an optical-flow mode it sends flow to the flight controller at the camera frame rate once frames and a scale source are available.
 - The Navigation page shows the mode, the sensors, the estimator state, flow health and the pre-arm checks.
 

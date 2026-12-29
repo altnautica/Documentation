@@ -18,7 +18,7 @@ For Betaflight and iNav the browser reads the FC directly over the transparent M
 The table is virtualized for full ArduPilot tables (well over a thousand parameters). Filter by the category list or search by name. Enum labels, ranges and units come from bundled metadata.
 
 <Warning>
-Parameter writes are refused while the vehicle is armed or before the FC has reported its armed state. The **Save** button stays disabled, and the agent also answers `409 E_ARMED`. See [Safety interlocks](/drone-agent/dashboard-overview#safety-interlocks) and [Safety](/operations/safety).
+Parameter writes are refused while the vehicle is armed or before the FC has reported its armed state. The write button stays disabled, and the agent also answers `409 E_ARMED`. See [Safety interlocks](/drone-agent/dashboard-overview#safety-interlocks) and [Safety](/operations/safety).
 </Warning>
 
 <Steps>
@@ -29,7 +29,7 @@ Parameter writes are refused while the vehicle is armed or before the FC has rep
     Use the number field, the enum dropdown, or **Set bits…** for bitmasks. Edited rows highlight; **Modified only** filters the table to your drafts.
   </Step>
   <Step title="Save">
-    Press **Save N**, then **Save all** in the **Save N parameters?** confirm. The agent writes each parameter and waits for its PARAM_VALUE echo, up to 2 s per parameter. ArduPilot and PX4 store a parameter on write; there is no separate flash step.
+    Press **Write N to flight controller**, then **Write to flight controller** in the confirmation. The agent writes each parameter and waits for its PARAM_VALUE echo, up to 2 s per parameter. ArduPilot and PX4 store a parameter on write; there is no separate flash step.
   </Step>
   <Step title="Discard">
     **Discard** drops every draft.
@@ -67,8 +67,8 @@ The MAVLink view polls `GET /api/telemetry` once a second:
   <Accordion title="The table stays empty">
     The page shows its loading state while it waits:
 
-    - **loading parameters…**: the first fetch is in flight.
-    - **Priming parameter cache from FC… X of Y parameters received.**: the FC is streaming its table; wait.
+    - **Loading parameters…**: the first fetch is in flight.
+    - **Priming parameter cache from FC…** with "X of Y parameters received.": the FC is streaming its table; wait.
     - **Couldn't reach the flight controller.**: the agent could not send PARAM_REQUEST_LIST, or the FC did not answer within 30 seconds. Check the FC serial cable, baud rate and power.
     - **No parameters cached yet.**: the cache is empty. Check the MAV tile on Home.
   </Accordion>

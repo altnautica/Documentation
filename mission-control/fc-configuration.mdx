@@ -1,160 +1,211 @@
 ---
 title: "Flight controller setup"
 sidebarTitle: "FC configuration"
-description: "Every panel in a node's Setup tab: how panels read and write the flight controller, the armed rules, shortcuts and the panel list per section."
+description: "Every page in a node's Setup tab: how pages read and write the flight controller, the armed rules, shortcuts and the page list per section."
 icon: "sliders"
 ---
 
-A node's **Setup** tab configures its flight controller. The left sidebar lists panels in sections (**FLIGHT**, **SAFETY**, **SENSORS**, **TUNING**, **DISPLAY**, **SYSTEM**, **SECURITY**, **DEBUG**, **PROGRAMMING**). Mission Control shows only the panels the connected firmware and vehicle support.
+A node's **Setup** tab configures its flight controller. The menu on the left lists the pages in sections, and shows only the pages the connected firmware and vehicle have. **Search settings** at the top finds a setting by its name and opens the page it is on.
 
-<Frame caption="Setup tab with Flight Modes open on a landed, disarmed ArduPilot copter.">
-  ![Setup tab with the FLIGHT section expanded and the Flight Modes panel showing the current mode, the mode switch channel and six mode slots](/images/mission-control/setup-flight-modes.png)
+<Frame caption="Setup tab with Flight modes open on a disarmed ArduPilot plane.">
+  ![Setup tab with the page menu on the left and the Flight modes page with the switch positions and the mode switch](/images/mission-control/setup-flight-modes.png)
 </Frame>
 
-## How panels work
+**Setup overview** is the first page. It draws the aircraft with its live outputs and has a card per part of the setup (airframe, sensors, radio, modes, power, safety, outputs, firmware) that reads **Ready**, **Needs attention** or **Not reported**. A page with something wrong carries a mark in the menu.
 
-1. **Read from FC** loads the panel's parameters. **Refresh** reloads them.
-2. Edit values. Changed values are highlighted, and leaving a panel with unsaved changes asks first.
-3. **Save** writes the changes to the flight controller.
-4. **Write to Flash** stores them across reboots. ArduPilot and PX4 already store each parameter as it is written; Betaflight and iNav need the explicit save.
+**Aircraft setup** runs the drone's own guided setup, on ArduPilot and PX4. See [Aircraft setup](/drone-agent/fc-setup).
 
-When a change needs a reboot, a banner offers **Reboot Now**.
+## How pages work
+
+1. A page reads its settings from the flight controller when you open it. The refresh button in the title row reads them again.
+2. Edit values. A bar at the bottom counts the changes. **Review** lists each one with its old and new value.
+3. **Save** writes the changes to the flight controller. **Discard** drops them. Leaving a page with unsaved changes asks first.
+4. On Betaflight and iNav, the bar then offers **Write to flash**, which stores the saved values across reboots. ArduPilot and PX4 store each parameter as it is written.
+
+Settings that few people need are folded under **Advanced**. When a change needs a reboot, a banner offers **Reboot flight controller**.
 
 | Shortcut | Action |
 |---|---|
-| `Ctrl+S` | Save the panel's changed parameters |
+| `Ctrl+S` | Save the page's changes |
 | `Ctrl+Shift+S` | Write to flash |
-| `Ctrl+R` | Refresh the panel |
+| `Ctrl+R` | Read the page again |
 
 `Ctrl` is `⌘` on macOS.
 
 ### While the aircraft is armed
 
-Each panel shows an amber banner: **Vehicle is armed. Parameter changes write live, so review before saving.** Parameter writes still work, but each write opens a **Vehicle is armed** dialog listing the parameters; click **Write Anyway** to send them. A small set of controls is disabled while the aircraft is armed, and stays disabled until the flight controller reports it is disarmed: motor and servo tests, ESC calibration, every sensor and RC calibration start, frame-class changes and reset to defaults. The disabled control says why.
+Each page shows an amber banner: **Vehicle is armed. Parameter changes write live, so review before saving.** Writes still work, but each one opens a **Vehicle is armed** dialog that lists the parameters; click **Write Anyway** to send them. A small set of controls is disabled while the aircraft is armed, and stays disabled until the flight controller reports it is disarmed: motor and servo tests, ESC calibration, every sensor and RC calibration start, frame-class changes and reset to defaults. The disabled control says why.
 
 <Warning>
 Armed writes take effect immediately and can change how the aircraft flies. Disarm before configuring. See [Safety](/operations/safety).
 </Warning>
 
-## Panels by section
+## Pages by section
 
-Panel names below are the sidebar labels. A firmware note means the panel appears only there.
+Page names below are the menu labels. "All" means ArduPilot, PX4, Betaflight and iNav.
 
-### FLIGHT
+### Airframe
 
-| Panel | Shown for |
+| Page | Shown for |
 |---|---|
-| **Outputs** (**Actuators** on PX4) | All |
-| **Receiver** | All |
-| **Flight Modes** | All |
-| **Aux Modes** | Betaflight, iNav |
-| **Motors & ESC** | Betaflight, iNav |
-| **Frame** (**Airframe** on PX4) | All |
+| **Frame** (**Airframe** on PX4) | ArduPilot, PX4 |
+| **Outputs** (**Actuators** on PX4) | ArduPilot, PX4 |
+| **Motors** | Betaflight, iNav |
+| **Alignment and mixer** | Betaflight |
+| **Mixer**, **Output mapping**, **Servos** | iNav |
 | **Helicopter** | ArduPilot traditional helicopters |
 | **VTOL** | ArduPilot planes and VTOL |
-| **VTOL Transition** | PX4 VTOL |
-| **Sub Config** | ArduPilot subs |
-| **Sailboat** | ArduPilot rovers |
-| **Navigation Config**, **iNav Mission**, **Mixer Profiles**, **Output Mapping**, **Servos (iNav)**, **FW Approach** | iNav |
+| **VTOL transition** | PX4 VTOL |
+| **Submarine** | ArduPilot submarines |
+| **Sailboat** | ArduPilot rovers and boats |
+| **Control allocation** | PX4 |
+| **Speed controllers** | ArduPilot |
 
-### SAFETY
+### Radio and modes
 
-| Panel | Shown for |
+| Page | Shown for |
 |---|---|
-| **Failsafe** | ArduPilot, PX4 |
-| **Failsafe (iNav)** | iNav |
-| **Geofence** | ArduPilot, PX4 |
-| **Safehome**, **Geozones** | iNav |
-| **Health Check** | All. Pre-arm and sensor health |
-| **ADS-B & Avoidance** | ArduPilot copters, planes and VTOL |
+| **Receiver** | All |
+| **Flight modes** | ArduPilot, PX4 |
+| **Pilot controls** | ArduPilot submarines |
+| **Switch modes**, **Adjustments** | Betaflight, iNav |
+| **Telemetry** | iNav |
+| **Telemetry radio** | ArduPilot, PX4 (SiK telemetry radios) |
+| **Stream rates** | ArduPilot |
 
-### SENSORS
+### Power and battery
 
-| Panel | Shown for |
+| Page | Shown for |
+|---|---|
+| **Power** | ArduPilot, PX4, Betaflight |
+| **Battery** | iNav |
+
+### Sensors
+
+| Page | Shown for |
 |---|---|
 | **Calibration** | All. See [Sensor calibration](/mission-control/calibration) |
-| **Sensors** | All |
-| **Thermal Cal** | PX4 |
-| **Power** | ArduPilot, PX4, Betaflight |
-| **Battery Profiles** | iNav |
-| **GPS** | ArduPilot, PX4, Betaflight |
-| **EKF3**, **Non-GPS Nav**, **Gripper / Payload** | ArduPilot |
+| **Sensors** | ArduPilot, PX4 |
+| **Board and sensors**, **Temperature sensors** | iNav |
+| **GPS** | All |
 | **Airspeed** | ArduPilot planes and VTOL |
+| **Temperature calibration** | PX4 |
+
+### Safety
+
+| Page | Shown for |
+|---|---|
+| **Health check** | All. Pre-arm and sensor health |
+| **Arming** | ArduPilot, PX4 |
+| **Failsafe** | All |
+| **Failure and return** | PX4 |
+| **Geofence** | ArduPilot, PX4 |
+| **Obstacle avoidance** | ArduPilot copters, rovers and boats |
+| **Collision prevention** | PX4 copters and VTOL, when the firmware has it |
+| **Precision landing** | ArduPilot copters, planes and VTOL, when the firmware has it |
+| **Parachute**, **Air traffic** | ArduPilot copters, planes and VTOL |
+| **Remote ID** | ArduPilot, when the firmware has it |
+| **Safehomes**, **Geozones** | iNav |
+
+### Navigation and position
+
+| Page | Shown for |
+|---|---|
+| **Position estimate** | ArduPilot, PX4 |
+| **Without satellites** | ArduPilot |
+| **Mission** | PX4, iNav |
+| **Navigation** | iNav |
+| **Landing approach** | iNav planes |
+| **Braking** | iNav multirotors |
+
+### Tuning
+
+| Page | Shown for |
+|---|---|
+| **PID tuning** | ArduPilot, Betaflight, iNav, and PX4 copters and VTOL |
+| **Filters** | All |
+| **Acro rates** | ArduPilot copters, planes, VTOL and submarines; PX4 copters, planes and VTOL |
+| **Position control**, **Motor thrust** | ArduPilot vehicles with lift motors or thrusters |
+| **Speeds** | ArduPilot copters and submarines |
+| **Takeoff and landing** | ArduPilot and PX4 planes and VTOL |
+| **Throttle and airspeed**, **Speed and height**, **Soaring** | ArduPilot planes and VTOL |
+| **Driving** | ArduPilot rovers and boats, PX4 rovers |
+| **Balance and docking** | ArduPilot rovers and boats |
+| **Attitude control**, **Flight behavior** | PX4 copters and VTOL |
+| **Wing tuning** | PX4 planes and VTOL |
+| **Autotune** | PX4 copters, planes and VTOL |
+| **Submarine control** | PX4 submarines |
+| **Stick rates** | Betaflight, iNav |
+| **Profiles** | Betaflight |
+| **Stick feel**, **Navigation tuning**, **EZ tune** | iNav |
+
+### Payload
+
+| Page | Shown for |
+|---|---|
 | **Gimbal**, **Camera** | ArduPilot, PX4 |
-| **Temp Sensors** | iNav |
+| **Gripper**, **Relays** | ArduPilot |
+| **Winch** | ArduPilot copters |
 
-### TUNING
+### Display
 
-| Panel | Shown for |
+| Page | Shown for |
 |---|---|
-| **PID Tuning** | ArduPilot, PX4 |
-| **Harmonic Notch** | ArduPilot |
-| **TECS / L1** | ArduPilot planes and VTOL |
-| **Flight Behavior**, **Autotune** | PX4 copters (Autotune also on planes and VTOL) |
-| **Fixed-Wing Tuning** | PX4 planes and VTOL |
-| **Control Allocation** | PX4 |
-| **Rate Profiles**, **Adjustments** | Betaflight, iNav |
-| **Control Profiles**, **MC Braking**, **Rate Dynamics**, **EZ Tune**, **Nav PID** | iNav |
-| **Sensor Graphs** | All |
+| **On-screen display** | ArduPilot, Betaflight, iNav |
+| **OSD options**, **VTX table** | Betaflight |
+| **Custom elements** | iNav |
+| **Goggles picture** | Betaflight, iNav (MSP DisplayPort) |
+| **Lights and sounds** | ArduPilot |
+| **LED strip**, **Video transmitter** | Betaflight, iNav |
 
-### DISPLAY
+### System
 
-| Panel | Shown for |
-|---|---|
-| **OSD Editor** | ArduPilot, Betaflight |
-| **LED Strip** | ArduPilot, Betaflight |
-| **VTX** | Betaflight, iNav |
-| **iNav OSD**, **Custom OSD** | iNav |
-| **OSD Preview** | Betaflight, iNav (MSP DisplayPort) |
-
-### SYSTEM
-
-| Panel | Shown for |
+| Page | Shown for |
 |---|---|
 | **FC source** | Nodes with the Drone Agent. Sets how the agent reaches the flight controller and stays usable while the FC link is down |
 | **Ports** | All |
-| **Stream Rates** | ArduPilot |
-| **Radio Config** | ArduPilot, PX4 (SiK telemetry radios) |
-| **Configuration**, **All Settings** | Betaflight |
-| **Firmware** | All. See [Flash Tool](/mission-control/flash-tool) |
-| **CLI** (**Shell** on PX4) | All |
-
-### SECURITY
-
-| Panel | Shown for |
-|---|---|
-| **MAVLink Signing** | ArduPilot. See [MAVLink signing](/mission-control/mavlink-signing) |
-
-### DEBUG
-
-| Panel | Shown for |
-|---|---|
-| **MAVLink Inspector** | ArduPilot, PX4 |
-| **Blackbox** | Betaflight, iNav |
-| **Debug** | All |
-| **Diagnostics**, **Log Analysis** | All |
+| **MAVLink links** | PX4 |
+| **DDS bridge** | PX4, when the firmware has it |
+| **Network** | ArduPilot, when the firmware has it |
+| **Logging** | ArduPilot, PX4 |
 | **DroneCAN** | ArduPilot, PX4 |
+| **MAVLink signing** | ArduPilot. See [MAVLink signing](/mission-control/mavlink-signing) |
+| **Configuration** | Betaflight |
+| **All settings** | Betaflight, iNav |
+| **Features** | iNav |
+| **Firmware** | All. See [Flash Tool](/mission-control/flash-tool) |
 
-### PROGRAMMING
+### Programming
 
-| Panel | Shown for |
+| Page | Shown for |
 |---|---|
 | **Scripts** | ArduPilot (Lua scripts over MAVLink FTP) |
-| **Logic Conditions**, **Global Variables**, **Programming PIDs**, **Programming (JS)** | iNav. See [iNav guide](/mission-control/inav-guide#programming) |
+| **Logic conditions**, **Global variables**, **Programming PIDs**, **Script** | iNav. See [iNav guide](/mission-control/inav-guide#programming) |
 
-Panels contributed by installed extensions appear in an **EXTENSIONS** section.
+### Diagnostics and logs
 
-**Parameters** is its own node tab, not a Setup panel. See [Parameters](/mission-control/parameters).
+| Page | Shown for |
+|---|---|
+| **Sensor graphs**, **Log analysis**, **Diagnostics** | All |
+| **MAVLink inspector**, **Debug** | ArduPilot, PX4 |
+| **Blackbox** | Betaflight, iNav |
+| **Messages** | ArduPilot |
+| **Command line** | Betaflight, iNav |
+| **PX4 shell** | PX4 |
 
-## How a panel is chosen
+Pages contributed by installed extensions appear in an **Extensions** section.
 
-Each panel can declare up to five gates, and all must pass:
+**Parameters** is its own node tab, not a Setup page. See [Parameters](/mission-control/parameters).
+
+## How a page is chosen
+
+Each page can name conditions, and all must hold:
 
 - a firmware capability (for example MAVLink signing support),
+- the firmwares it is for,
 - the vehicle classes it applies to (copter, plane, VTOL, rover, sub),
 - a specific vehicle type (for example a traditional helicopter),
-- firmwares it is hidden on,
-- whether it configures the companion agent instead of the flight controller.
+- a parameter the firmware must have.
 
 ## Next steps
 

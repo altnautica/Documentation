@@ -8,12 +8,12 @@ icon: "table-list"
 The **Parameters** tab of a node gives direct access to every parameter on its flight controller. Open the node and click **Parameters**, or press `Ctrl+K` (`⌘K` on macOS) and search for a parameter name to jump straight to it.
 
 <Frame caption="Parameters tab with the toolbar, column settings and the Options column.">
-  ![Parameters tab listing parameters with Export, Export QGC, Compare and Write to FC in the toolbar](/images/mission-control/parameters.png)
+  ![Parameters tab listing parameters with Export, Export QGC, Compare and the write button in the toolbar](/images/mission-control/parameters.png)
 </Frame>
 
 The tab needs a connected flight controller. A progress bar shows the download as the parameter list arrives.
 
-If the link drops parameters and the download does not finish, the tab still lists what arrived and shows **N of M received. Retry missing** in the header. Click **Refresh** to download the list again. A partial list is never cached as the flight controller's parameter set.
+If the link drops parameters and the download does not finish, the tab still lists what arrived and shows how many of them it received. Click the refresh button to download the list again. A partial list is never cached as the flight controller's parameter set, and exporting one asks first and marks the file as partial.
 
 ## Columns
 
@@ -21,7 +21,7 @@ If the link drops parameters and the download does not finish, the tab still lis
 |---|---|---|
 | Index | Yes | Parameter index |
 | Name | Yes | Parameter name, for example `ARMING_CHECK` |
-| Value | Yes | Current value. Click to edit; enum parameters use a dropdown |
+| Value | Yes | Current value, with the firmware default beside it (`d:`). Click to edit; enum parameters use a dropdown |
 | Range | Yes | Valid minimum and maximum |
 | Units | Yes | Units such as %, m or m/s |
 | Options | Yes | Named values for enum and bitmask parameters |
@@ -37,16 +37,16 @@ The search box matches parameter names and descriptions, ignoring case. Typing `
 | Filter | Shows |
 |---|---|
 | **Modified** | Parameters you have edited in this session but not written to the flight controller |
-| **Non-Default** | Parameters whose value differs from the firmware default. **View diff** opens a full comparison against the defaults |
+| **Non-default** | Parameters whose value differs from the firmware default. **View diff** opens a full comparison against the defaults |
 | **Favorites** | Parameters you have starred |
 
 ## Edit and write
 
 1. Click a value and enter the new value. The row is marked as changed.
-2. Click **Write to FC (N)**, where N is the number of changed parameters. The button shows progress while writing.
-3. **Revert** discards unsaved edits without touching the flight controller.
+2. Click **Write N to flight controller**, where N is the number of changed parameters. The button shows progress while writing.
+3. **Discard edits** drops unsaved edits without touching the flight controller.
 
-If the aircraft is armed, writing opens the **Vehicle is armed** confirmation and you click **Write Anyway** to send the changes. **Reset to Default** (every parameter back to factory defaults) is disabled while armed.
+If the aircraft is armed, writing opens the **Vehicle is armed** confirmation and you click **Write Anyway** to send the changes. **Reset to default** (every parameter back to factory defaults) is disabled while armed, and is not offered on Betaflight and iNav.
 
 <Warning>
 Some parameter changes need a reboot of the flight controller before they apply. Armed writes take effect immediately. See [Safety](/operations/safety).
@@ -69,7 +69,7 @@ BATT_MONITOR,4
 GPS_TYPE,1
 ```
 
-To clone a configuration between identical aircraft, export from one, then use **Compare** on the other and write only the rows that differ. The Firmware panel also has parameter backup and restore around a flash. See [Flash Tool](/mission-control/flash-tool#back-up-and-restore-parameters).
+To clone a configuration between identical aircraft, export from one, then use **Compare** on the other and write only the rows that differ. The Firmware page also has parameter backup and restore around a flash. See [Flash Tool](/mission-control/flash-tool#back-up-and-restore-parameters).
 
 File layouts are described in [Mission file formats](/mission-control/file-formats#parameter-files).
 
@@ -80,6 +80,6 @@ File layouts are described in [Mission file formats](/mission-control/file-forma
     Sign the link to the flight controller.
   </Card>
   <Card title="Flight controller setup" icon="sliders" href="/mission-control/fc-configuration">
-    Use the guided panels instead of raw parameters.
+    Use the Setup pages instead of raw parameters.
   </Card>
 </CardGroup>

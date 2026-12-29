@@ -20,7 +20,7 @@ With no plan open, the **FLIGHT PLANS** library sits at the left of a full-size 
 
 | Area | What it holds |
 |---|---|
-| Planner bar (top) | **Plans** (opens the library over the map, also `Ctrl+O`), the plan name (click to rename), a dot when there are unsaved changes, **Vehicle**, an issues chip, **Save**, **Send to vehicle** and the **⋯** menu |
+| Planner bar (top) | **Plans** (opens the library over the map, also `Ctrl+O`), the plan name (click to rename), a dot when there are unsaved changes, the drone it is for, an issues chip, **Simulate**, **Save**, **Upload to drone** and the **⋯** menu |
 | Plan outline (left) | **Mission** (one row per waypoint), **Shapes** (drawn polygons and circles), **Geofence**, **Rally points**, **Points of interest**. `[` shows or hides it |
 | Tool rail (on the map) | Drawing tools, the pattern gallery, undo and redo, map layers, offline area download and shortcut help |
 | Inspector (right) | Settings for whatever is selected. `]` shows or hides it; `\` hides or shows both side panels |
@@ -47,7 +47,7 @@ Drag a number field's label or unit left or right to change its value (a field w
 
 ### Planner bar menu
 
-The **⋯** menu holds **Download from drone**, **Import boundary (KML/SHP)**, every export and the **Flight brief (PDF)**, **Copy share link**, **Save as new plan**, **Reverse waypoints**, **Transform mission…**, **Simulate in 3D** and **Discard plan**. Every menu item, panel toggle and dock tab is also a command in the command palette (`Ctrl+K`).
+The **⋯** menu holds **Download from drone**, **Import boundary (KML/SHP)**, every export and the **Flight brief (PDF)**, **Copy share link**, **Save as new plan**, **Reverse waypoints**, **Transform mission…**, **Simulate in 3D** and **Clear plan**. Every menu item, panel toggle and dock tab is also a command in the command palette (`Ctrl+K`).
 
 **Reverse waypoints** flies the plan the other way round. The take-off and the landing sequence stay in place, and the camera trigger, recording, camera aim, fence and speed stay with the legs they were set for. A plan with jumps cannot be reversed; remove them first.
 
@@ -67,13 +67,13 @@ The **⋯** menu holds **Download from drone**, **Import boundary (KML/SHP)**, e
     Open the **Issues** tab in the dock (`I`, or click the issues chip in the planner bar). Issues update as you edit. Check the **Terrain** and **Altitude** tabs (`T`) for ground clearance.
   </Step>
   <Step title="Save and send">
-    Click **Save** to store the plan in the library, then **Send to vehicle**. The button label shows the state: **Fix n issues** while blocking issues remain (clicking it opens the **Issues** tab, or the dialog when a fence or rally points can still be sent), then **Sending…** and **Sent ✓**. A chip next to it shows when the vehicle holds an older mission than the editor.
+    Click **Save** to store the plan in the library, then **Upload to drone**. The button label shows the state: **Fix n errors** while blocking issues remain (clicking it opens the **Issues** tab, or the dialog when a fence or rally points can still be sent), then **Uploading…** and **Uploaded ✓**. A chip next to it shows when the vehicle holds an older mission than the editor.
   </Step>
 </Steps>
 
-## Send to vehicle
+## Upload to drone
 
-**Send to vehicle** opens a dialog listing what the plan holds: the mission, the geofence and the rally points, each shown only when present. The button is available when the plan holds waypoints, a geofence or rally points, so a fence or rally points can be sent on their own. The dialog names the vehicle that receives the upload; when the plan is assigned to a different vehicle, it says so and offers a button to switch to that vehicle. Blocking issues stop the mission from being sent, with a **Review issues** link to the dock. The dialog also shows pre-flight checklist progress with an **Open checklist** link; the checklist is informational and does not block sending. **Send** sends the selected items in order and reports each one as sent or failed. A failure does not stop the remaining items.
+**Upload to drone** opens a dialog listing what the plan holds: the mission, the geofence and the rally points, each shown only when present. The button is available when the plan holds waypoints, a geofence or rally points, so a fence or rally points can be sent on their own. The dialog names the vehicle that receives the upload; when the plan is assigned to a different vehicle, it says so and offers a button to switch to that vehicle. Blocking issues stop the mission from being sent, with a **Review issues** link to the dock. The dialog also shows pre-flight checklist progress with an **Open checklist** link; the checklist is informational and does not block sending. **Send** sends the selected items in order and reports each one as sent or failed. A failure does not stop the remaining items.
 
 
 ## Map tools
@@ -93,7 +93,7 @@ The **⋯** menu holds **Download from drone**, **Import boundary (KML/SHP)**, e
 | `C` | Circle | Draw a circle |
 | `M` | Measure | Measure distance and bearing |
 
-On the tool rail, the waypoint tools (`W` `K` `J` `O` `R`), the draw tools (`P` `C`) and the marker tools (`Y` rally point, `B` point of interest, `D` datum) are each grouped behind one button that shows the last tool used; its arrow opens the rest. The **Patterns** button opens a gallery of the pattern types and mission templates. To clear the whole plan, use **⋯ › Discard plan**.
+On the tool rail, the waypoint tools (`W` `K` `J` `O` `R`), the draw tools (`P` `C`) and the marker tools (`Y` rally point, `B` point of interest, `D` datum) are each grouped behind one button that shows the last tool used; its arrow opens the rest. The **Patterns** button opens a gallery of the pattern types and mission templates. To clear the whole plan, use **⋯ › Clear plan**.
 
 Right-click the map for the context menu, for example to insert a waypoint at that point.
 
@@ -184,16 +184,16 @@ Templates are in the **Templates** tab of the rail's pattern gallery, and in **S
 ## Map aids
 
 - **Place search** (`/`) centres the map on a place.
-- **Map layers** (`L`) shows KML and raster (GeoTIFF) overlays. See [File formats](/mission-control/file-formats).
+- **Layers** (`L`) shows KML and raster (GeoTIFF) overlays. See [File formats](/mission-control/file-formats).
 - **Download area for offline** on the tool rail saves map tiles for the visible area. Tiles you view are also kept automatically. See [Data](/mission-control/settings#data).
-- The basemap control switches between satellite, street, topographic and other maps, including **FIELD** when a paired ground station serves a tile pack.
+- The **Map style** control switches between satellite, street, topographic and other maps, including **FIELD** when a paired ground station serves a tile pack.
 - The dock's **Site** tab shows sunrise, sunset, golden hour and weather at the first waypoint.
 
 ## Import, export and download
 
 | Action | Where |
 |---|---|
-| **Send to vehicle** | Planner bar. Sends the mission over the MAVLink mission protocol (MSP on iNav), plus the geofence and rally points when present |
+| **Upload to drone** | Planner bar. Sends the mission over the MAVLink mission protocol (MSP on iNav), plus the geofence and rally points when present |
 | **Download from drone** | **⋯** menu, or **From Drone** in the library. Reads the mission stored on the flight controller |
 | **Import boundary (KML/SHP)** | **⋯** menu |
 | Export | **⋯** menu: `.altmission`, `.waypoints`, `.plan` (QGC), KML, `.kmz`, CSV, and a **Flight brief (PDF)** |

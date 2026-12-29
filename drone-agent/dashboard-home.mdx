@@ -5,7 +5,7 @@ description: "Status tiles, live charts and the per-profile panels on the agent 
 icon: "house"
 ---
 
-Home is the landing page at `/` and `/home`. It opens with the **Enter Cockpit** banner and the Region chip, then six status tiles, four live charts, and a stack of panels that depends on the profile.
+Home is the landing page at `/` and `/home`. It opens with the **Open the cockpit** banner and the Region chip, then six status tiles, four live charts, and a stack of panels that depends on the profile.
 
 ## Status tiles
 
@@ -35,7 +35,7 @@ Four 60-second charts: Battery (V), RC RSSI (%), Bitrate (kbps), CPU (%). Headli
 
     - **Video:** the live stream with an HLS / WebRTC transport chip. The drone tries WebRTC (WHEP) first. If neither plays, the panel falls back to a still frame from `GET /api/video/snapshot`. See [Video](/drone-agent/dashboard-video#player).
     - **Flight Controller:** vehicle, firmware, mode with ARMED or disarmed, gps (sats · hdop), battery (V · %), rc, port. A Betaflight or iNav FC shows firmware, `telemetry via MSP` and port.
-    - **WFB Transmit:** interface, channel (MHz), bandwidth, tx power and its maximum, MCS, domain, bitrate, packets, restarts. See [WFB Transmit](/drone-agent/dashboard-transmit).
+    - **Radio transmit:** interface, channel (MHz), bandwidth, tx power and its maximum, MCS, domain, bitrate, packets, restarts. See [Radio transmit](/drone-agent/dashboard-transmit).
     - **Remote access:** the Tailscale state and the node's HTTPS tailnet address when it is published, or "Not set up" with a link to **Settings → Remote access**. See [Remote access](/drone-agent/remote-access).
     - **Hardware:** detected components with their state, and a **Rescan** button.
     - **Network:** the active uplink and its interfaces. On a drone that has a [join file](/ground-agent/fleet-hotspot#add-drones), also the ground station: joining, joined or refused, the fleet slot and the reason.
@@ -43,13 +43,13 @@ Four 60-second charts: Battery (V), RC RSSI (%), Bitrate (kbps), CPU (%). Headli
   </Tab>
   <Tab title="Ground station">
     <Frame caption="Home on a ground station in the direct role.">
-      ![Agent dashboard Home on a ground station showing tiles, charts, Video and WFB Receive panels](/images/ground-agent/dashboard/home.png)
+      ![Agent dashboard Home on a ground station showing tiles, charts, Video and Radio receive panels](/images/ground-agent/dashboard/home.png)
     </Frame>
 
-    Same tiles and charts as the drone. Panels: Video, WFB Receive, Remote access, then Mesh (relay, receiver) and Sources (receiver), Hardware, Network, Services.
+    Same tiles and charts as the drone. Panels: Video, Radio receive, Remote access, then Mesh (relay, receiver) and Sources (receiver), Hardware, Network, Services.
 
     - **Video** tries HLS first and reads "Waiting for WFB stream from drone." until frames arrive.
-    - **WFB Receive** fields are on [WFB Receive](/ground-agent/dashboard-receive#fields).
+    - **Radio receive** fields are on [Radio receive](/ground-agent/dashboard-receive#fields).
     - **Mesh** and **Sources** fields are on [Mesh and sources](/ground-agent/dashboard-mesh).
 
     The page subtitle follows the ground role:
@@ -69,7 +69,7 @@ Four 60-second charts: Battery (V), RC RSSI (%), Bitrate (kbps), CPU (%). Headli
 | `GET /api/v1/dashboard/snapshot` | tiles, charts, Flight Controller, Hardware, Network | 1 s |
 | `GET /api/v1/setup/status` | layout, video URLs | 8 s |
 | `GET /api/status` | CPU chart, top bar | 5 s |
-| `GET /api/wfb` | WFB Transmit, WFB Receive | 2 s |
+| `GET /api/wfb` | Radio transmit, Radio receive | 2 s |
 | `GET /api/remote-access/tailscale` | Remote access | 5 s |
 | `GET /api/services` | Services | 4 s |
 | `GET /api/video/snapshot` | Video still-frame fallback | on fallback |

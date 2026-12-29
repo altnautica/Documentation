@@ -6,7 +6,7 @@ icon: "route"
 keywords: ["ados", "vision navigation", "external navigation", "odometry", "gps-denied", "obstacle distance", "lidar"]
 ---
 
-The `external_nav` mode takes a pose that another installed plugin publishes on a shared topic, such as the planar LiDAR SLAM pose Navigation itself publishes, and sends it to the flight controller's own estimator. The flight controller keeps doing state estimation, control and avoidance; the companion supplies one more position source and switches the EKF to it and away from it as tracking quality changes.
+The `external_nav` mode takes a pose from a shared topic and sends it to the flight controller's own estimator. By default that is the pose Navigation's own `lidar-slam` service works out from a LiDAR or a Visor's stereo cameras; another installed plugin can publish one too. The flight controller keeps doing state estimation, control and avoidance; the companion supplies one more position source and switches the EKF to it and away from it as tracking quality changes.
 
 An optional obstacle feed turns a shared planar scan into `OBSTACLE_DISTANCE`, so ArduPilot's proximity avoidance sees what the LiDAR sees.
 
@@ -18,7 +18,7 @@ External navigation and the source-set switch need **ArduPilot**. PX4 has no EKF
 
 ## What you need
 
-- A plugin that publishes the pose topic (default `plugin.navigation.pose`) and, for the obstacle feed, the scan topic (default `plugin.navigation.scan`). Navigation publishes both itself from a planar LiDAR.
+- A pose on the pose topic (default `plugin.navigation.pose`) and, for the obstacle feed, a scan on the scan topic (default `plugin.navigation.scan`). Navigation publishes both itself from a LiDAR.
 - A downward rangefinder or barometer on the flight controller for height. A planar pose has no height: the plugin echoes the flight controller's own height back.
 - An EKF origin at the take-off site. Without GPS, the flight controller should set it itself at boot (see [EKF origin](#ekf-origin)); `external_nav.origin_lat_deg`, `origin_lon_deg` and `origin_alt_m` in the plugin config are the last-resort copy the plugin sends when the flight controller has none.
 
@@ -55,8 +55,9 @@ put mode '"external_nav"'
 |---|---|---|
 | `VISO_TYPE` | 1 | Accept `ODOMETRY` over MAVLink. |
 | `VISO_POS_X/Y/Z` | the sensor offset | Where the pose source sits on the airframe. |
-| `EK3_SRC1_POSXY`, `EK3_SRC1_VELXY` | 6, 6 | Source set 1 navigates on ExternalNav. |
-| `EK3_SRC1_YAW` | 1 (compass) | Keep yaw on the compass. The map's north follows the EKF's, so taking the EKF yaw from the map (6) leaves nothing holding north; the `fc_params` check blocks on 6. |
+| `EK3_SRC1_POSXY` | 6 | Source set 1 takes its position from ExternalNav. |
+| `EK3_SRC1_VELXY` | 5; or 0 without a flow sensor, which needs `gps_primary: true` | Velocity from the flight controller's optical-flow sensor. Never 6: ArduPilot ignores the covariance of the `ODOMETRY` velocity, so a velocity made from pose differences would be trusted too much. The `fc_params` check blocks on 6. |
+| `EK3_SRC1_YAW` | 1 (compass) | Keep yaw on the compass. The map's north follows the EKF's, so taking the EKF yaw from the map (6) leaves nothing holding north, and the `fc_params` check blocks on 6. Only when you set **Heading at take-off** (`navigation.takeoff_heading_deg`) does the map hold a north of its own, and 6 is allowed. |
 | `EK3_SRC1_POSZ` | 1 (baro) or 2 (rangefinder) | Height stays with the flight controller. |
 | `EK3_SRC2_VELXY` | 5 | Source set 2 falls back to optical flow (see [Flight controller setup](/drone-agent/navigation-optical-flow)). |
 | `PRX1_TYPE` | 2 | Accept `OBSTACLE_DISTANCE` over MAVLink. |
@@ -81,7 +82,8 @@ The plugin asks the flight controller for its origin every 5 s until it reports 
 
 - the flight controller has reported no origin 5 s after it booted (a heartbeat after 3 s of silence is a new boot);
 - the vehicle is disarmed;
-- `gps_primary` is false.
+- `gps_primary` is false;
+- the position source of the external-nav set (`EK3_SRCn_POSXY`) reads 6.
 
 If the origin the plugin sent arrives after a compass-yaw alignment with `COMPASS_AUTODEC` on, the `ekf_origin` check blocks until the flight controller is set up as above and rebooted.
 
@@ -101,6 +103,7 @@ If the origin the plugin sent arrives after a compass-yaw alignment with `COMPAS
   | `degraded` | 0.30 m | 0.10 rad | 50 |
   | `lost` | nothing is sent | | |
 
+- A pose that reports a larger horizontal uncertainty of its own widens the position σ to it, and `quality` drops to 30 while that is over 1 m.
 - `reset_counter` increments when a pose lands more than 0.5 m from where the last velocity predicts it (from the last pose after a gap over 0.5 s or a loss): a relocalisation, not motion, so steady flight at any speed never counts.
 
 A LiDAR or stereo odometry process that restarts in flight starts a new map facing the way the drone then faces. Its poses read `lost` until the map has been placed from the flight controller's turn and position over the outage, so a turned position never reaches the flight controller.
@@ -112,6 +115,7 @@ A LiDAR or stereo odometry process that restarts in flight starts a new map faci
 - `frame` `MAV_FRAME_BODY_FRD`, `increment_f` = `360 / sectors` degrees, sector 0 straight ahead, clockwise.
 - `sensor_type` `MAV_DISTANCE_SENSOR_LASER`, `min_distance` 5 cm, `max_distance` 1200 cm.
 - Each sector carries the nearest return in centimetres; a sector with no return carries `max_distance + 1`.
+- Returns nearer than 0.35 m (the airframe) are dropped, and so are returns that a tilted scan plane takes off the floor.
 
 ## Source-set switching
 
@@ -119,8 +123,8 @@ The plugin sends `MAV_CMD_SET_EKF_SOURCE_SET` (42007) when the inputs call for a
 
 | Policy | Active set | Switches to the other set when | Switches back when |
 |---|---|---|---|
-| External nav primary (`gps_primary: false`) | `extnav_set` while the pose is `good` or `degraded` | the pose is `lost` (or absent) for 1 s → `fallback_set` | the pose is `good` for 3 s |
-| GPS primary (`gps_primary: true`) | `fallback_set` while the GPS is usable: `GPS_RAW_INT.fix_type` 3 or more and, when the receiver reports it, `h_acc` within 5 m | no usable GPS for 2 s and a `good` pose → `extnav_set` | usable GPS for 10 s |
+| External nav primary (`gps_primary: false`) | `extnav_set` while the pose is `good` or `degraded` | the pose is `lost` (or absent) for 1 s → `fallback_set` | the pose is `good` or `degraded` for 3 s |
+| GPS primary (`gps_primary: true`) | `fallback_set` while the GPS is usable: `GPS_RAW_INT.fix_type` 3 or more and, when the receiver reports it, `h_acc` within 5 m | no usable GPS for 2 s, a `good` pose and an EKF origin → `extnav_set` | usable GPS for 10 s, or any usable GPS once the pose has been `lost` for 1 s |
 
 A pose that the flight controller's optical flow proved wrong is trusted again only after its own movement has matched the flow for 3 s.
 
@@ -133,8 +137,9 @@ A pose that the flight controller's optical flow proved wrong is trusted again o
 | `extnav_source` | a pose arrives | awaiting a pose | "External nav source missing": no installed plugin publishes the pose topic, or reading it is not granted; or the pose is rejected |
 | `extnav_health` | tracking `good` | tracking `degraded`, or no fresh pose | tracking `lost` |
 | `ekf_origin` | the flight controller reports an origin | no origin yet: waiting for the GPS (with `gps_primary`), or "Set AHRS_OPTIONS bit 4 and AHRS_ORIGIN_LAT/LON/ALT"; or the flight-controller parameters are still being read | the origin the plugin sent arrived after a compass-yaw alignment with `COMPASS_AUTODEC` on; or a boot-time `AHRS_ORIGIN` is more than 1 km from the `external_nav.origin_*` keys |
-| `fc_params` | the external-nav parameters are consistent | reading them ("N of M") | `VISO_TYPE` is not 1; the external-nav set's `POSXY` is not 6, or its `YAW` is 6 (north from the SLAM map); with `gps_primary` the fallback set's `POSXY` is not 3, otherwise its `VELXY` is not 5; `COMPASS_AUTODEC` is on with `EK3_MAG_EF_LIM` 0 (Navigation 1.0.0 and the extension it replaced from 0.6.7) |
-| `viso_delay` | `VISO_DELAY_MS` is within 50 ms of the measured pose age, or either is unknown | `VISO_DELAY_MS` differs from the median pose age by more than 50 ms; the detail gives the value to set | |
+| `fc_params` | the external-nav parameters are consistent | reading them ("N of M") | `VISO_TYPE` is not 1; the external-nav set's `POSXY` is not 6, its `VELXY` is 6, or its `YAW` is 6 while the map's north follows the flight controller's heading; with `gps_primary` the fallback set's `POSXY` is not 3, otherwise its `VELXY` is not 5; a set takes flow velocity while `FLOW_TYPE` is 0; `COMPASS_AUTODEC` is on with `EK3_MAG_EF_LIM` 0 |
+| `viso_delay` | `VISO_DELAY_MS` is within 50 ms of the measured pose age, or either is unknown | `VISO_DELAY_MS` differs from the median pose age by more than 50 ms (the detail gives the value to set), or poses are older than the 250 ms the EKF can place in time | |
+| `fc_flow` (when `FLOW_TYPE` is set and a source set takes flow velocity) | the flight controller's own `OPTICAL_FLOW` arrives | its quality is 0 | none for 1 s, or none at all 5 s after the flight controller is first heard |
 | `obstacle_feed` (when enabled) | a scan arrives | awaiting a scan | the scan topic is not available |
 
 The plugin reads the parameters `fc_params` and `ekf_origin` need (`VISO_TYPE`, `VISO_DELAY_MS`, `COMPASS_AUTODEC`, `AHRS_OPTIONS`, `AHRS_ORIGIN_LAT/LON`, `EK3_MAG_EF_LIM` and the two source sets' `POSXY`, `YAW` and `VELXY`) with `PARAM_REQUEST_READ`, every 10 s while any is missing and again after the flight controller reboots.
@@ -145,12 +150,13 @@ As in the other modes, the pre-arm card is advisory and does not stop the flight
 
 ## Navigation state
 
-The plugin publishes `nav.state` on the event bus. The agent re-serves it as the `nav` kind of its [navigation routes](/drone-agent/rest-api#navigation-and-map), and every operator surface reads it for the navigation-source chip.
+The plugin publishes `plugin.navigation.state` on the event bus, 5 times a second in `external_nav` and once a second otherwise. The agent re-serves it as the `nav` kind of its [navigation routes](/drone-agent/rest-api#navigation-and-map), and every operator surface reads it for the navigation-source chip.
 
 ```json
 {"mode": "external_nav", "active_set": 1, "extnav_health": "good",
  "odom_rate_hz": 30.0, "last_reset_counter": 0, "obstacle_rate_hz": 10.0,
- "min_obstacle_m": 3.2, "gps_fix": 0}
+ "min_obstacle_m": 3.2, "gps_fix": 0, "source_hold": null, "health_reason": null,
+ "pose_sigma_m": 0.4, "gnss_position": false}
 ```
 
 | Field | Meaning |
@@ -162,6 +168,10 @@ The plugin publishes `nav.state` on the event bus. The agent re-serves it as the
 | `last_reset_counter` | The `reset_counter` of the last `ODOMETRY`. |
 | `min_obstacle_m` | The nearest obstacle in the last scan. |
 | `gps_fix` | `GPS_RAW_INT.fix_type`. |
+| `source_hold` | Why the GPS-primary source set is held: `no_origin`, `no_position` or `unknown_set`. |
+| `health_reason` | Why the pose is not good, for example `ekf_flow_disagree`, `corridor_unmeasured` or `flow_disagrees`. |
+| `pose_sigma_m` | The pose's own horizontal uncertainty. |
+| `gnss_position` | Whether the active source set takes its horizontal position from GNSS. |
 
 Fields a mode does not produce are `null`.
 
@@ -173,7 +183,7 @@ Fields a mode does not produce are `null`.
 | `estimator.pose.inject`, `mavlink.component.vio` | Send `ODOMETRY` and `SET_GPS_GLOBAL_ORIGIN`, which both reach the estimator, on component 197. The agent refuses either without `estimator.pose.inject` (`SET_GPS_GLOBAL_ORIGIN` since agent 0.108.12). |
 | `mavlink.write` | `OBSTACLE_DISTANCE`, `MAV_CMD_SET_EKF_SOURCE_SET`, `MAV_CMD_REQUEST_MESSAGE`, `PARAM_REQUEST_READ` and the message-interval requests. |
 | `mavlink.read` | `HEARTBEAT`, `LOCAL_POSITION_NED`, `ATTITUDE`, `GPS_RAW_INT`, `GPS_GLOBAL_ORIGIN`, `PARAM_VALUE` and `COMMAND_ACK`. |
-| `event.publish` | Publish `nav.state`. |
+| `event.publish` | Publish `plugin.navigation.state`. |
 
 ## Next steps
 

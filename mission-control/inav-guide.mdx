@@ -4,7 +4,7 @@ description: "Connect, configure, plan missions for and program iNav flight cont
 icon: "plane"
 ---
 
-iNav adds GPS navigation, waypoint missions, safehomes, geozones and a programming framework to a Betaflight-class flight controller. Mission Control speaks MSP to iNav 7.0 and later and shows the iNav panels when it detects iNav.
+iNav adds GPS navigation, waypoint missions, safehomes, geozones and a programming framework to a Betaflight-class flight controller. Mission Control speaks MSP to iNav 7.0 and later and shows the iNav pages when it detects iNav.
 
 Mission Control's iNav support is tested against the bundled demo protocol. It has not been verified against a physical iNav flight controller.
 
@@ -25,7 +25,7 @@ Choose iNav for waypoint missions, GPS-assisted modes (position hold, return to 
     Choose **USB Serial**, click **Request Port** and select the flight controller in the browser picker.
   </Step>
   <Step title="Let Mission Control detect iNav">
-    iNav answers the MSP `FC_VARIANT` request with `INAV`. The node opens with the iNav panels in its **Setup** tab.
+    iNav answers the MSP `FC_VARIANT` request with `INAV`. The node opens with the iNav pages in its **Setup** tab.
   </Step>
 </Steps>
 
@@ -35,7 +35,7 @@ USB serial needs Web Serial: Chrome or Edge on desktop, or the [desktop app](/mi
 
 ## Flight modes
 
-iNav modes include ACRO, ANGLE, HORIZON, NAV ALTHOLD, NAV POSHOLD, NAV RTH, NAV WP, NAV CRUISE, NAV COURSE HOLD, NAV LAUNCH and NAV LAND. Assign each to an AUX channel range in **Aux Modes** (Setup → **FLIGHT**) and switch it from the transmitter.
+iNav modes include ACRO, ANGLE, HORIZON, NAV ALTHOLD, NAV POSHOLD, NAV RTH, NAV WP, NAV CRUISE, NAV COURSE HOLD, NAV LAUNCH and NAV LAND. Assign each to an AUX channel range in **Switch modes** (Setup → **Radio and modes**) and switch it from the transmitter.
 
 ## Mission planning
 
@@ -52,26 +52,26 @@ Plan iNav missions in the [Plan tab](/mission-control/mission-planning). Mission
 | JUMP | `DO_JUMP` action |
 | SET_HEAD | `CONDITION_YAW` action |
 
-An iNav mission holds at most 60 waypoints. Upload refuses any other attached action. The **iNav Mission** panel (Setup → **FLIGHT**) shows the missions stored on the flight controller, which can hold several.
+An iNav mission holds at most 60 waypoints. Upload refuses any other attached action. The **Mission** page (Setup → **Navigation and position**) shows the missions stored on the flight controller, which can hold several.
 
 ## Safehomes
 
-Safehomes are alternate return points for when the launch point is not reachable. The **Safehome** panel (Setup → **SAFETY**) edits all 8 slots. Each slot has an enabled flag, latitude and longitude. iNav uses the nearest enabled safehome within `safehome_max_distance`.
+Safehomes are alternate return points for when the launch point is not reachable. The **Safehomes** page (Setup → **Safety**) edits all 8 slots. Each slot has an enabled flag, latitude and longitude. iNav uses the nearest enabled safehome within `safehome_max_distance`.
 
 ## Geozones
 
-Geozones are iNav's fences. Edit them in the **Geozones** panel (Setup → **SAFETY**). Each zone has:
+Geozones are iNav's fences. Edit them in the **Geozones** page (Setup → **Safety**). Each zone has:
 
 - **Type:** exclusive (keep out) or inclusive (stay inside)
 - **Shape:** circle or polygon, up to 10 vertices per polygon
 - **Altitude bounds:** minimum and maximum
 - **Fence action:** **None**, **Avoid**, **Position hold** or **RTH**
 
-Draw a polygon zone on the panel's map, or enter the coordinates.
+Draw a polygon zone on the page's map, or enter the coordinates.
 
-## Navigation config
+## Navigation settings
 
-**Navigation Config** (Setup → **FLIGHT**) edits these iNav settings:
+**Navigation** (Setup → **Navigation and position**) edits speeds, the return and landing, waypoints and a plane's launch. Among its iNav settings:
 
 | Field | Setting |
 |---|---|
@@ -82,43 +82,43 @@ Draw a polygon zone on the panel's map, or enter the coordinates.
 | User control mode (ATTI or CRUISE) | `nav_user_control_mode` |
 | Position timeout (s) | `nav_position_timeout` |
 
-**Nav PID** (Setup → **TUNING**) edits the navigation PID gains. All iNav settings use iNav's name-based settings protocol, and Mission Control converts each value to its declared type.
+**Navigation tuning** (Setup → **Tuning**) edits the navigation PID gains. All iNav settings use iNav's name-based settings protocol, and Mission Control converts each value to its declared type.
 
 ## Profiles
 
-iNav keeps several profile sets. Each has its own panel, and switching a profile takes effect on the flight controller at once.
+iNav keeps several profile sets. The pages that edit one have a profile picker in the title row, and switching a profile takes effect on the flight controller at once.
 
-- **Control Profiles** (Setup → **TUNING**): three profiles of PIDs, rates and RC tuning.
-- **Battery Profiles** (Setup → **SENSORS**): capacity, cell count, voltage thresholds and current scale.
-- **Mixer Profiles** (Setup → **FLIGHT**): platform type, motor and servo counts, and mixer rules.
+- **Control profile** (the pages under Setup → **Tuning**): three profiles of PIDs, rates and RC tuning.
+- **Battery profile** (Setup → **Power and battery** → **Battery**): capacity, cell count, voltage thresholds and current scale.
+- **Mixer profile** (Setup → **Airframe** → **Mixer**): platform type, motor and servo counts, and mixer rules.
 
 ## Programming
 
-The **PROGRAMMING** section holds iNav's programming framework.
+The **Programming** section holds iNav's programming framework.
 
-- **Logic Conditions:** up to 64 rules. Each has an operation, two operands (for example an RC channel, flight mode, global variable or constant) and an activator. The panel shows each condition's live state.
-- **Global Variables:** live values of the 8 global variables, set by logic conditions or overridden in the panel.
+- **Logic conditions:** up to 64 rules. Each has an operation, two operands (for example an RC channel, flight mode, global variable or constant) and an activator. The page shows each condition's live state.
+- **Global variables:** live values of the 8 global variables, set by logic conditions or overridden on the page.
 - **Programming PIDs:** up to 4 PID controllers that run outside the main flight loop.
 
-### Programming (JS)
+### Script
 
-**Programming (JS)** compiles a small JavaScript-like language into logic conditions.
+**Script** compiles a small JavaScript-like language into logic conditions.
 
 1. Write one statement per line: assign a global variable or write a bare boolean. Operands are numbers, `gvar[N]` and `rc[N]`. Operators are `+ - * / %`, `> < >= <= ==`, `&& ||` and `!`.
 2. Preview the generated logic condition slots.
-3. Load them into **Logic Conditions**, review them there, then write to the flight controller.
+3. Load them into **Logic conditions**, review them there, then write to the flight controller.
 
-## EZ Tune
+## EZ tune
 
-**EZ Tune** (Setup → **TUNING**) sets PIDs from a few sliders: response, damping, stability, aggressiveness, snappiness, axis ratio, rate and expo.
+**EZ tune** (Setup → **Tuning**) sets PIDs from a few sliders: response, damping, stability, aggressiveness, snappiness, axis ratio, rate and expo.
 
 ## Fixed-wing approach
 
-**FW Approach** (Setup → **FLIGHT**) edits the landing approach slots the flight controller reports: landing coordinates, approach and land altitudes, approach direction, two landing headings and a sea-level reference flag. It appears on airplane and tricopter platforms.
+**Landing approach** (Setup → **Navigation and position**) edits the landing approach slots the flight controller reports: landing coordinates, approach and land altitudes, approach direction, two landing headings and a sea-level reference flag. It appears on airplane and tricopter platforms.
 
 ## OSD
 
-**iNav OSD** and **Custom OSD** configure the OSD elements and custom text. **OSD Preview** shows a live view of the character grid the flight controller sends over MSP DisplayPort, so you can check an HD goggle layout without goggles.
+**On-screen display** and **Custom elements** (Setup → **Display**) configure the OSD elements and custom text. **Goggles picture** shows a live view of the character grid the flight controller sends over MSP DisplayPort, so you can check an HD goggle layout without goggles.
 
 ## What Mission Control does not do on iNav
 
