@@ -22,7 +22,7 @@ With one unit per function, a crashed `ados-video` restarts on its own and the M
 
 ## Rust and Python
 
-The long-running and safety-critical services are native Rust binaries in `/opt/ados/bin/`: the supervisor, the MAVLink router, the HTTP front, the cloud relay, the video pipeline, the radio, the ground receiver, the uplink router, the display, the logging daemon and the vision engine. Python, in the virtual environment at `/opt/ados/venv/`, carries the residual API behind the HTTP front, the setup webapp, HAL board detection and profile seeding, and AI sidecars such as the RKNN inference unit.
+The long-running and safety-critical services are native Rust binaries in `/opt/ados/bin/`: the supervisor, the MAVLink router, the HTTP front with the setup and peripheral routes, the video pipeline, the radio, the ground receiver, the uplink router, the display, the logging daemon and the vision engine. Python, in the virtual environment at `/opt/ados/venv/`, carries the `ados` command, the runner for Python extensions, and the NPU inference services (RKNN and Hailo). No Python process serves HTTP.
 
 Many unit names are older than their Rust binaries and stay stable so the commands you type keep working:
 
@@ -43,10 +43,10 @@ On a ground station, `ados-net` owns the wired link, the Wi-Fi station and the c
 
 Each catalog row has:
 
-- **A category.** Core units start first, then hardware units, then on-demand units. Shutdown runs in reverse.
+- **A category.** Core units start first, then hardware units, then on-demand units.
 - **A profile gate.** A row scoped to `drone`, `ground_station` or both is skipped on any other profile. A row with no gate runs everywhere.
 - **A role gate.** On a ground station, some rows run only in one distributed-receive role (`direct`, `relay` or `receiver`).
-- **A headless flag.** In headless mode only the lean flight core runs: the MAVLink router, the on-board command authority (`ados-pilot`), the swarm bus, camera encode, the radio, the logging daemon and the HTTP front.
+- **A headless flag.** In headless mode only the lean flight core runs: the MAVLink router, the on-board command authority (`ados-pilot`), the swarm bus, camera encode, the radio (and its userspace driver, where that is selected), the logging daemon and the HTTP front.
 - **An idle rule.** Some units exit 0 on purpose when the node has nothing for them to do (no fleet slot, no LCD, a feature marker absent). The supervisor records these as `idle`, not as a failure, and does not restart them.
 
 The supervisor reports each unit as `stopped`, `starting`, `running`, `failed`, `crash_looping` or `idle`.
@@ -66,12 +66,13 @@ Unit files ship in the agent's `data/systemd/` and are installed to `/etc/system
 ```ini
 [Unit]
 Description=ADOS MAVLink Proxy
-PartOf=ados-supervisor.service
+PartOf=ados.target
 StartLimitIntervalSec=0
 
 [Service]
 Slice=ados.slice
-Type=simple
+Type=notify
+WatchdogSec=10
 ExecStart=/opt/ados/bin/ados-mavlink-router
 Restart=always
 RestartSec=3
@@ -80,17 +81,16 @@ SupplementaryGroups=dialout
 NoNewPrivileges=yes
 ProtectSystem=strict
 ReadWritePaths=/var/ados /var/lib/ados /run/ados /dev /etc/ados
-MemoryMax=50M
-CPUQuota=25%
-
-[Install]
-WantedBy=ados-supervisor.service
+MemoryMax=96M
+CPUWeight=400
+OOMScoreAdjust=-500
 ```
 
-- `PartOf` stops and restarts the unit with the supervisor.
+- `PartOf=ados.target` stops and restarts the unit with the agent as a whole. No unit is bound to the supervisor, so a supervisor crash or restart leaves the flight-controller link, the radio and video running.
 - `Slice=ados.slice` puts every agent unit in one accounting slice, so per-unit memory and CPU are observable.
 - `Restart=always` with `StartLimitIntervalSec=0` keeps the only flight-controller command path retrying instead of giving up.
-- `MemoryMax` and `CPUQuota` stop one service from starving the rest. Each unit sets its own limits.
+- `Type=notify` with `WatchdogSec` restarts a router whose loops have stopped, not only one that exited.
+- `MemoryMax` caps each unit. `CPUWeight` and `OOMScoreAdjust` rank them: the flight link, the pilot and the radio come first, vision gives way.
 
 ## IPC sockets
 
@@ -102,7 +102,6 @@ All sockets live in `/run/ados/` (override with `ADOS_RUN_DIR`). Every length-pr
 | `msp.sock` | `ados-mavlink-router` | The raw MSP byte stream for a Betaflight or iNav flight controller |
 | `state.sock` | `ados-mavlink-router` | The vehicle-state snapshot, described below |
 | `mavlink-ingest.sock` | `ados-mavlink-router` (ground station) | MAVLink frames arriving off the radio, merged into the ground station's fan-out |
-| `api-internal.sock` | `ados-api` | The residual Python API, reached only through `ados-control` |
 | `logd.sock` | `ados-logd` | Black-box ingest from every producer |
 | `logd-query.sock` | `ados-logd` | On-box queries, used by `ados logs query` |
 
@@ -112,7 +111,7 @@ All sockets live in `/run/ados/` (override with `ADOS_RUN_DIR`). Every length-pr
 | LENGTH (4 bytes, big-endian) | MAVLink v1 or v2 frame (LENGTH bytes) |
 ```
 
-The router fans every frame from the flight controller out to all connected readers, such as the cloud relay and the HTTP front. It is a publish-subscribe socket: every reader gets every frame. Versioning follows MAVLink itself.
+The router fans every frame from the flight controller out to all connected readers, such as the HTTP front and the vision services. It is a publish-subscribe socket: every reader gets every frame. Versioning follows MAVLink itself.
 
 ### Vehicle-state socket
 
@@ -132,17 +131,9 @@ The older `state.v1` format (one JSON object per line, no version field) is lega
 
 ## HTTP control surface
 
-Port 8080 belongs to the native Rust front, `ados-control`. It answers its own routes directly (including the WebRTC `/whep` endpoint), relays `/hls/*` to MediaMTX on loopback, serves the dashboard and on-box cockpit bundles from disk, and forwards a fixed set of path prefixes to the residual Python API over `api-internal.sock`. Any other `/api` path returns 404.
+Port 8080 belongs to the native Rust front, `ados-control`. It answers every `/api` route itself, the WebRTC `/whep` endpoint included, relays `/hls/*` to MediaMTX on loopback, and serves the dashboard and on-box cockpit bundles from disk. Any other `/api` path returns 404.
 
-The forwarded prefixes are `PERMANENT_PYTHON_PREFIXES` in `crates/ados-control/src/routing.rs`:
-
-- `/api/vision`
-- `/api/v1/setup`
-- `/api/peripherals`
-- `/api/v1/peripherals`
-- `/api/v1/display`
-
-A client sees one HTTP surface on `:8080`; the split is internal. Native routes go through the front's own rate limiter, pairing gate and MCP scope check. Forwarded routes are authenticated by the front before they are passed on.
+Every request passes one edge before it reaches a route: the host-name check, the caller's class (on the node, on its own networks, or remote), the rate limiter, the pairing gate and the MCP scope check.
 
 Requests authenticate with the `X-ADOS-Key` header. The key is the pairing key in `/etc/ados/pairing.json` (mode 0600), created when the node is paired. The MAVLink WebSocket on `:8765`, served by `ados-mavlink-router`, uses a short-lived single-use HMAC ticket instead. The full route list and auth rules are on [REST API](/drone-agent/rest-api).
 
@@ -150,7 +141,7 @@ Requests authenticate with the `X-ADOS-Key` header. The key is the pairing key i
 
 The install-time choice decides. The installer's `--profile` flag, or the role picked in the setup wizard, is written to `/etc/ados/profile.conf`. An explicit `agent.profile` in `/etc/ados/config.yaml` overrides it.
 
-Hardware detection is only a fallback seed. When `agent.profile` is `auto` (or unset) and `profile.conf` names no profile, the residual API runs `profile_detect` at boot and writes the result. Its decision is a strict argmax over hardware probes, with a tie broken by the last saved profile and a final default of `drone`. If the probes keep tying, the seed stops and you set the profile with `ados profile set` or the setup wizard. Details are on [Node profiles](/getting-started/node-profiles).
+Hardware detection is only a fallback seed. When `agent.profile` is `auto` (or unset) and `profile.conf` names no profile, `ados-control` probes the hardware at boot and writes the result. The highest score wins. While the probes tie, nothing is written and the probes run again every 30 seconds, until the hardware settles it or you set the profile with `ados profile set` or the setup wizard. Details are on [Node profiles](/getting-started/node-profiles).
 
 ## Next steps
 

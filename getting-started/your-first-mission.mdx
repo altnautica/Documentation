@@ -60,8 +60,8 @@ To try the plan without flying, open **Simulate** in the top navigation. See [Si
 
 ## Send to the drone
 
-1. Connect the drone and pick it in **Vehicle** in the planner bar.
-2. Click **Send to vehicle**, check the mission, geofence and rally points are ticked, then click **Send**. Each item reports **Sent** or **Failed**.
+1. Connect the drone and pick it in the drone list in the planner bar.
+2. Click **Upload to drone**, check that the mission, geofence and rally points are ticked, then confirm. Each item reports whether it was uploaded.
 3. Choose **⋯ › Download from drone** and compare the result with your plan. The waypoints, altitudes and commands should match.
 
 ## Fly the mission
@@ -72,11 +72,11 @@ To try the plan without flying, open **Simulate** in the top navigation. See [Si
   </Step>
 
   <Step title="Arm and take off">
-    Open the drone's **Flight** tab. Use **Arm** (slide to confirm), then **Take Off** (hold to confirm, with the take-off altitude shown in the sheet), or take off by hand in **Alt Hold** or **Loiter**. Check the drone is stable at a few metres.
+    Open the drone's **Flight** tab. Press **Take off**, set the height and hold to confirm. It arms the drone itself, and is refused when the drone is already armed. Or arm and take off by hand in **Alt Hold** or **Loiter**. Check the drone is stable at a few metres.
   </Step>
 
   <Step title="Switch to Auto">
-    Use **Auto**. It is in the skill drawer; add it to an empty skill-bar slot before the flight. The drone flies to the first waypoint and works through the survey, then runs the finish action.
+    On the **Flight** tab, open the **Menu**, choose **Flight modes** and then **Auto**, and slide to confirm. The drone flies to the first waypoint and works through the survey, then runs the finish action.
 
     <Frame caption="A mission running in Auto on the Flight tab.">
       ![Flight tab of a drone flying its mission in Auto, with the route on the map and the active waypoint marked](/images/mission-control/mission-executing.png)
@@ -86,12 +86,12 @@ To try the plan without flying, open **Simulate** in the top navigation. See [Si
   <Step title="Watch and take control if needed">
     Watch altitude, ground speed and battery. To stop the mission:
 
-    - **Pause** pauses the mission and holds the drone in place.
-    - **Loiter** holds position.
+    - Use **Pause** to hold and **Resume** to go on. Without ADOS Pilot, a copter pauses inside its mission, a plane circles in Loiter, and PX4 uses its Hold mode. A hovering ArduPilot VTOL holds in QLoiter, which follows the throttle stick: with the stick down it descends. Mission Control before 0.71.1 could not pause a mission on PX4 or an ArduPilot plane.
+    - On an ArduPilot copter, **Loiter** follows the transmitter's throttle: with that stick down, the drone descends.
     - **Return to Home** flies back to the launch point and lands.
     - **Land** lands where the drone is.
 
-    **Kill Motors** stops the motors in the air and the drone falls. Use it only in an emergency.
+    **STOP** (hold 3 seconds) stops the motors in the air and the drone falls. Use it only in an emergency. Mission Control before 0.71.1 could not stop an ArduPilot plane or VTOL this way without ADOS Pilot: update before you fly one.
   </Step>
 </Steps>
 
@@ -99,7 +99,7 @@ To try the plan without flying, open **Simulate** in the top navigation. See [Si
 
 <CardGroup cols={2}>
   <Card title="Cockpit" icon="gauge" href="/mission-control/cockpit">
-    Skill bar, hotkeys and arming gestures.
+    Flight actions, hotkeys and confirmations.
   </Card>
   <Card title="Mission planning" icon="map" href="/mission-control/mission-planning">
     Every planner section and waypoint command.

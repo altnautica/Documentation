@@ -14,15 +14,15 @@ Navigation installs on one drone at a time. Each drone keeps its own permission 
 
 1. **Choose a mode.** `optical_flow` if the drone has a downward rangefinder, `optical_flow_degraded` if it doesn't. See [Modes and fallback](/drone-agent/navigation-modes).
 2. **Mount and wire the hardware.** A downward camera, plus the rangefinder for `optical_flow`. See [Hardware](/drone-agent/navigation-hardware).
-3. **Check the versions.** The drone runs Drone Agent 0.99.125 or newer (check with `ados version`) and you use Mission Control 0.56.0 or newer.
-4. **Check the board.** The drone's board must be in the extension's board list on the [Extensions catalog](/drone-agent/extensions-catalog#navigation).
+3. **Check the versions.** The drone runs Drone Agent 0.124.21 or newer (check with `ados version`) and you use Mission Control 0.66.0 or newer.
+4. **Check the computer.** Any board the agent supports will do, on 64-bit ARM or x86-64 Linux.
 
 ## Install from Mission Control
 
 1. Open the drone, go to **Agent**, and under **Software** click **Extensions**. A drone with nothing installed shows "No extensions installed on this drone yet."
 2. Pick the source:
-   - **From the registry.** Find **ADOS Navigation** in the list of available extensions and click **Install**. The drone fetches the signed archive itself, so this needs a LAN path from Mission Control to the drone.
-   - **From a file.** Click **Install extension on this drone** (or **Install from file**) and choose a downloaded `.adosplug`. Mission Control sends it over the LAN when it can reach the drone, and through the cloud relay when it can't.
+   - **From the registry.** Find **ADOS Navigation** in the list of available extensions and click **Install**. The drone fetches the signed archive itself, so this needs a direct path (LAN or Tailscale) from Mission Control to the drone.
+   - **From a file.** Click **Install extension on this drone** (or **Install from file**) and choose a downloaded `.adosplug`. Mission Control sends it straight to the drone over the LAN or Tailscale.
 3. Read the review page. It shows the description, compatibility, the permissions, the flight controller parameters the extension expects, the publisher and signer, and the resource impact.
 4. Click **Install**. The button names how many permissions the install grants.
 
@@ -30,7 +30,7 @@ Navigation installs on one drone at a time. Each drone keeps its own permission 
   ![Mission Control install review page for ADOS Navigation with its permissions, details and the Install button that grants 11 permissions](/images/extensions/navigation/install-review.png)
 </Frame>
 
-Progress runs Uploading, Queued, Commanded, Downloading, Verifying, Installing, Enabling, Completed over the cloud relay. A LAN install skips the first four and runs Verifying, Installing, Enabling, Completed.
+Progress runs Verifying, Installing, Enabling, Completed.
 
 The extension is **high** risk because it writes MAVLink that the flight controller fuses for position hold. It requests these permissions:
 
@@ -52,7 +52,7 @@ The CLI prints the plugin id, version, risk and the requested permissions, then 
 
 ## Set the per-drone config
 
-A fresh install starts in mode `off` and sends nothing to the flight controller. Write the config through the agent's plugin config route. On the drone itself no key is needed:
+A fresh install starts in mode `off` and sends nothing to the flight controller. Set it up on the **Navigation** page of the drone's **Agent** tab, or write the config through the agent's plugin config route. On the drone itself no key is needed:
 
 ```bash
 BASE=http://127.0.0.1:8080/api/plugins/com.altnautica.navigation/config
@@ -60,33 +60,29 @@ BASE=http://127.0.0.1:8080/api/plugins/com.altnautica.navigation/config
 curl -X PUT -H "Content-Type: application/json" $BASE \
   -d '{"key": "mode", "value": "optical_flow"}'
 curl -X PUT -H "Content-Type: application/json" $BASE \
-  -d '{"key": "firmware", "value": {"type": "ardupilot"}}'
+  -d '{"key": "firmware.type", "value": "ardupilot"}'
 curl -X PUT -H "Content-Type: application/json" $BASE \
-  -d '{"key": "rangefinder", "value": {"topology": "fc", "driver": "fc_relay"}}'
+  -d '{"key": "rangefinder.topology", "value": "fc"}'
 
 curl -s $BASE
 ```
 
-From another machine on the LAN, send the same requests to `http://192.168.1.50:8080/...` with `-H "X-ADOS-Key: $ADOS_KEY"`. An object value such as `rangefinder` replaces the whole object, so send every field you want to keep.
+From another machine on the LAN, send the same requests to `http://192.168.1.50:8080/...` with `-H "X-ADOS-Key: $ADOS_KEY"`. Every setting is one flat key with a single value, which the agent checks against its range. `null` clears a key, so its default applies again. Settings an older version stored as nested objects are moved to the flat keys the first time the current version starts.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `mode` | `off` | `off`, `optical_flow` or `optical_flow_degraded`. |
+| `mode` | `off` | `off`, `optical_flow`, `optical_flow_degraded` or `external_nav` (see [External navigation](/drone-agent/navigation-external-nav)). |
 | `active` | `true` | Written by the **Engage** Skill. `false` idles the plugin: nothing is sent to the flight controller. |
 | `flow_quality_min` | `50` | Flow quality gate, 0 to 255. Below it the estimator reports `degraded` and the flow pre-arm check blocks. |
 | `outdoor` | `false` | Allows the GPS height rung in `optical_flow_degraded`, measured from the first good 3D fix. Leave it off indoors. |
 | `firmware.type` | `ardupilot` | `ardupilot`, `px4` or `inav`. Picks the flow message (`OPTICAL_FLOW` for ArduPilot and iNav, `OPTICAL_FLOW_RAD` for PX4) and the parameter card on the Navigation page. |
 | `rangefinder.topology` | `fc` | `fc`, `companion` or `none`. |
-| `rangefinder.driver` | `fc_relay` | `fc_relay` or `tfluna_uart`. |
-| `rangefinder.device` | none | Serial device for the TF-Luna, for example `/dev/ttyUSB0`. |
+| `rangefinder.device` | `/dev/ttyUSB0` | Serial device of a TF-Luna wired to the companion. |
 | `rangefinder.baud` | `115200` | TF-Luna baud rate. |
 | `camera.orientation` | `auto` | `downward` or `auto` for both optical-flow modes. `forward` or `side` is rejected and leaves the plugin disengaged. |
-| `camera.camera_id` | empty | The vision-host camera id the flow reads, for example the downward camera. Empty takes frames from every captured camera; set it when the vision host captures more than one. The Navigation page's camera row shows it. |
-| `camera.device_path` | `/dev/video0` | Shown on the Navigation page's camera row while `camera.camera_id` is empty. It does not select the camera. |
-| `camera.bus_type` | `uvc` | `uvc` or `csi`. |
-| `camera.width`, `camera.height`, `camera.fps` | `640`, `480`, `30` | The expected stream. Frames come from the vision bus at the size the vision host captures. |
+| `camera.camera_id` | `auto` | The vision-host camera id the flow reads, for example the downward camera. `auto` takes frames from every captured camera; set it when the vision host captures more than one. The Navigation page's camera row shows it. |
 
-The plugin checks its stored config once a second. When a value changes, it exits and its unit restarts it on the new config within a few seconds. A config naming an unknown mode or a sideways camera in an optical-flow mode is rejected, and the plugin runs disengaged.
+The plugin checks its stored config once a second. When a value changes, it exits and its unit restarts it on the new config within a few seconds. In flight, a change (turning the extension off included) never cuts a position the flight controller is flying on: in `external_nav` the flight controller is first switched to its fallback source set, and the change applies once it confirms. With no usable fallback, no confirmation, or optical flow in use, the change waits for the disarm and the Diagnostics card says why. The LiDAR service's own settings always wait for the disarm. A config naming an unknown mode or a sideways camera in an optical-flow mode is rejected, and the plugin runs disengaged.
 
 ## Enable the extension
 
@@ -100,7 +96,7 @@ Engaging Navigation changes how the flight controller estimates position. Read [
 
 ## What you have now
 
-- The plugin runs as its own sandboxed unit on the drone, with up to 512 MB RAM, 80% of a CPU core and 24 processes.
+- The plugin runs as its own sandboxed unit, with up to 320 MB RAM, 80% of a CPU core and 64 processes on a drone (768 MB, two cores and 512 processes on a Visor).
 - In an optical-flow mode it sends flow to the flight controller at the camera frame rate once frames and a scale source are available.
 - The Navigation page shows the mode, the sensors, the estimator state, flow health and the pre-arm checks.
 

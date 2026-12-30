@@ -1,0 +1,265 @@
+---
+title: "Run a fleet over a Wi-Fi router"
+sidebarTitle: "Fleet router"
+description: "Connect a ground station by Ethernet to an ordinary Wi-Fi router or outdoor access point, and let up to 24 drones join over it with one join file."
+icon: "router"
+keywords: ["ados", "ground station", "fleet", "router", "access point", "join file", "ethernet", "dhcp"]
+---
+
+A ground station can run its fleet over your own Wi-Fi router. The station is on the router by Ethernet. The drones join the router's Wi-Fi, find the station there and register with it. Video, telemetry, detections and commands then work as they do on the station's own [hotspot](/ground-agent/fleet-hotspot).
+
+```mermaid
+%%{init: {'theme': 'dark'}}%%
+flowchart LR
+    D1["Drone 1"] -.->|Wi-Fi| AP["Router or access point"]
+    D2["Drone 2"] -.->|Wi-Fi| AP
+    AP -->|Ethernet| GS["Ground station"]
+    GS --> MC["Mission Control"]
+```
+
+## Router or hotspot
+
+| Use | When |
+|---|---|
+| **Hotspot** | You want nothing but the PC and its USB adapters. The station runs the network itself. |
+| **Fleet router** | You have a good router or an outdoor access point, want its antennas on a mast away from the PC, or have no adapter that can host a hotspot. |
+| **Both** | Some drones join one and some the other. See [Use both at once](#use-both-at-once). |
+
+The fleet still has 24 slots in total, whichever networks you use.
+
+<Warning>
+Range, and how many drones one access point carries, depend on the access point, its antennas, the channel and the site. We have no measured figures for this setup. Try it on site with propellers off, add drones a few at a time, and check the picture at the distance you need before you fly.
+</Warning>
+
+## What the network needs
+
+| Item | Requirement |
+|---|---|
+| Addresses | The router hands them out by DHCP. An access point that only passes traffic on needs a router beside it that does. |
+| Network | A private network with the mask `255.255.255.0`, for example `192.168.50.0/24`. Not `192.168.4.x` or `192.168.7.x`: the station uses those for its hotspot and USB. |
+| Ground station | Connected by Ethernet. Reserve its address in the router, so that it stays the same. |
+| Security | WPA2, or mixed WPA2/WPA3, with a passphrase of 8 to 63 characters. WPA3-only, Enterprise and open networks do not work. |
+| Wi-Fi name | 1 to 32 characters, and visible. Drones do not find a hidden name. |
+| Isolation | Guest network and client isolation off. They keep the drones from reaching the station. |
+| Several access points | The same name and passphrase on all of them, all on the same network. |
+| Channels | 5 GHz only, on fixed channels. An access point that changes its channel by itself cuts its drones off for a moment. Give neighbouring access points different channels. |
+
+If the station also has a long-range radio on 5 GHz, keep the access points clear of its channel. The radio uses 149 unless you changed it; see [Channel groups](/ground-agent/fleet-hotspot#add-long-range-radios). Your country decides which channels and power you may use; see [Regulatory](/operations/regulatory).
+
+## Set it up
+
+<Steps>
+  <Step title="Connect the ground station">
+    Run a cable from the PC to the router, and reserve the PC's address in the router's DHCP settings. The examples here use `192.168.50.10`.
+  </Step>
+  <Step title="Pair the ground station">
+    [Pair it with Mission Control](/mission-control/connecting) and [set its dashboard PIN](/operations/hardening#set-the-dashboard-pin) before the router carries anyone else. Whoever reaches an unpaired station first can claim it or set its PIN. An unpaired station therefore makes no join file for the router.
+
+    Do both on the station's own computer, at `http://localhost:8080` or in Mission Control running on it. See [Keep the network to the fleet](#keep-the-network-to-the-fleet).
+  </Step>
+  <Step title="Enter the router">
+    Give the station the router's Wi-Fi name and passphrase:
+
+    <Tabs>
+      <Tab title="Mission Control">
+        Open the ground station, choose the **Network** tab and fill in the **Fleet router** card: the Wi-Fi name and the passphrase. Then switch it on. If the PC has several wired ports, choose the one the router is on.
+      </Tab>
+      <Tab title="Dashboard">
+        Open **Settings → Network** on the station's own dashboard and fill in the same form under **Fleet router**.
+      </Tab>
+      <Tab title="Command line">
+        Put the passphrase on the first line of a file, then run:
+
+        ```bash
+        sudo ados network router set --ssid NAME --pass-file FILE
+        ```
+
+        On a PC with several connected wired ports, add `--port MAC` with the MAC address of the port the router is on.
+      </Tab>
+      <Tab title="Installer">
+        Set it during the install, for a station with no screen:
+
+        ```bash
+        curl -sSL https://raw.githubusercontent.com/altnautica/ADOSDroneAgent/main/scripts/install.sh | \
+          sudo bash -s -- --profile ground_station --country US \
+          --fleet-router-ssid NAME --fleet-router-pass-file FILE
+        ```
+
+        Use your own two-letter country code. The station still has to be paired before it makes a join file for the router.
+      </Tab>
+    </Tabs>
+
+    On a desktop PC, switching the router on also opens the station to the local network (`host.share_on_lan`), because the drones have to reach it to register. Switching the router off does not close it again. To close it, turn off **Share on the local network** in Mission Control, under the station's **Agent** tab, **Security**. Leave it on while drones use the router or the hotspot.
+  </Step>
+  <Step title="Check it">
+    ```bash
+    sudo ados network router show
+    sudo ados doctor
+    ```
+
+    `show` prints the station's address on the router, or the problem that keeps drones from using it. Reserve exactly that address in the router.
+  </Step>
+</Steps>
+
+`sudo ados network router off` switches it off. The name and the passphrase are kept. Drones that joined over the router lose their Wi-Fi link to the station until you switch it on again.
+
+The passphrase is stored in `/etc/ados/fleet-router-passphrase`, which only root can read. No page, command or API answer shows it again. The other settings are on [Configuration](/drone-agent/configuration#fleet-router).
+
+## Keep the network to the fleet
+
+Mission Control talks to the ground station over plain HTTP on the local network. Someone on the router's network who gets between the two, by faking an address or copying the access point, can read the station's key and take the station over.
+
+- Use a router for the fleet only, with a passphrase nobody else has.
+- Pair and manage the station from its own computer (`http://localhost:8080`, or Mission Control on it), over its [Tailscale HTTPS address](/drone-agent/remote-access), or by a cable on a separate port.
+- Change the router's passphrase after you lose a drone's card or a join file. Enter the new one on the station and make a new join file for every drone.
+
+The link between the station and the drones is signed in both directions, so it is not affected. The video and telemetry on it can be read.
+
+An unpaired station that already has the router's passphrase and has made a join file cannot be paired from the router's network. Pair it from its own computer at `http://localhost:8080`, over Tailscale or over USB.
+
+## Add drones
+
+<Steps>
+  <Step title="Make the join file">
+    <Tabs>
+      <Tab title="Mission Control">
+        Open the ground station, choose the **Links** tab, then **Add drones**. If both networks are ready, choose the router. Then choose **Make join file**.
+      </Tab>
+      <Tab title="Dashboard">
+        Open **Links** on the station's own dashboard and choose **Add drones**.
+      </Tab>
+      <Tab title="Command line">
+        ```bash
+        sudo ados fleet invite --network router --out /media/usb/ados-join.json
+        ```
+
+        Without `--network`, the file is for the router while the router is switched on, and for the hotspot otherwise.
+      </Tab>
+    </Tabs>
+
+    A new file ends the previous one, whichever network that one was for. Drones that already joined are not affected.
+  </Step>
+  <Step title="Copy it to the cards">
+    Put each SD card in your computer and copy `ados-join.json` to its boot partition (`bootfs` on Raspberry Pi OS). On a drone you are installing now, pass the file to the installer with `--join-file`. Both ways are described on [Run a fleet from one PC](/ground-agent/fleet-hotspot#add-drones).
+  </Step>
+  <Step title="Power on">
+    Each drone joins the router's Wi-Fi, registers with the station and takes a fleet slot from 1 to 24. It keeps trying while the router or the station is off. Watch the drones arrive in the **Add drones** window, or run `sudo ados fleet list`.
+  </Step>
+</Steps>
+
+<Warning>
+The join file holds the router's passphrase in plain text. Anyone with a copy can join your network and add a drone to the fleet. Use a router, or a Wi-Fi name, that serves the drones only, and delete your copies when the drones have joined. See [Hardening](/operations/hardening#the-fleet-join-file).
+</Warning>
+
+A drone needs a new file after you change the router's name or passphrase. The station warns you and says how many drones that is.
+
+## Use both at once
+
+The hotspot and the router can run at the same time. A drone uses the network its join file was made for, so make one file, let its drones join, then make the file for the other network. A new file ends the one before it.
+
+In Mission Control the **Links** tab shows the router beside the hotspots: its name, the station's address, and the drones on each access point. In the drone list these drones have **Router** as their link. The router and the access points decide which one a drone is on, and **Rebalance** leaves these drones alone.
+
+To move a drone from the router to a hotspot, copy a new join file for the hotspot to it. The station cannot move it for you and refuses with `E_ON_ROUTER`.
+
+## When the station's address changes
+
+A drone reaches the station at the address it was given when it joined. If the router gives the station another one, the station tells every drone it can reach, and the drones keep the new address. You do not need new join files for them.
+
+The station also shows this warning, with the two addresses:
+
+```text
+This computer's address on the router changed from 192.168.50.10 to 192.168.50.11. Reserve 192.168.50.10 for it in the router.
+```
+
+Do reserve the address. A drone that was off or out of range when it changed may not hear about it, and a join file made before the change still names the old address. If you decide to keep the new address, make a new join file for the drones that have yet to join.
+
+## Automatic quality
+
+The station lowers the video quality of drones out of focus when the link gets bad, and raises it again when it has been good for a while. On its own hotspot it reads how busy the radio is. It cannot read that from your router, so it judges by two things it can see itself:
+
+- how long a drone takes to answer, and whether it answers at all;
+- how old the last picture from the drone is.
+
+If one drone does badly, only that drone steps down. If several drones on the same access point do badly at once, all drones out of focus on that access point step down together. A quality you fixed by hand stays as it is.
+
+The station does not move drones between Wi-Fi and the long-range radio because the router is busy. A drone that also has a radio still moves to it when its Wi-Fi link is lost, and comes back when Wi-Fi is steady again, as described under [When a link is lost](/ground-agent/fleet-hotspot#when-a-link-is-lost).
+
+## Set it over REST
+
+```bash
+curl http://localhost:8080/api/v1/ground-station/network/fleet-router
+
+curl -X PUT http://localhost:8080/api/v1/ground-station/network/fleet-router \
+  -H "Content-Type: application/json" \
+  -d '{"enabled": true, "ssid": "Field", "passphrase": "correct-horse-battery"}'
+```
+
+| Field | Rule |
+|---|---|
+| `enabled` | `true` needs a name and a passphrase, sent now or saved before |
+| `ssid` | The router's Wi-Fi name, 1 to 32 bytes. Empty leaves it unchanged |
+| `passphrase` | 8 to 63 characters. Empty leaves it unchanged. Never returned |
+| `interface` | The MAC address of the wired port. Empty chooses it automatically |
+
+Omit a field to leave it unchanged. Both calls answer with the router as the station sees it:
+
+```json
+{
+  "addr": "192.168.50.10",
+  "enabled": true,
+  "iface": "eno1",
+  "interface": "",
+  "passphrase_set": true,
+  "ports": [{"addr": "192.168.50.10", "mac": "02:00:00:00:00:0a", "name": "eno1"}],
+  "problem": null,
+  "ssid": "Field",
+  "warnings": []
+}
+```
+
+`problem` says why drones cannot use the router, and `warnings` what else needs your attention. Settings that cannot work are refused with `400` `E_ROUTER_INVALID_CONFIG`. A failed save answers `500` `E_ROUTER_SAVE_FAILED` and changes nothing.
+
+## Troubleshooting
+
+Start with `sudo ados network router show` and `sudo ados doctor` on the station.
+
+| Message | What it means | What to do |
+|---|---|---|
+| `The router is not set up. Enter its Wi-Fi name and passphrase first.` | The name or the passphrase is missing. | [Enter the router](#set-it-up). |
+| `No wired port has an address from the router. Check the cable between the router and this computer.` | The cable is out, the router is off, or it handed out no address. | Check the cable and the router's DHCP. If you chose a port by hand, check that the cable is in that one. |
+| `Several wired ports are connected. Choose the one the router is on.` | The station cannot tell which port leads to the router. | Choose the port in the **Fleet router** card, or run `sudo ados network router set` with `--port MAC`. |
+| `The router's network has to use the mask 255.255.255.0.` | The router uses a larger or smaller network. | Change the mask in the router's LAN settings. |
+| `The router uses addresses this ground station needs for itself (192.168.4.x and 192.168.7.x). Give the router another network.` | The router's network is the same as the station's hotspot or USB network. | Change the router's LAN network, for example to `192.168.50.0/24`. |
+| `This computer answers only itself, so no drone can register. Switch the router off and on again to open it to the network.` | The station runs on a desktop PC, and **Share on the local network** was turned off. | Switch the router off and on again, or turn that setting on. |
+| `Pair this ground station first. Anyone on the router's network could take it over otherwise.` | The station makes no join file for the router while it is unpaired. | [Pair it](/mission-control/connecting), then make the file. |
+| `This computer's address on the router changed from … to …. Reserve … for it in the router.` | The router gave the station a new address. | Reserve the old address, then restart the router or reconnect the cable. |
+| `The … drones that joined before this change cannot reach the router any more. Create a new join file and copy it to each of them.` | You changed the name or the passphrase. | Make a new join file for those drones. |
+| `A drone joins the fleet over the ground station's hotspot or its router.` | The drone's request came from another network, or the router is switched off on the station. | Switch the router on, and check that the drone and the station have addresses in the same network. |
+| `Waiting for the network ….` | The drone has the join file but is not on that Wi-Fi yet. | Check that the access point is on, its name is visible, it offers 5 GHz and WPA2, and the passphrase is right. The message goes on when the drone knows more: `It is not in range.`, or `The drone moves to it once it is disarmed.` |
+| `Not on the network … now.` | The drone has joined the fleet before and has lost the Wi-Fi. | Check the access point and the distance. If the drone does not come back, see [below](#a-drone-stays-on-another-wi-fi). |
+| `The network did not take this drone. Check its Wi-Fi password in the ground station's settings and copy a new join file.` | The access point refused the passphrase in the join file. | Correct the passphrase on the station, then make a new join file and copy it to the drone. |
+| `On the network …, but the ground station's address … is not on it. Copy a new join file to the drone.` | The router's network has changed since the file was made, or another network has the same name. | Make a new join file and copy it to the drone. |
+| `No answer from the ground station at …. If it has another address now, reserve … for it in the router, or copy a new join file to the drone.` | The drone is on the Wi-Fi, but the station is off, has another address or cannot be reached. | Check that the station is on, and reserve the address the message names. Otherwise make a new join file. |
+
+If a drone is on the Wi-Fi but never appears in the fleet, look for a guest network or client isolation in the router and in every access point. Messages about the join file itself, such as an expired one, are listed under [Run a fleet from one PC](/ground-agent/fleet-hotspot#troubleshooting).
+
+### A drone stays on another Wi-Fi
+
+A drone that has joined and then loses the router while another saved Wi-Fi is in range goes to that one, and stays there until it restarts. Remove such networks from the drones before you fly: open the drone's dashboard, **Settings → Network**, and forget them under **Wi-Fi**.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Run a fleet from one PC" icon="tower-broadcast" href="/ground-agent/fleet-hotspot">
+    The station's own hotspot, the video wall, removing drones and long-range radios.
+  </Card>
+  <Card title="Ground station tabs" icon="satellite-dish" href="/mission-control/ground-station-panel">
+    Links, radio, network and carried drones in Mission Control.
+  </Card>
+  <Card title="CLI reference" icon="terminal" href="/drone-agent/cli-reference#ados-network">
+    Every `ados network router` and `ados fleet` command.
+  </Card>
+  <Card title="Hardening" icon="shield" href="/operations/hardening">
+    What a join file allows, and what to do when one is lost.
+  </Card>
+</CardGroup>

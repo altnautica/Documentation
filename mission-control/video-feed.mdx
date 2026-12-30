@@ -1,69 +1,97 @@
 ---
 title: "Mission Control video"
 sidebarTitle: "Video feed"
-description: "Where live video appears in Mission Control, the Auto, LAN Direct, P2P MQTT and Off transports, the video card controls and troubleshooting."
+description: "Where live video appears in Mission Control, the Auto, LAN Direct and Off transports, video over Tailscale, the video card controls and troubleshooting."
 icon: "video"
 ---
 
 Mission Control plays live H.264 video from a Drone Agent over WebRTC. The agent encodes with the board's hardware encoder when one is present, and falls back to software libx264 otherwise. Encoder and camera settings are per node; see [Video pipeline](/drone-agent/video-pipeline).
 
 <Frame caption="The video card with the transport switcher open.">
-  ![Mission Control video card showing live demo video and the transport menu with Auto, LAN Direct, P2P MQTT and Off](/images/mission-control/video-transport.png)
+  ![Mission Control video card showing live demo video and the transport menu](/images/mission-control/video-transport.png)
 </Frame>
 
 ## Where video appears
 
-- **Flight tab**: video under the HUD, full screen in immersive mode. A drone with several cameras shows stream tabs (keys 1 to 9) and a picture-in-picture inset (key P). See [Flight tab](/mission-control/cockpit#layout).
+- **Flight tab**: video under the data layers, full screen with **Full screen**. A drone with several cameras lets you pick one (keys 1 to 9) and a picture-in-picture inset (key P). See [Flight tab](/mission-control/cockpit#layout).
 - **Overview tab**: a video card for the drone, with the transport switcher.
 - **Ground station Overview**: a video card for the drone the ground station receives.
-- **Grid view**: a live tile per node, up to four playing at once.
-- **Swarm view**: a video rail for the selected hero drone.
+- **Grid view**: the video wall. Every tile you can see plays. See [Dashboard](/mission-control/dashboard#grid).
+- **Swarm view**: a video rail for the drones in focus.
 
 ## Transports
 
-The video card's transport switcher has four options:
+The video card's transport switcher has three options:
 
 | Option | What it does |
 |---|---|
-| **Auto (best of LAN, P2P)** | The default. Tries LAN Direct, then P2P MQTT. |
-| **LAN Direct** | WebRTC (WHEP) straight to the agent on your network. Unavailable with **No agent on LAN**. |
-| **P2P MQTT** | WebRTC with the offer and answer relayed through the MQTT broker; media still flows peer to peer. Needs a paired agent; unavailable with **Agent not paired**. |
+| **Auto** | The default. Tries direct WebRTC to the agent, then HLS from the same agent. |
+| **LAN direct** | WebRTC (WHEP) straight to the agent, on your network or over your tailnet. Unavailable when Mission Control has no direct path to the agent. |
 | **Off** | No video. |
 
-The pill on the card shows the active transport (for example **AUTO · LAN DIRECT**), the link latency, and states such as **CONNECTING…**, **RETRYING IN {n}s** or **AUTO · FAILED**. Your choice persists across sessions.
+The pill on the card shows the active transport (for example **Auto · LAN direct**), the link latency, and states such as **Connecting**, **Retrying in {n} s** or **Last attempt failed**. Your choice persists across sessions.
+
+Video always comes straight from the agent. There is no relay server in the path.
 
 ### Auto cascade
 
-1. **LAN Direct**, with a 10 second timeout. Skipped when Mission Control is served over HTTPS, because the page cannot fetch the agent's plain-HTTP endpoint.
-2. **P2P MQTT**, with a 35 second timeout (broker connect, answer and first frame).
-3. If both fail, the pill reads **AUTO · FAILED** and the menu shows each transport's error.
+1. **WebRTC (WHEP)** to the agent's address, with a 10 second timeout.
+2. **HLS** from the same address, when WebRTC cannot form a media path (for example over some tailnet or cellular paths). HLS adds a few seconds of latency.
+3. If both fail, the pill says that the last attempt failed and the menu shows each transport's error.
 
-There is no cloud video rung in the cascade. On networks that block peer-to-peer (for example symmetric NAT on some cellular carriers), P2P MQTT fails; use a network without symmetric NAT.
+### Over Tailscale
+
+For a node published on your tailnet, WHEP and HLS ride the node's HTTPS address, for example `https://drone-1.example-tailnet.ts.net/whep`. The agent offers its Tailscale address as a WebRTC candidate. See [Remote access](/mission-control/remote-access).
 
 ### LAN Direct
 
 Mission Control uses the WHEP URL the agent advertises, served on the agent's port 8080 at `/whep` (or `/whep?camera=<id>` for a specific camera), and sends the pairing key with the request. For a drone at `192.168.1.50` the URL is `http://192.168.1.50:8080/whep`.
 
-### Full-rate video while you watch
+### Full quality while you watch
 
-A drone that shares the WFB radio channel boots on the low-rate `thumbnail` profile (320x180 at 1 fps), so a fleet powering up together does not flood the channel. When you open a detail view of that drone over LAN Direct (the Overview video card, the Cockpit, or a feed on its Agent tab), Mission Control asks the agent for the full-rate `hero` profile with a 30-second lease and renews it every 15 seconds. About 5 seconds after the last of those views closes, it releases the lease and the drone returns to its base profile. A closed or crashed tab simply stops renewing, so the lease lapses on its own. Grid tiles never take a lease, and a ground station is never promoted. The lease call is `POST /api/video/profile`; see [Video pipeline](/drone-agent/video-pipeline).
+A drone streams a smaller picture until someone looks at it closely, so a fleet does not fill the channel. The sizes are in [Video tiers](/drone-agent/video-pipeline#video-tiers).
+
+- **Drone paired directly.** When you open a detail view over LAN Direct (the Overview video card, the Cockpit, or a feed on its Agent tab), Mission Control asks the drone for the `main` tier with a 30-second lease and renews it every 10 seconds. About 5 seconds after the last of those views closes it releases the lease, and the drone returns to its base tier. A closed or crashed tab stops renewing, so the lease ends on its own. The call is `POST /api/video/tier`; see [REST API](/drone-agent/rest-api#video-tier).
+- **Drone of a ground station's fleet.** Mission Control plays the picture from the station and asks the station to put the drone in focus. The station limits how many drones are in focus at once, and one more takes the place of the drone focused longest.
+
+The smaller picture keeps playing until the full one arrives. If that takes more than 5 seconds, the tile says **High quality unavailable** and tries again.
 
 ### ICE
 
-The agent's WebRTC media uses UDP port 8189 on every interface. On the LAN profile it offers host candidates only. The cloud-relay profile adds five STUN servers (`stun.l.google.com`, `stun1.l.google.com` and `stun2.l.google.com` on 19302, `stun.cloudflare.com` and `global.stun.twilio.com` on 3478) and a TCP candidate on 8189. Candidate gathering times out after 2 seconds.
+The agent's WebRTC media uses UDP port 8189 on its LAN interfaces and its Tailscale interface, with host candidates only. Candidate gathering times out after 2 seconds.
 
 Expected latency per path is on [Video stack](/architecture/video-stack).
 
 ## Video card controls
 
 - **Capture screenshot**: saves a still frame.
-- **Start recording** / **Stop recording**: records the stream in the browser, with a REC indicator in the frame.
+- **Start recording** / **Stop recording**: records the stream in the browser, with a REC indicator in the frame. When the picture drops, the file so far is saved and a new one starts when the picture returns.
+- **Diagnose video**: finds the stage where the video stops. See [Diagnose video](#diagnose-video).
 - **Picture in picture**: the browser's floating video window.
 - **Enter fullscreen** / **Exit fullscreen**.
 - **Reconnect video**.
-- **Pop out video**: opens the video in its own window.
+- **Pop out video**: opens the drone's video in its own browser window, in full quality.
 
-The Cockpit's **REC** records video and telemetry together as a flight recording.
+The Cockpit's **REC** records video and telemetry together as a flight recording. Its tooltip shows the two apart, because telemetry keeps recording while the video waits for its picture.
+
+## Frozen picture
+
+When no new frame arrives for 3 seconds, a band across the picture says it is frozen. After 7 seconds Mission Control dials the video again, and keeps trying. A picture is judged by its decoded frames only, so data that still arrives does not hide a stuck one. A hidden tab is not judged.
+
+One status report without video does not end a playing picture: it is held for about 9 seconds, so a short radio fade passes.
+
+## Diagnose video
+
+**Diagnose video** asks the node to check each stage of its video path and names the one where the video stops, with what to check there. It takes a few seconds.
+
+| Node | Stages |
+|---|---|
+| Drone | **Camera and encoder**, **Radio transmitter** |
+| Ground station | **Radio receiver**, **Video server** |
+
+For a drone reached through a ground station, both nodes are checked when this browser is paired with the station. Each stage reads **Working**, **No video**, **Not confirmed** or **Waiting for an earlier stage**. Below them, a chart shows the radio's signal and packet loss over the last five minutes: on a ground station for the video coming down, on a drone for the control link going up.
+
+The same check runs on the node with [`ados diag video`](/drone-agent/diagnostics#ados-diag-video).
 
 ## On a ground station screen
 
@@ -73,13 +101,13 @@ For an HDMI screen on a ground station, use the agent's own on-box cockpit at `h
 
 <AccordionGroup>
   <Accordion title="The pill shows AGENT VIDEO STOPPED or the video is black">
-    On the agent, run `ados diag video` and check that a camera is detected and the video service is running. See [Video pipeline](/drone-agent/video-pipeline).
+    Click **Diagnose video** on the card, or run `ados diag video` on the agent. Check that a camera is detected and the video service is running. See [Video pipeline](/drone-agent/video-pipeline).
   </Accordion>
   <Accordion title="LAN Direct is unavailable">
-    Mission Control has no reachable agent on the LAN for this drone, or the page is served over HTTPS. Pair the agent by hostname or IP from a page served over plain HTTP, or use the desktop app.
+    Mission Control has no direct path to this agent. On an HTTPS page in a browser other than Chrome, plain LAN addresses are blocked: use the desktop app, a copy served over plain HTTP, or the node's Tailscale HTTPS address.
   </Accordion>
-  <Accordion title="P2P MQTT fails">
-    The agent must be paired to your account and the MQTT broker reachable from both ends. Symmetric NAT blocks the peer-to-peer media path.
+  <Accordion title="Video plays only as HLS">
+    WebRTC could not form a media path, often over cellular or some tailnet paths. Check that UDP 8189 is not blocked between you and the node. HLS keeps working with a few seconds more latency.
   </Accordion>
   <Accordion title="High latency on LAN Direct">
     Check for Wi-Fi congestion and the node's encoder settings. Compare against the figures on [Video stack](/architecture/video-stack).

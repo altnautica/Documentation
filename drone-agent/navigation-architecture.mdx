@@ -49,7 +49,7 @@ extensions/navigation/
 2. Register MAVLink component 198 as kind `vio`. The registration needs the `mavlink.component.vio` permission, which the manifest requests.
 3. Subscribe to the flight controller streams the modes need. A refused subscription is recorded in `degradedReasons`.
 4. Start the ticks: TIMESYNC (1 Hz), the companion `HEARTBEAT` (1 Hz), the health publish (1 Hz), and `MAV_CMD_SET_MESSAGE_INTERVAL` requests for `RAW_IMU` at 100 Hz and `DISTANCE_SENSOR` at 20 Hz, repeated every 30 s so a flight controller reboot does not drop them.
-5. Run the estimator on every frame pair from the vision frame bus. While the plugin reads frames, the vision tap holds a hero lease on the video encoder, so a drone on the thumbnail profile still encodes at the hero frame rate. The lease has no expiry and ends when the engine detaches.
+5. Run the estimator on every frame pair from the vision frame bus. While the plugin reads frames, the vision tap holds a lease on the video encoder for the smallest [video tier](/drone-agent/video-pipeline#video-tiers) that gives the vision engine its frame size and rate (`low` for the default 640 pixels at 10 fps), so a drone on `thumb` still encodes enough frames. The lease has no expiry and ends when the engine detaches. A camera that the vision engine captures itself needs no tap and no lease.
 
 ## The estimator contract
 
@@ -134,7 +134,7 @@ A converged estimator makes the companion active. A 2 s `degraded` or `failed` s
 
 ## The navigation heartbeat
 
-Once a second the plugin publishes a `navigation` block through `ctx.telemetry.extend`. Losing frames or getting them back publishes the block at once instead of waiting for the next tick. Keys are camelCase end to end; a snake_case key is dropped at the cloud relay.
+Once a second the plugin publishes a `navigation` block through `ctx.telemetry.extend`. Losing frames or getting them back publishes the block at once instead of waiting for the next tick. Keys are camelCase end to end; a snake_case key is dropped.
 
 ```json
 {

@@ -15,17 +15,17 @@ The cockpit can arm, take off, land, return and cut the motors. Read [Safety](/o
 
 - From a browser on the same network: `http://<node>:8080/cockpit/`.
 - On a ground station's HDMI output, the kiosk opens it full screen with `?kiosk=1`.
-- From the dashboard Home screen, the **Enter Cockpit** banner.
+- From the dashboard Home screen, the **Open the cockpit** banner.
 
 On the node itself and on its first-boot networks the cockpit opens directly. From another machine on the LAN a node with an access PIN shows a notice with a PIN form; the PIN mints a short-lived session for that browser.
 
 ## Screens
 
-The menu rail lists the screens the node's profile, ground-station role and flight-controller family allow. Each profile opens on its own home screen.
+The menu lists the screens the node's profile, ground-station role and flight-controller family allow. Each profile opens on its own home screen.
 
 | Screen | Profiles | What it does |
 |---|---|---|
-| **Feed** | all; home on `drone` and `ground_station` | Live video with the HUD, target layer, Skill Bar, minimap and radar. |
+| **Feed** | all; home on `drone` and `ground_station` | Live video with the data layers, the flight actions, the map card and the readouts. |
 | **Node** | `workstation`, `compute`; home there | Reconstruct node jobs, products, sessions and perception-offload status. |
 | **Capture** | `visor`; home there | The Capture extension's session. |
 | **Link** | all | The WFB radio link: signal, loss, bitrate, FEC, channel, TX power, the quality trace and the radio pair state. |
@@ -43,7 +43,7 @@ The menu rail lists the screens the node's profile, ground-station role and flig
 | **Extensions** | all | Running extensions with their tabs and panels; install from a file or URL with a permission and risk review, and remove. |
 | **Params** | `drone`, `visor`, with a MAVLink flight controller | Flight-controller parameters with metadata. Writes are refused while armed. |
 | **MSP** | `drone`, `visor`, with an MSP flight controller | Betaflight and iNav settings and the CLI. Save-and-reboot is guarded. |
-| **Settings** | all | Every agent setting: a curated set (profile, network, radio, mesh, display, cloud, vision, camera, system) plus the complete raw tree, plus the cockpit's own appearance. |
+| **Settings** | all | Every agent setting: a curated set (profile, network, radio, mesh, display, remote access, vision, camera, system) plus the complete raw tree, plus the cockpit's own appearance. |
 
 Every action that can cut access or change how the aircraft flies (unpair, reboot, restart, region apply, TX power, MSP save, extension removal, a network join) sits behind a guarded button or a slide-to-confirm. Leaving a screen with unsaved edits asks first.
 
@@ -71,11 +71,15 @@ Extensions' panels receive the theme through `theme.changed`, so they follow it.
 
 ## The Feed
 
-Layers, bottom to top: the video, extension `video.overlay` frames, the host target layer, the instrument HUD, then the controls (stream tabs, alert stack, Skill Bar, safety band, right rail).
+Layers, bottom to top: the video, extension `video.overlay` frames, the host target layer, the instrument HUD, then the controls: the top bar, the flight actions at the left, the camera controls at the right, the map and radar card, the readouts and the skills button. The layout, the actions and their confirmations are the same as on the [Flight tab](/mission-control/cockpit#layout) in Mission Control.
+
+**Pause without ADOS Pilot.** Pause and HOLD hold a copter inside its mission; every other vehicle changes to its holding mode, as in [Mission Control](/mission-control/cockpit). **Resume** goes back into the mission. During a flight controller failsafe both are refused. Before Drone Agent 0.129.5, a plane or a PX4 vehicle refused Pause on this screen and flew on: update before you fly one from it.
 
 - **Stream tabs and PiP.** Each camera leg is a tab. A picture-in-picture inset shows a second leg (the downward camera by default) with its own target layer; its header swaps it with the main video.
-- **Safety band.** Always visible at the top: node name, arm state, flight mode, battery with time to reserve, the [navigation-source chip](#navigation-source-chip), link, video, the pilot in command when reported, preflight checks, the recording and flight timers, and a guarded Kill. Every chip pairs its colour with text.
-- **Skill Bar.** Built-in flight skills plus the skills extensions declare, such as Follow-Me. A toggle skill with a two-value setting shows it as a segmented control; Follow-Me's is **STRICT | SMART**.
+- **Drone picker.** On a ground station that carries several drones, **Choose a drone** selects the one whose picture shows and that the controls fly. With several drones and none chosen, the controls reach no drone.
+- **Top bar.** Always visible: the flight-state chip (what flies the drone and its limit), alerts, battery with time to reserve, link, the [navigation-source chip](#navigation-source-chip), the layer button, the Menu and **STOP**, the emergency stop you hold for 3 seconds. Every chip pairs its colour with text.
+- **Stop swarm.** In the top bar while the node is in a [swarm](/drone-agent/swarm-bus). One press, with no confirmation, stops the swarm and pauses every drone the node reaches, then lists each slot as stopped or not confirmed. Only **Resume swarm** releases the stop, and it asks first. See [Stop swarm](/mission-control/nodes-fleet-view#stop-swarm).
+- **Skills.** The skills extensions declare, such as Follow-Me, with their settings. A toggle skill with a two-value setting shows it as a segmented control; Follow-Me's is **STRICT | SMART**.
 - **Minimap.** With GPS, a map around the aircraft. Without a GPS fix it switches to the local frame: east and north metres around the drone, with the live occupancy tiles from `/api/v1/map/live`, the SLAM trail (dashed while degraded, broken where lost), the planar scan, the origin and the follow target. Drag pans; the view recentres 10 s later.
 - **Radar.** Heading and course over ground, plus obstacle sectors and scan points when a planar scan is published. With no obstacle data it draws no obstacle overlay rather than a false all-clear.
 
@@ -85,7 +89,7 @@ Layers, bottom to top: the video, extension `video.overlay` frames, the host tar
 - Drag on empty video to draw a box and designate it on release (on touch, long-press 500 ms first).
 - With a keyboard or gamepad, `[` and `]` cycle a focus ring over the boxes, Enter opens the menu, Esc clears the focus.
 
-Designation calls `POST /api/vision/designate`. The what's-locked chip then shows who is designated, the state word and the confidence, with an × that releases the target and stops a running follow.
+Designation calls `POST /api/vision/designate`, by the target's track number when it has one. A target that has left the picture is refused with **Target moved, pick again**, and picking someone else during a follow asks **Change target?**. The what's-locked chip then shows who is designated, the state word and the confidence, with an × that releases the target and stops a running follow.
 
 ### Target states
 
@@ -110,14 +114,14 @@ Boxes are smoothed over 120 ms between detection batches; with reduced motion th
 
 While a follow runs:
 
-- **Range panel** (bottom centre): the range with its ±2σ interval, the height above ground and its source (`RNG`, `BARO`), bearing, depression, the subject's speed, the range cues, the detection-to-setpoint latency and the re-acquire mode.
-- **Right rail:** **TRACKING ×** to stop the follow, the **STRICT | SMART** re-acquire toggle, the front and belly camera swap, the recording timer, and at `expanded` and `tv` widths mirrors of HOLD, RTL and LAND. These dispatch the same skills as the Skill Bar, with the same confirmation. Kill stays in the safety band.
+- **Range panel** (bottom centre): the range with its ±2σ interval, the height above ground and its source (`AGL` while the rangefinder reads, `HELD` for the last ground reading, `HOME` for the height above take-off), bearing, depression, the subject's speed, the range cues, the detection-to-setpoint latency and the re-acquire mode.
+- **Right rail:** **TRACKING ×** to stop the follow, the **STRICT | SMART** re-acquire toggle, the front and belly camera swap, the recording timer, and at `expanded` and `tv` widths mirrors of HOLD, RTL and LAND, with the same confirmation as the flight actions. STOP stays in the top bar.
 
 See [Follow-Me](/drone-agent/extensions/follow-me) for the follow itself.
 
 ### Navigation-source chip
 
-The chip shows what the flight controller's EKF navigates on: `GPS`, `EXT NAV`, `FLOW` or `DR` (dead reckoning), with a quality word. Its inputs are the flight controller's `EKF_STATUS_REPORT`, the GPS fix, the EKF source-set parameters and Navigation's [`nav.state`](/drone-agent/navigation-external-nav#navigation-state). Tapping it opens a popover that switches the source set by hand with the agent's [`ekfSourceSet` command](/drone-agent/rest-api#ekf-source-set).
+The chip shows what the flight controller's EKF navigates on: `GPS`, `EXT NAV`, `FLOW` or `DR` (dead reckoning), with a quality word. Its inputs are the flight controller's `EKF_STATUS_REPORT`, the GPS fix, the EKF source-set parameters and Navigation's [`plugin.navigation.state`](/drone-agent/navigation-external-nav#navigation-state). Tapping it opens a popover that switches the source set by hand with the agent's [`ekfSourceSet` command](/drone-agent/rest-api#ekf-source-set).
 
 The pose, scan, navigation and follow data reach the cockpit from the agent's [navigation stream](/drone-agent/rest-api#navigation-and-map), so it shows them without loading an extension panel.
 

@@ -1,49 +1,52 @@
 ---
 title: "Mission Control settings"
 sidebarTitle: "Settings"
-description: "Every Mission Control settings page: General, Operator & Aircraft, Input Devices, Aircraft setup, DroneCAN, Video, Notifications, Theme, Data, Flash Tool and Extensions."
+description: "Every Mission Control settings page: General, Operator and aircraft, Controllers, Aircraft setup, DroneCAN, Notifications, Theme, Data, Firmware and Extensions."
 icon: "gear"
 ---
 
-Settings hold Mission Control's own preferences, separate from each node's configuration (for that, see [Node configuration](/mission-control/node-configuration)). Open them with the gear in the top bar. Settings are stored in this browser; signed in, your preferences also sync to your account.
+Settings hold Mission Control's own preferences, separate from each node's configuration (for that, see [Node configuration](/mission-control/node-configuration)). Open them with the gear in the top bar. Settings are stored in this browser. Back them up with **Settings → Data** (see [Data and backup](/mission-control/flight-logs#data-and-backup)).
 
 <Frame caption="Settings, General page.">
-  ![Mission Control Settings General page with the GCS Settings navigation, general options and the language grid](/images/mission-control/settings-general.png)
+  ![Mission Control Settings General page with the settings menu on the left and the region, connection, location and guides cards](/images/mission-control/settings-general.png)
 </Frame>
 
 ## Pages
 
-The **GCS Settings** navigation lists eleven pages:
+The menu lists ten pages. **Search settings** above it finds a setting by its name.
 
 | Page | Route | What it holds |
 |---|---|---|
-| **General** | `/config` | Jurisdiction, units, connection, demo mode, location, setup wizard, language and, in the desktop app, About |
-| **Operator & Aircraft** | `/config/operator` | Pilot, organisation, insurance, aircraft, battery and equipment registries |
-| **Input Devices** | `/config/input` | Controllers, Bluetooth, browser gamepad calibration, Skill bindings |
-| **Aircraft setup** | `/config/aircraft-setup` | Pick a drone with an agent and run its setup wizards; `?drone=<id>&step=<id>` opens a step |
+| **General** | `/config` | Region, units, language, connection, demo mode, location, setup wizard and About |
+| **Operator and aircraft** | `/config/operator` | Pilot, organization, insurance, aircraft, battery and equipment registries |
+| **Controllers** | `/config/input` | Controllers, Bluetooth, gamepad calibration, on-screen sticks, control and Skill bindings |
+| **Aircraft setup** | `/config/aircraft-setup` | Pick a drone with an agent and run its [setup wizards](/drone-agent/fc-setup); `?drone=<id>&step=<id>` opens a step |
 | **DroneCAN** | `/config/can` | CAN bus setup, node browser and bus tools |
-| **Video** | `/config/video` | Current resolution |
-| **Notifications** | `/config/notifications` | Sounds, alert thresholds, popups, changelog notifications |
-| **Theme** | `/config/theme` | Theme and accent colour |
-| **Data** | `/config/data` | Offline map tiles |
-| **Flash Tool** | `/config/firmware` | Firmware flashing, see [Flash Tool](/mission-control/flash-tool) |
+| **Notifications** | `/config/notifications` | Sounds, spoken prompts, battery levels and pop-ups |
+| **Theme** | `/config/theme` | Theme and accent color |
+| **Data** | `/config/data` | Backup and restore, offline map tiles, telemetry recording |
+| **Firmware** | `/config/firmware` | Firmware flashing, see [Flash Tool](/mission-control/flash-tool) |
 | **Extensions** | `/config/plugins` | Fleet-wide overview of installed extensions, the registry and Developer mode |
+
+**Reset this page** on General, Notifications and Theme puts that page back to its defaults.
 
 ## General
 
 | Setting | Default | Notes |
 |---|---|---|
-| **Regulatory Jurisdiction (optional)** | Not set | Picking one also sets units to that jurisdiction's default. |
-| **Units** | Metric (m, km/h, °C) | Or Imperial (ft, mph, °F). |
+| **Regulatory region (optional)** | Not set | Sets planning limits. Picking one also sets units to that region's default, unless you chose other units yourself. |
+| **Units** | Metric (m, m/s) | Or Imperial (ft, mph). Applies to Plan, Simulate and Flight logs; flight views stay metric. |
+| **Language** | English | 16 languages: English, Hindi, Gujarati, Kannada, Marathi, Punjabi, Tamil, Telugu, Chinese, French, German, Indonesian, Japanese, Korean, Portuguese and Spanish. The interface switches without a reload. |
 | **Auto-connect on startup** | On | |
 | **Auto-reconnect on disconnect** | On | |
-| **Demo Mode** | Off, unless the build sets demo mode | Simulates telemetry to explore without a flight controller. |
-| **Show My Position on Map** | Off | Uses browser geolocation. Your position stays in this browser and is never sent to a server. |
-| **Re-run Setup Wizard** | | Runs the first-launch wizard again. |
+| **Demo mode** | Off, unless the build sets demo mode | Simulates telemetry to explore without a flight controller. |
+| **Show my position on the map** | Off | Uses browser geolocation. Your position stays in this browser and is never sent to a server. |
+| **Run the setup wizard again** | | Goes through the first-start questions again, starting from what you chose. |
+| **Flight screen tips** | | Shows the tips on the flight screen again. |
 
-Jurisdictions:
+Regions:
 
-| Jurisdiction | Default units | Registration label |
+| Region | Default units | Registration label |
 |---|---|---|
 | DGCA | Metric | UIN |
 | FAA | Imperial | FAA N-number |
@@ -56,92 +59,94 @@ Jurisdictions:
 
 The registration label appears on the drone's Flight tab info card.
 
-**Language**: choose from 16 languages: English, Hindi, Gujarati, Kannada, Marathi, Punjabi, Tamil, Telugu, Chinese, French, German, Indonesian, Japanese, Korean, Portuguese and Spanish. The interface switches without a reload.
+**About** shows the version and the third-party licenses. In the desktop app it also has **Check for updates**, which asks GitHub for a newer release now, instead of waiting for the next start. See [Desktop app updates](/mission-control/desktop-app#updates).
 
-**About** (desktop app only): **Check for updates** asks GitHub for a newer release now, instead of waiting for the next start. See [Desktop app updates](/mission-control/desktop-app#updates).
-
-## Operator & Aircraft
+## Operator and aircraft
 
 Registries used for compliance exports and for the pilot, aircraft and loadout snapshot saved with each flight:
 
-- **Pilot**, **Organisation**, **Insurance** and **Defaults** (default jurisdiction).
+- **Pilot**, **Organization**, **Insurance** and **Defaults** (default jurisdiction).
 - **Aircraft**: name, registration, manufacturer, model, serial and Remote ID serial, vehicle type, category, maximum take-off mass, airworthiness and maintenance dates.
 - **Batteries**: label, serial, chemistry, cell count, capacity, C rating and cycles. Retire or delete a pack.
 - **Equipment**: propeller, motor and ESC sets, cameras, gimbals, payloads, frames and RC transmitters, with hours and flights. Mark an item inspected or retire it.
 
 The battery and equipment you pick under **Loadout** on the Flight tab come from these registries.
 
-## Input Devices
+## Controllers
 
-The page title is **Controllers**.
-
-- **Devices** (with an agent connected): controllers attached to the ground station agent. **Scan Bluetooth** pairs a new one; **Set as primary** picks the controller that sends sticks.
+- **Controllers on the ground station**: controllers attached to the ground station agent. **Scan Bluetooth** pairs a new one; **Set as primary** picks the controller that sends sticks.
 - **Paired Bluetooth devices**: **Forget** removes one.
-- **Browser Input**: controllers attached to this browser through the Web Gamepad API. Turn **Stick control** on, run **Calibrate**, choose the **Stick mode** (Mode 2, throttle on the left stick, by default; or Mode 1), and tune **Deadzone** and **Expo Curve**.
-- **Skill & Keyboard Bindings**: loadout presets and the key and gamepad button for each Skill slot.
+- **Controller on this computer**: a controller attached to this browser through the Web Gamepad API. Turn **Stick control** on, run the calibration, choose the **Stick mode** (Mode 2, throttle on the left stick, by default; or Mode 1), and tune **Dead zone** and the stick expo.
+- **Controls**: a drawing of the controller with the action of each control. Pick a control to change it.
+- **On-screen sticks**: sticks on the cockpit for a computer with no controller.
+- **Skill and keyboard bindings**: presets and the key and gamepad button for each Skill slot.
 
 How stick control is gated and what the default bindings are: [Cockpit and Skills](/mission-control/cockpit#gamepad-and-stick-control).
 
 ## DroneCAN
 
-**CAN Configuration** for the connected flight controller:
+The CAN bus of a connected flight controller. The same page is in the drone's **Setup** tab under **System**.
 
-- **Bus setup**: CAN1, CAN2 and SLCAN passthrough, with **Save to FC**, **Write to flash**, **Reload from FC** and **Reboot FC**.
+- **Bus setup** (ArduPilot): CAN1, CAN2 and **CAN over USB**, which hands the USB port to a CAN tool on this computer (SLCAN). Changes are saved with the bar at the bottom of the page.
 - **Node browser**: detected DroneCAN nodes.
-- **Per-node params**: read and write a node's parameters.
+- **Node settings**: read and write a node's parameters.
 - **Bus monitor**: raw MAVLink frames and decoded DroneCAN transfers.
 - **Diagnostics**: bus diagnostics.
 - **Test utilities**: node ping, manual frame inject, node-ID conflict scanner, ESC sweep, GPS fix snapshot and compass stream.
 
-With no drone selected, the page asks you to connect a flight controller. Flash firmware to a CAN node from the [Flash Tool](/mission-control/flash-tool).
+**Debug** in the title row opens a drawer with the frame log and the state of a running CAN firmware update.
 
-## Video
-
-Shows the current resolution. Bitrate, codec and resolution are set per node, on the node's **Agent → Cameras** page. The transport is chosen in the video card's switcher; see [Video feed](/mission-control/video-feed).
+With no drone selected, the page lists the connected drones that have a CAN bus. Flash firmware to a CAN node from the [Flash Tool](/mission-control/flash-tool).
 
 ## Notifications
 
 | Setting | Default |
 |---|---|
-| **Enable audio alerts** | Off |
-| Volume | 70 % |
-| Alert sounds: Low Battery, GPS Lost, RC Link Lost, Arm / Disarm, Waypoint & Mission, Failsafe & Errors | All on (play only with audio alerts on) |
+| **Play alert sounds** | Off |
+| **Volume** | 70 % |
+| **Spoken flight prompts** | Says mission, control and return changes aloud on the flight screen, at the same volume |
 | **Battery warning threshold** | 30 % (10 to 50) |
 | **Battery critical threshold** | 20 % (5 to 30, must be below the warning threshold) |
+| **Which events sound**: low battery, GPS lost, RC link lost, arm and disarm, waypoint and mission, failsafe and errors | All on (play only with alert sounds on) |
 | **Alert popup duration** | 5 seconds (or 3, 10, or never dismiss) |
-| **Show changelog notifications** | On |
-
-**Reset seen entries** shows past changelog entries again.
 
 ## Theme
 
 Pick a theme from the searchable list. The default is **Dark**.
 
-- Core: Dark, Light and Mono.
+- Core: Dark, Light and Night vision.
 - Solarized: Solarized Dark and Solarized Light.
 - Dark themes: Dracula, Catppuccin Mocha, Catppuccin Frappé, Nord, Gruvbox Dark, One Dark, Tokyo Night, Rosé Pine, Monokai, Kanagawa, Synthwave '84 and GitHub Dark.
 - Light themes: Catppuccin Latte and Gruvbox Light.
 - Mid-tone: Ayu Dark, Ayu Mirage and Everforest Dark.
 
-**Accent Color**: Blue (default), Green, Amber, Red, Lime, Purple, Pink, Cyan or Orange.
+**Accent color**: Blue (default), Green, Amber, Red, Lime, Purple, Pink, Cyan or Orange.
+
+**Send the theme to paired nodes after setup** (on by default): finishing the setup wizard with the Dark or Light theme also sets it on the screen of every paired node.
 
 ## Data
 
+**Export backup** and **Restore from backup** save and restore what Mission Control keeps in this browser, including your flights, plus paired nodes when you tick **Include paired nodes (contains access keys)** and recordings when you tick **Include telemetry recordings (larger file)**. See [Data and backup](/mission-control/flight-logs#data-and-backup).
+
 Mission Control keeps every map tile you view, so areas you have already looked at render offline. This happens automatically; there is no setting for it. To be sure an area works offline, download it from the **Plan** tab with the **Download area for offline** button in the map tools. Downloaded areas are kept apart from the browsing cache and are never cleared automatically.
 
-The **Offline Map Cache** card shows how many tiles are kept from browsing, how many are in downloaded areas, and how much browser storage is in use. **Clear browsing cache** removes the browsed tiles and keeps downloaded areas. **Clear downloaded areas** deletes every downloaded area.
+The **Offline map cache** card shows how much browser storage is in use, how many tiles are kept from browsing and how many are in downloaded areas. Each of the two has its own **Clear** button, so clearing the browsing cache keeps the downloaded areas.
 
-**Custom Map Source** sets your own tile URL. A custom source whose server does not send CORS headers still displays, but its tiles are not cached.
+**Custom map source** sets your own tile URL. Tiles from a custom server are not kept from browsing. To use one offline, download an area; the server must send CORS headers.
 
 **Field tile packs** lists the vector map packs a paired ground station serves over the LAN. When one is available, pick **FIELD** on the map's basemap control to use it with no internet. See [Field tile packs](/ground-agent/installation#field-tile-packs).
+
+**Video** shows the resolution of the current picture and links to the selected drone's encoder settings. Bitrate, codec and resolution are set per node, on the node's **Agent → Cameras** page. The transport is chosen in the video card's switcher; see [Video feed](/mission-control/video-feed).
+
+**Telemetry recording** has **Record when a drone arms** (on by default) and **Record when a drone connects** (off by default), which also records the time on the ground.
 
 ### Basemaps
 
 The basemap control on each map switches between **DARK**, **OSM**, **SAT** (satellite, the default), **TOPO**, **STREETS** and **LIGHT**, plus **CUSTOM** once you configure a custom source and **FIELD** while a ground station serves a pack. **STREETS** and **LIGHT** are vector maps built from OpenStreetMap data (© OpenStreetMap contributors · Protomaps).
 
-## Flash Tool and Extensions
+## Firmware and Extensions
 
-- **Flash Tool** opens the firmware flasher. See [Flash Tool](/mission-control/flash-tool).
+- **Firmware** opens the firmware flasher. See [Flash Tool](/mission-control/flash-tool).
 - **Extensions** is a read-only overview of what is installed across the fleet, grouped per node, plus the registry browser and the **Developer mode** switch (off by default), which allows installing unsigned extensions you are developing. Installs happen per node from the node's **Agent → Extensions** page. An extension's detail page shows a **Failure reason** field when a LAN-paired node has stopped or refused it. See [Install extensions from Mission Control](/mission-control/installing-plugins#signatures-and-developer-mode).
 
 The Parameters tab has its own column settings; see [Parameters](/mission-control/parameters).

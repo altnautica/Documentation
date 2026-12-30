@@ -54,7 +54,7 @@ Every tab shares the same frame:
 | Row | What it shows |
 |---|---|
 | **Header** | The ADOS mark, the device name, a profile chip, a flight-controller chip (`● FC <family>` when the link is up, `○ FC` when not), the arm state and flight mode, a target chip (`⇄ local` or `⇄ <host>`), and the refresh clock. The clock is replaced by `STALE` or `OFFLINE` when the agent stops answering. |
-| **Tab bar** | The nine tabs with their digit, icon and label. The active tab is highlighted. Below 100 columns the labels shorten (`1 Ovw`, `2 Veh`, ...). |
+| **Tab bar** | The tabs with their digit, icon and label. The active tab is highlighted. Below 100 columns the labels shorten (`1 Ovw`, `2 Veh`, ...). |
 | **Body** | The active tab. |
 | **Context line** | The help text of the focused row, field or parameter. |
 | **Hint bar** | The keys that work right now on the left; the installed version on the right, with `⬆ <latest>` when a newer release exists. |
@@ -71,8 +71,8 @@ Press the digit to jump to a tab. A tab that does not apply to the node's profil
 
 | # | Tab | Profiles | What it shows |
 |---|---|---|---|
-| 1 | **Overview** | All | The verdict line (`HEALTHY`, `DEGRADED` or `SETUP`); the Links panel with every URL the node answers on, best first; the autopilot panel with battery and altitude trends; video, link and service summaries; per-profile details; setup steps with the next action; and the hardware-check summary. |
-| 2 | **Vehicle** | Drone, Visor | Attitude indicator, heading, GPS fix and position, altitude and battery charts over the last 2 minutes, battery packs with per-cell voltages, and the sensor hub. A Betaflight or iNav flight controller shows a note instead: its telemetry is decoded in Mission Control and the browser dashboard. |
+| 1 | **Overview** | All | The verdict line (`HEALTHY`, `DEGRADED` or `SETUP`); the Links panel with every URL the node answers on, best first; the autopilot panel with battery and altitude trends; video, link and service summaries; on a drone, whether it has joined a ground station's fleet; per-profile details; setup steps with the next action; and the hardware-check summary. |
+| 2 | **Vehicle** | Drone, Visor | Attitude indicator, heading, GPS fix and position, altitude and battery charts over the last 2 minutes, battery packs with per-cell voltages, and the sensor hub. While the drone is in a swarm, `S` stops the swarm and pauses this drone at once, with a confirmed or not confirmed line per slot; `R` resumes it and asks first. A Betaflight or iNav flight controller shows a note instead: its telemetry is decoded in Mission Control and the browser dashboard. |
 | 2 | **Ground** | Ground station | Takes the Vehicle slot. GNSS receivers and RTK base status, gamepads, Bluetooth devices, phone receiver invites and the local display. |
 | 3 | **Link** | Drone, Ground station | WFB radio state, channel, frequency, MCS and tx power; RSSI, SNR, loss and bitrate charts over 5 minutes; FEC counters as per-interval deltas; LoRa when present; mesh neighbours and receiver relays on a ground station. |
 | 4 | **Video** | Drone, Visor | Encoder settings, cameras, latency trend and the viewer URLs. Video itself is not drawn in the terminal. |
@@ -81,6 +81,7 @@ Press the digit to jump to a tab. A tab that does not apply to the node's profil
 | 7 | **Logs** | All | The agent log as a live stream. See [Logs](#logs). |
 | 8 | **System** | All | CPU, memory, disk and temperatures; services with restart; peripherals; the hardware check with fix hints; the agent version, update, supervisor restart and reboot. |
 | 9 | **Settings** | All | Every agent setting plus this terminal's preferences. See [Settings](#settings). |
+| 0 | **Fleet** | Ground station | The drones this station carries, with link, signal, quality and video, its hotspots and its fleet router. See [Run a fleet from one PC](/ground-agent/fleet-hotspot). |
 
 ## Keys
 
@@ -90,7 +91,7 @@ Press `?` on any screen for the keys that apply there. The hint bar and the help
 
 | Key | Action |
 |---|---|
-| `1` to `9` | Go to a tab. |
+| `0` to `9` | Go to a tab. |
 | `[` / `]` | Previous / next tab. |
 | `Ctrl-K` or `:` | Command palette: fuzzy search over tabs, settings pages, every config key, loaded parameters, quick actions and commands (cycle theme, cycle motion, notifications, copy agent URLs). |
 | `/` | Search or filter the current list. |
@@ -146,6 +147,11 @@ Some confirmations ask you to type a word (for example `unpair` or `revoke`) bef
 | System | `c` | Re-run the hardware check. |
 | System | `S` | Restart the agent supervisor. |
 | System | `X` | Reboot the host. |
+| Fleet | `f` or `Enter` | Focus the drone, or release it. |
+| Fleet | `t` / `m` | Fix its quality / move it to another hotspot or channel group. |
+| Fleet | `v` / `e` / `x` | Restart its video / rename it / remove it. |
+| Fleet | `i` | Make a join file. |
+| Fleet | `B` | Rebalance the hotspots. |
 
 ## Settings
 
@@ -169,7 +175,7 @@ A changed value shows `◆`; a default value is dimmed. A saved change toasts `�
 | **Identity** | Profile, Device |
 | **Link & network** | Wi-Fi, Hotspot, Cellular, MAC pinning, Discovery, MAVLink (drone, Visor), Radio (drone, ground station) |
 | **Video & vision** | Camera (drone, Visor), Video link (drone), Vision (drone, Visor), Sensors (drone, Visor), Capture (Visor), Swarm (drone) |
-| **Cloud & remote** | Cloud, Remote access |
+| **Remote access** | Remote access |
 | **Access & security** | Pairing, Security, MCP |
 | **System & safety** | Region (drone, ground station), Battery (drone, Visor), Self-heal, Display (ground station), Advanced |
 | **Extensions** | One page per enabled extension that declares settings |
@@ -190,8 +196,12 @@ Pages gated to a profile are hidden on other profiles. Pages with their own acti
 | Wi-Fi | `x` | Forget a saved network. `←` `→` toggles its autoconnect. |
 | MAC pinning | `p` / `x` | Pin / unpin the selected adapter's MAC. |
 | Sensors | `l` | Load a sensor rig file (a JSON file on the machine running the terminal UI). |
-| Remote access | `t` | Paste a tunnel token. |
-| Pairing | `c` | Accept a pairing code. |
+| Remote access | `Enter` | On the Tailscale block: **Install Tailscale**, **Connect** (shows a login link) or **Use an auth key**, whichever the node's state offers. |
+| Remote access | `y` | Copy the focused value, such as the Tailscale login link or HTTPS address. |
+| Remote access | `h` | **Publish over HTTPS**, or **Stop publishing** (asks to confirm). |
+| Remote access | `L` | **Disconnect**: log the node out of the tailnet (asks to confirm). |
+| Remote access | `t` | Paste a Cloudflare tunnel token. |
+| Pairing | `y` | Copy the node's host to type into Mission Control. |
 | Pairing | `U` | Unpair this agent (type `unpair` to confirm). |
 | MCP | `n` | Mint an MCP token with `read`, `safe_write` or `admin` scopes. The token is shown once and never stored. |
 | MCP | `x` / `X` | Revoke the selected token / every token (type `revoke` to confirm). |

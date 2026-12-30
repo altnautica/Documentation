@@ -7,12 +7,9 @@ keywords: ["ados", "rest api", "http", "drone agent", "x-ados-key", "routes"]
 ---
 
 import AgentRestRoutesNative from "/snippets/generated/agent-rest-routes-native.mdx";
-import AgentRestRoutesResidual from "/snippets/generated/agent-rest-routes-residual.mdx";
 import AgentRestRoutesPublic from "/snippets/generated/agent-rest-routes-public.mdx";
 
-Port 8080 belongs to the native control front (`ados-control`). It serves most routes itself and forwards a fixed set of prefixes to a residual Python app over an internal Unix socket, authenticating them first. To a client it is one HTTP API for status, telemetry, commands, configuration, video, pairing and the rest. The CLI, the terminal dashboard, the browser dashboard and Mission Control all use it.
-
-Treat `:8080` as one API. Which process answers a route is not a contract.
+Port 8080 belongs to the native control front (`ados-control`), which serves every route itself. It is one HTTP API for status, telemetry, commands, configuration, video, pairing, setup and the rest. The CLI, the terminal dashboard, the browser dashboard and Mission Control all use it.
 
 <Warning>
 `/api/command`, the parameter write routes and the MAVLink WebSocket act on the flight controller. Read [Safety](/operations/safety) before scripting against a powered vehicle.
@@ -37,8 +34,8 @@ curl http://localhost:8080/api/status \
 
 Three more rules apply at the auth edge:
 
-- **Public routes.** A few routes answer without a key so an unpaired node can be found and paired: `/api/pairing/info`, `/api/pairing/claim`, `/api/pairing/code`, `/api/ping`, `/api/version`, `/healthz` and the dashboard PIN routes. The full list is in [Public routes](#public-routes).
-- **The unpaired gate.** While a node is unpaired, its data routes answer on-box callers and the first-boot lifelines (link-local, the node's own hotspot at `192.168.4.1` and USB tether at `192.168.7.1`), require a dashboard PIN session from other callers on the operator LAN, and refuse remote callers. The pairing claim is refused to remote callers.
+- **Public routes.** A few routes answer without a key so an unpaired node can be found and paired: `/api/pairing/info`, `/api/pairing/claim`, `/api/ping`, `/api/version`, `/healthz` and the dashboard PIN routes. The full list is in [Public routes](#public-routes).
+- **The unpaired gate.** While a node is unpaired, its data routes answer on-box callers and the first-boot lifelines (link-local, the node's own hotspot at `192.168.4.1` and USB tether at `192.168.7.1`), require a dashboard PIN session from other callers on the operator LAN, and refuse remote callers. The pairing claim is refused to remote callers. Once a ground station has made a [join file](/ground-agent/fleet-hotspot#add-drones) or holds a drone, its hotspot is no lifeline any more: from there, the data routes and the claim need the dashboard PIN session. If a [fleet router](/ground-agent/fleet-router) has been entered as well, the claim needs it from the operator LAN too.
 - **Dashboard PIN session.** The browser dashboard exchanges its PIN at `POST /api/dashboard/pin/verify` and then sends the session in the `x-ados-dashboard-session` header instead of a key. The dashboard PIN itself is covered on [Agent dashboard overview](/drone-agent/dashboard-overview#access-and-authentication).
 
 A browser cannot set `X-ADOS-Key` on a WebSocket handshake. Mint a short-lived ticket with `POST /api/_ws/ticket` and body `{"scope": "<scope>"}` (authenticated with the key) and pass it as a subprotocol: `new WebSocket(url, ["ados-ws-ticket", ticket])`. The agent mints tickets only for the scopes it knows, for example `vision.detections` for the detection stream and `nav.stream` for the navigation stream.
@@ -46,14 +43,16 @@ A browser cannot set `X-ADOS-Key` on a WebSocket handshake. Mint a short-lived t
 ## Conventions
 
 - **JSON.** Requests and responses are JSON unless a route says otherwise (for example `GET /api/video/snapshot` returns `image/jpeg`).
-- **Armed guard.** Actions that can drop the link or change how the vehicle flies (reboot, supervisor restart, link-carrying unit restarts, radio hop, TX power and unpair, profile or role changes, signing enrolment, parameter writes, extension install and lifecycle) answer `409` while the vehicle is armed:
+- **Armed guard.** Actions that can drop the link or change how the vehicle flies (reboot, supervisor restart, link-carrying unit restarts, radio hop, TX power and unpair, access point changes, profile or role changes, a config write that restarts a link, signing enrolment, parameter writes, extension install and lifecycle) answer `409` while the vehicle is armed:
 
   ```json
   {"error": "E_ARMED", "message": "Vehicle is armed", "override": "force"}
   ```
 
   Override with `"force": true` in the JSON body, or `?force=1` on a bodiless request.
-- **Residual routes.** A residual prefix answers `501` rather than `404` on a profile that does not run that feature.
+- **Host name.** Address the node by its IP address, hostname, `.local` name, tailnet name or configured Cloudflare tunnel hostname. A request for any other name is refused with `421`. So is one sent to an address that is translated on the way, such as a router's port forward or a NAT address, because the node does not know it as its own. Use [your tailnet](/drone-agent/remote-access) instead.
+- **Browser pages.** A page from another site open on the node's own computer is not treated as an on-box caller. It needs the key like any other client, also for a request without a body such as `POST /api/pairing/unpair`.
+- **Unknown paths.** An `/api` path no route serves answers `404`, and a known path under another method answers `405`.
 - **Relay-forbidden routes.** Pairing, unpair, MCP token, dashboard PIN set, signing disable and some setup routes refuse requests that arrive through a ground station's relay proxy. Call them on the node's own network.
 - **Extension errors.** The extension lifecycle routes use one envelope: `{"ok": false, "code": N, "kind": "...", "detail": "..."}`.
 
@@ -68,7 +67,7 @@ A browser cannot set `X-ADOS-Key` on a WebSocket handshake. Mint a short-lived t
 | Telemetry | `/api/telemetry` | Cached telemetry snapshot |
 | Parameters | `/api/params`, `/api/params/{name}` | Flight-controller parameter reads and writes through the cache |
 | MAVLink | `/api/mavlink/ports`, `/api/mavlink/signing` | Serial ports; MAVLink2 signing capability and FC enrolment |
-| Video | `/api/video` | Pipeline state, `config`, `cameras`, `roster`, `profile`, `latency`, `snapshot`, `record/start`, `record/stop` |
+| Video | `/api/video` | Pipeline state, `config`, `cameras`, `roster`, `tier`, `latency`, `snapshot`, `record/start`, `record/stop` |
 | WHEP | `/whep` | WebRTC video playback signalling |
 | Battery | `/api/v1/battery` | Battery health and prediction |
 | Diagnostics | `/api/diag/video`, `/api/diag/storage`, `/api/v1/diagnostics` | Per-hop video verdict, storage wear, diagnostics |
@@ -79,9 +78,11 @@ A browser cannot set `X-ADOS-Key` on a WebSocket handshake. Mint a short-lived t
 | Extensions | `/api/plugins`, `/api/v1/plugins/catalog` | Extension lifecycle, permissions, config, state, and each extension's own API under `/api/plugins/{id}/x/` |
 | Services | `/api/services` | Unit states and restart |
 | System | `/api/system`, `/api/v1/setup/reboot`, `/api/v1/system/restart-supervisor` | Resource reads; reboot and supervisor restart (both refused while armed) |
-| Cloud | `/api/cloud/link`, `/api/relay/peer-secret` | Cloud link state; relay peer secret |
-| Fleet | `/api/fleet` | Fleet enrolment and peers |
-| Swarm | `/api/swarm/neighbors` | The swarm neighbour table |
+| Remote access | `/api/remote-access/tailscale` | Tailscale state, install, connect, HTTPS publish and logout. See [Remote access](/drone-agent/remote-access#rest-api) |
+| Relay | `/api/relay/peer-secret` | Relay peer secret |
+| MAVLink WebSocket | `/api/mavlink/ws` | The MAVLink WebSocket on the HTTP origin, for HTTPS and tailnet clients; needs a ticket |
+| Fleet | `/api/fleet` | Fleet enrolment |
+| Swarm | `/api/swarm/neighbors`, `/api/swarm/stop`, `/api/swarm/resume`, `/api/swarm/directive` | The swarm neighbour table and the fleet orders |
 | MCP | `/api/mcp/status`, `/api/mcp/tokens`, `/api/mcp/revoke` | AI-control token posture and lifecycle |
 | Peripherals | `/api/peripherals`, `/api/v1/peripherals` | USB devices and sensors |
 | Vision | `/api/vision` | Vision state and backend health, detections, designation, model registry |
@@ -90,8 +91,8 @@ A browser cannot set `X-ADOS-Key` on a WebSocket handshake. Mint a short-lived t
 | Logs | `/api/logs`, `/api/v2/observability/{*path}` | Log retrieval; the Black Box query API |
 | Network | `/api/v1/network` | MAC pinning, Wi-Fi client |
 | Display | `/api/v1/display` | Ground-station display page, snapshot, calibration |
-| Ground station | `/api/v1/ground-station` | Ground-station status, network, PIC, mesh, UI, recording, WFB invites |
-| Setup | `/api/v1/setup` | Setup facade: status, apply, cloud choice, Cloudflare, hardware check |
+| Ground station | `/api/v1/ground-station` | Ground-station status, network, [fleet](#ground-station-fleet), PIC, mesh, UI, recording, WFB invites |
+| Setup | `/api/v1/setup` | Setup facade: status, apply, Cloudflare, hardware check |
 | CAN | `/api/can/passthrough` | Answers `501`; CAN passthrough is not served |
 
 ## Examples
@@ -107,6 +108,8 @@ curl http://localhost:8080/api/status/full \
   -H "X-ADOS-Key: $KEY"
 ```
 
+Two counters in `/api/status` point at a lossy flight controller link when they rise: `client_frames_undelivered` (client frames that never reached the flight controller, per connection) and `fc_command_acks_missing` (the agent's own commands it never acknowledged).
+
 ### Configuration
 
 ```bash
@@ -119,7 +122,7 @@ curl -X PUT http://localhost:8080/api/config \
   -d '{"key": "video.camera.fps", "value": 25}'
 ```
 
-The write response carries `persisted`; see [Configuration](/drone-agent/configuration#read-and-write-the-config).
+The write response carries `persisted` (the value is stored) and `applied` (its services took it); see [Configuration](/drone-agent/configuration#read-and-write-the-config).
 
 ### Video snapshot
 
@@ -159,6 +162,38 @@ curl -X POST http://localhost:8080/api/v1/ground-station/pic/heartbeat \
   -d '{"client_id": "gcs-session-1"}'
 ```
 
+### Ground station fleet
+
+These routes are under `/api/v1/ground-station/fleet` and answer `404` with `E_PROFILE_MISMATCH` on any other profile. See [Run a fleet from one PC](/ground-agent/fleet-hotspot).
+
+| Route | Purpose |
+|---|---|
+| `POST`, `GET`, `DELETE /invite` | Make, read and revoke the join file. `POST` takes `network`: `"hotspot"` or `"router"`. Without it the file is for the fleet router while that is switched on, and for the hotspot otherwise. |
+| `GET`, `POST /join` | A drone asks for a challenge, then registers itself with an encrypted request. |
+| `GET /members` | Every drone with its link, signal, tier, video and slot; every hotspot; the fleet router; every radio group. A value that cannot be read is `null`. |
+| `PUT`, `DELETE /members/{device_id}` | Rename or remove a drone. `?force=true` removes one that is not heard. |
+| `DELETE /reserved/{slot}` | Free the slot of a removed drone that did not confirm. |
+| `POST /members/{device_id}/move` | Move a drone: `{"ap_id": "b"}` or `{"group": "g2"}`. `ap_id` names a hotspot, so it does not apply to a drone on the fleet router. |
+| `POST /members/{device_id}/restart-video` | Restart one drone's video. |
+| `POST /focus`, `DELETE /focus?device_id=&holder=` | Hold a drone at full quality: `{"device_id", "holder", "ttl_s"}`, 5 to 120 seconds. |
+| `POST /tier` | Fix a drone's tier: `thumb`, `low` or `grid`; `null` returns it to the station. |
+| `POST /rebalance` | Spread the drones over the hotspots again. Armed drones are skipped. |
+| `POST /select` | Choose the drone the station's own controls fly. |
+| `WS /detections/ws` | The detections of every drone, as `{"device_id", "batch"}`. Ticket scope `vision.detections`. |
+
+Play a drone's picture with `POST /whep?camera=<path>`. The member's `video.grid_path` and `video.main_path` name the paths, for example `d03-grid` and `d03-main`.
+
+`/api/v1/ground-station/relay-proxy/{device_id}/<path>` forwards a request to a drone's own API. It travels over Wi-Fi, on the hotspot or the fleet router, when the drone was heard there in the last few seconds, and over the radio otherwise. WebSockets need Wi-Fi: without it the answer is `409` `E_WS_NEEDS_LAN`. The pilot and MAVLink streams are not forwarded; use the station's own.
+
+For the [fleet router](/ground-agent/fleet-router):
+
+- `GET` and `PUT /api/v1/ground-station/network/fleet-router` read and set it. The fields are on [its own page](/ground-agent/fleet-router#set-it-over-rest).
+- `POST /invite` for the router answers `409` `E_ROUTER_NOT_READY` with the reason while drones cannot use it, and `409` `E_STATION_NOT_PAIRED` while the station is unpaired.
+- `POST /join` from any network but the hotspot and the router is refused with `E_NOT_ON_FLEET_NETWORK`.
+- In `GET /members`, `router` is `null` or holds `ssid`, `addr`, `problem` and `aps`, the access points with `id`, `bssid`, `drones` and `down` (how many quality steps its drones send less because of it). A drone on the router has `via_router: true`, `bearer: "wifi"` and `ap_id: null`.
+- `POST /api/v1/network/fleet-station` on a drone tells it the station's new address: `{"gs_device_id", "gs_addr"}`. The station calls it by itself. The drone answers `409` `E_NOT_MEMBER` when it does not belong to that station, and `409` `E_ADDRESS_NOT_HERE` when the address is not in the drone's own network.
+- `GET /api/telemetry` on a drone with Wi-Fi carries `wifi`: `bssid`, `signal_dbm`, `tx_mbps` and `retry_pct`, each `null` when the driver does not report it.
+
 ### Extension HTTP passthrough
 
 An extension that declares `agent.http: true` serves its own API on a Unix socket the plugin host creates for it. `/api/plugins/{id}/x/{path}` forwards `GET`, `POST`, `PUT`, `PATCH` and `DELETE` there as `/{path}`, keeping the query string, and upgrades WebSockets. The key is checked before the request is forwarded, and the route also works through a ground station's relay proxy. When the extension is not serving, the answer is `503` with `{"detail": "plugin <id> is not serving HTTP"}`.
@@ -170,15 +205,15 @@ curl -s -H "X-ADOS-Key: $KEY" \
 
 An installed extension record carries `failure_reason`: why the host stopped or refused the extension (for example `tampered: <detail>` or `signer_revoked`), or `null` when it has not failed. `GET /api/plugins/{id}/locales/{lang}` returns the extension's `locales/<lang>.json` bundle so Mission Control can show its labels in the extension's own words; `lang` is a bare tag of letters, digits, `-` and `_`.
 
-### Video attention profile
+### Video tier
 
-`/api/video/profile` sets which video profile this drone streams. `POST {"profile": "hero"}` or `{"profile": "thumbnail"}` moves the base profile, which is what a ground station's fleet-hero assignment sends. A viewer can instead hold a lease: `POST {"profile": "hero", "holder": "<id>", "lease_s": 30}` creates or renews it, and `DELETE /api/video/profile?holder=<id>` (or a `thumbnail` POST with the same holder) releases it. The drone streams hero while any lease is live, and a lease lapses `lease_s` seconds (5 to 120, default 30) after its last renewal, so a viewer that goes away cannot leave a drone on hero. `holder` is 1 to 64 characters of letters, digits, `.`, `_`, `:` and `-`; `vision` is reserved. Every method answers `200` with the profile the encoder actually applied and the live `leases`, or `503` on a node with no video pipeline.
+`/api/video/tier` reads and sets the [video tier](/drone-agent/video-pipeline#video-tiers) this drone streams: `main`, `grid`, `low` or `thumb`. `POST {"tier": "grid"}` sets the base tier. A viewer holds a lease instead: `POST {"tier": "main", "holder": "<id>", "ttl_s": 30}` creates or renews it, and `DELETE /api/video/tier?holder=<id>` releases it. The highest live lease wins. A lease ends `ttl_s` seconds (5 to 120, default 30) after its last renewal, so a viewer that goes away cannot leave a drone at full quality. `holder` is 1 to 64 characters of letters, digits, `.`, `_`, `:` and `-`; `vision` is reserved. Every method answers with the tier in use, its picture size and bitrate, the base tier and the live leases, or `503` when the video service is not running. A ground station answers `404`: use its [fleet routes](#ground-station-fleet).
 
 ```bash
-curl -s -X POST http://localhost:8080/api/video/profile \
+curl -s -X POST http://localhost:8080/api/video/tier \
   -H "X-ADOS-Key: $KEY" \
   -H "Content-Type: application/json" \
-  -d '{"profile": "hero", "holder": "gcs-1", "lease_s": 30}'
+  -d '{"tier": "main", "holder": "gcs-1", "ttl_s": 30}'
 ```
 
 ### EKF source set
@@ -209,13 +244,13 @@ When the vision engine is not running the route answers `503`. A build without t
 
 ### Navigation and map
 
-The agent collects navigation state that extensions publish on the plugin event bus and serves it from the host, so an operator surface can show it without loading an extension UI. The sources are Navigation's pose, planar scan, occupancy, map-status and `nav.state` topics, and Follow-Me's `follow.state` and follow events. Every route is served on every profile; a kind nothing publishes is `null`, never a `404`.
+The agent collects navigation state that extensions publish on the plugin event bus and serves it from the host, so an operator surface can show it without loading an extension UI. The sources are Navigation's pose, planar scan, occupancy, map-status and `plugin.navigation.state` topics, and Follow-Me's `follow.state` and follow events. Every route is served on every profile; a kind nothing publishes is `null`, never a `404`.
 
 | Kind | Source | Payload (`data`) |
 |---|---|---|
 | `pose` | `plugin.navigation.pose` | The navigation pose with its tracking `health` |
 | `scan` | `plugin.navigation.scan` | One planar scan: `{t_ns, frame: "body_frd", angle_start_rad, angle_increment_rad, ranges_m}` |
-| `nav` | `nav.state` | The [Navigation state](/drone-agent/navigation-external-nav#navigation-state) |
+| `nav` | `plugin.navigation.state` | The [Navigation state](/drone-agent/navigation-external-nav#navigation-state) |
 | `follow` | `follow.state` | The [Follow-Me read-back](/drone-agent/extensions/follow-me#follow-state) |
 | `map` | `plugin.navigation.map_status` | The live map summary: placement, memory, voxel size, sweep points, area, pose provider and FC IMU feed |
 
@@ -281,7 +316,7 @@ The effective allowlist is the union of the built-in defaults, `cors_origins` an
 The node does not serve Swagger UI or ReDoc. Use:
 
 - `GET /api/config/schema` for the build-time-embedded shape of the config surface, to drive a settings UI.
-- `docs/api-surface.md` in the agent repository, the generated table of every route and the process that serves it. The route reference below mirrors it.
+- `docs/api-surface.md` in the agent repository, the generated table of every route. The route reference below mirrors it.
 - `ados logs status --openapi` for the OpenAPI document of the Black Box query API.
 
 ## Route reference
@@ -294,17 +329,9 @@ These answer without a key.
 
 <AgentRestRoutesPublic />
 
-### Native routes
-
-Served by the control front itself.
+### All routes
 
 <AgentRestRoutesNative />
-
-### Residual routes
-
-Forwarded to the residual app on the same port after authentication.
-
-<AgentRestRoutesResidual />
 
 ## Next steps
 

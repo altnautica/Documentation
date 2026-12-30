@@ -96,13 +96,13 @@ To replay a recorded flight with its telemetry, use [Flight logs](/mission-contr
 
 Cesium assets are served by Mission Control itself from `/cesium/`. `npm run copy:cesium` copies them from `node_modules` before `dev`, `demo` and `build`, so the globe works offline.
 
-Terrain and 3D buildings need a Cesium Ion token. Set it as the Convex server variable `CESIUM_ION_TOKEN`:
+Terrain and 3D buildings need a Cesium Ion token. Set `NEXT_PUBLIC_CESIUM_ION_TOKEN` in the build environment (for example in `.env.local`) before building:
 
 ```bash
-npx convex env set CESIUM_ION_TOKEN your_cesium_ion_token
+NEXT_PUBLIC_CESIUM_ION_TOKEN=your_cesium_ion_token
 ```
 
-Without Convex, Mission Control falls back to `NEXT_PUBLIC_CESIUM_ION_TOKEN` from the build environment. Without any token the globe still renders, but terrain is flat and **Buildings** is unavailable. Get a token at [cesium.com/ion](https://cesium.com/ion). See [Installation](/mission-control/installation).
+Without a token the globe still renders, but terrain is flat and **Buildings** is unavailable. Get a token at [cesium.com/ion](https://cesium.com/ion). See [Installation](/mission-control/installation).
 
 ## Performance
 

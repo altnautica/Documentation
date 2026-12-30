@@ -75,7 +75,7 @@ const DRONE_SHOTS: Shot[] = [
     route: "pairing",
     checks: [
       async (_page, node) =>
-        node.paired ? "node is paired: the caption wants an unpaired node with its pairing code" : null,
+        node.paired ? "node is paired: the caption wants an unpaired node" : null,
     ],
   },
   {
@@ -95,17 +95,6 @@ const DRONE_SHOTS: Shot[] = [
     target: "drone-agent/dashboard/settings-advanced.png",
     route: "settings-advanced",
     ready: "Board override",
-  },
-  {
-    name: "settings-cloud",
-    target: "drone-agent/dashboard/settings-cloud.png",
-    route: "settings-cloud",
-    ready: "Cloud posture",
-    prep: async (page) => {
-      // Select only. The form is left dirty and the page is closed unsaved.
-      await page.getByRole("radio", { name: /Self-hosted/ }).click();
-      await page.getByText("Self-hosted endpoints").waitFor({ timeout: 5_000 });
-    },
   },
   {
     name: "settings-network",

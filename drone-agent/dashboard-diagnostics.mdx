@@ -24,9 +24,9 @@ Diagnostics is a shared page at `/diagnostics`: system metrics, agent services, 
 
 Each row shows the unit name, its state badge and **Restart**. The confirm **Restart `<unit>`?** says "The service drops out and ados-supervisor brings it back. Dependent services may also restart." **Refresh** reloads the list. The unit list itself is on [systemd services](/drone-agent/systemd-services).
 
-## Reboot board
+## Reboot companion computer
 
-**Reboot board** sits at the top right. The confirm **Reboot the board?** explains that the agent shuts down all services and asks the kernel to reboot; the dashboard reconnects once the board is back up (typically 30 to 60 seconds).
+**Reboot companion computer** sits at the top right. The confirm **Reboot the companion computer?** explains that the agent shuts down all services and asks the kernel to reboot; the dashboard reconnects once the board is back up (typically 30 to 60 seconds).
 
 <Warning>
 While the vehicle is armed, rebooting and restarting link services are refused. See [Safety interlocks](/drone-agent/dashboard-overview#safety-interlocks) and [Safety](/operations/safety).
@@ -39,7 +39,7 @@ While the vehicle is armed, rebooting and restarting link services are refused. 
 | `GET /api/system` | system tiles, every 5 s |
 | `GET /api/services` | Agent services, every 8 s |
 | `POST /api/services/{name}/restart` | **Restart** |
-| `POST /api/v1/setup/reboot` | **Reboot board** |
+| `POST /api/v1/setup/reboot` | **Reboot companion computer** |
 
 ## Troubleshooting
 
@@ -59,7 +59,7 @@ While the vehicle is armed, rebooting and restarting link services are refused. 
 
 <CardGroup cols={2}>
   <Card title="Settings" icon="settings" href="/drone-agent/dashboard-settings">
-    Profile, network, cloud and security settings.
+    Profile, network, remote access and security settings.
   </Card>
   <Card title="Agent diagnostics" icon="stethoscope" href="/drone-agent/diagnostics">
     The `ados diag` harness and logs.

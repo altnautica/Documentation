@@ -22,13 +22,11 @@ import AgentConfigLora from "/snippets/generated/agent-config-lora.mdx";
 import AgentConfigMavlink from "/snippets/generated/agent-config-mavlink.mdx";
 import AgentConfigMcp from "/snippets/generated/agent-config-mcp.mdx";
 import AgentConfigNetwork from "/snippets/generated/agent-config-network.mdx";
-import AgentConfigPairing from "/snippets/generated/agent-config-pairing.mdx";
 import AgentConfigPilot from "/snippets/generated/agent-config-pilot.mdx";
 import AgentConfigRadio from "/snippets/generated/agent-config-radio.mdx";
 import AgentConfigRemoteAccess from "/snippets/generated/agent-config-remote-access.mdx";
 import AgentConfigSecurity from "/snippets/generated/agent-config-security.mdx";
 import AgentConfigSensors from "/snippets/generated/agent-config-sensors.mdx";
-import AgentConfigServer from "/snippets/generated/agent-config-server.mdx";
 import AgentConfigSimulation from "/snippets/generated/agent-config-simulation.mdx";
 import AgentConfigStorage from "/snippets/generated/agent-config-storage.mdx";
 import AgentConfigSwarm from "/snippets/generated/agent-config-swarm.mdx";
@@ -66,15 +64,18 @@ curl -X PUT http://localhost:8080/api/config \
   -d '{"key": "video.camera.fps", "value": 25}'
 ```
 
-The response carries `persisted`. A write that changed the running model but could not reach `/etc/ados/config.yaml` answers `"persisted": false` with a `persist_error` naming the reason:
+The response says what became of the write:
 
 ```json
-{ "status": "ok", "key": "video.camera.fps", "value": 25, "persisted": true }
+{ "status": "ok", "key": "video.camera.fps", "value": 25, "persisted": true, "applied": true }
 ```
+
+- `persisted` is `false`, with a `persist_error` naming the reason, when the value could not reach `/etc/ados/config.yaml`. Nothing changed then.
+- `applied` is `false`, with the reasons in `side_effect_failures`, when the value is stored but a service it controls could not be started, stopped or restarted.
 
 Reading a secret path returns `***`. Writing that placeholder back is rejected with a `400`, so a read-edit-write round trip cannot overwrite a real secret.
 
-`PUT /api/config` of a profile, role, radio or regulatory key is refused while the vehicle is armed. `GET /api/config/schema` returns the embedded schema; build a settings UI against it. See [REST API](/drone-agent/rest-api).
+`PUT /api/config` of a profile, role, radio or regulatory key, and of any key whose change restarts a link, is refused while the vehicle is armed. `GET /api/config/schema` returns the embedded schema; build a settings UI against it. See [REST API](/drone-agent/rest-api).
 
 ### Edit the file
 
@@ -109,72 +110,87 @@ With `serial_port` empty the agent ignores `baud_rate` and sweeps common rates f
 
 `agent.profile: "auto"` lets the agent detect the profile at boot. `workstation` and `compute` are never auto-detected; they are chosen at install time with `--profile`. `ados profile set` persists `drone`, `ground_station` or `visor`. Detection rules are on [Node profiles](/getting-started/node-profiles).
 
-### Hotspot passphrase
+### Hotspot
 
 ```yaml
 network:
   hotspot:
-    password: ""
+    enabled: true
+    ssid: ""             # empty = ADOS-GS-<id>
+    password: ""         # empty = generated for this unit
+    radios: []           # empty = the station picks the adapters and channels
 ```
 
-Empty is the default and means "generate a per-unit passphrase on first use". The generated value is written mode 0600 to `/etc/ados/ap-passphrase` and shown on the OLED access-point page, in the terminal dashboard and on the installer's completion card. Read it with `ados network ap-passphrase`.
+An empty `password` is the default and means "generate a per-unit passphrase on first use". The generated value is written mode 0600 to `/etc/ados/ap-passphrase` and shown on the OLED access-point page, in the terminal dashboard and on the installer's completion card. Read it with `ados network ap-passphrase`.
 
 <Warning>
-A configured value takes precedence over the generated one, so naming a passphrase here gives every unit in your fleet the same key. Set it only to pin a deliberate shared passphrase.
+A passphrase set here is used while `/etc/ados/ap-passphrase` does not exist, so an image that carries one gives every unit built from it the same key. Set it only to pin a deliberate shared passphrase.
 </Warning>
 
-### Cloud server mode
+Each entry of `radios` sets one adapter: `id`, `match` (a MAC address or a USB port such as `1-1.2`), `channel`, `width_mhz`, `standard` and `max_stations`. Change the list with `ados network hotspot set` or Mission Control; `PUT /api/config` refuses it, because the radios are checked and set together. The rules are on [Wi-Fi access point](/ground-agent/wifi-ap#change-the-access-point).
+
+### Fleet router
+
+A ground station whose drones join your own Wi-Fi router keeps its settings here:
 
 ```yaml
-server:
-  mode: "local"              # local | cloud | self_hosted
-  cloud:
-    url: "https://convex-site.altnautica.com"
-    mqtt_broker: "mqtt.altnautica.com"
-    mqtt_port: 443
-  self_hosted:
-    url: "https://cloud.example.com:3211"    # Convex site origin (HTTP actions)
-    mqtt_broker: "mqtt.example.com"
-    mqtt_port: 8883
-    api_key: ""
+network:
+  fleet_router:
+    enabled: false
+    ssid: ""             # the router's Wi-Fi name
+    interface: ""        # MAC address of the wired port; empty = automatic
 ```
 
-- **local** (default): no cloud connectivity; Mission Control reaches the node over the LAN.
-- **cloud**: connects to the hosted backend shown under `cloud:`.
-- **self_hosted**: connects to your own broker and Convex deployment.
+The router's passphrase is not in this file. It is kept in `/etc/ados/fleet-router-passphrase`, mode 0600, and stays there when you switch the router off.
 
-The heartbeat runs every 5 seconds and is fixed; there is no setting for it or for the telemetry publish rate.
+These keys are set together, with `ados network router set`, in Mission Control, on the dashboard or with `PUT /api/v1/ground-station/network/fleet-router`. `PUT /api/config` refuses them. See [Run a fleet over a Wi-Fi router](/ground-agent/fleet-router).
 
-<Warning>
-For `self_hosted`, `url` must point at the Convex **site** origin on `:3211` (HTTP actions: pairing register, heartbeat, command poll), not the client API on `:3210`. A `:3210` URL sends the register call to the wrong origin and returns 404. See [Self-hosting: Agent](/developers/self-hosting/agent).
-</Warning>
+### Fleet video
 
-### Pairing backend URL
+A ground station that carries a fleet keeps its video rules under `fleet.policy`:
 
-`pairing.convex_url` is the origin the pairing beacon and heartbeat call. A self-hosted deployment must set it to its own site origin: setting `server.mode: self_hosted` and filling `server.self_hosted` is not enough on its own. See [Self-hosting: Agent](/developers/self-hosting/agent).
+| Key | Default | Meaning |
+|---|---|---|
+| `grid_tier` | `grid` | The most a drone out of focus streams: `grid`, `low` or `thumb`. |
+| `max_focus` | `4` | How many drones may be in focus at once, 1 to 24. |
+| `busy_high_pct` | `70` | Above this share of a hotspot's airtime for 5 s, drones out of focus step down one tier. |
+| `busy_low_pct` | `50` | Below this share for 30 s, they step up one tier. Must be lower than `busy_high_pct`. |
 
-### MQTT broker TLS
+The two `busy` limits apply to the station's own hotspots. On a [fleet router](/ground-agent/fleet-router#automatic-quality) the station judges by how fast the drones answer and how old their picture is.
 
-The telemetry gateway always connects to the broker over TLS, verified against the system trust store, and authenticates as the device id unless `server.mqtt_username` names another user. `server.mqtt_plaintext_dev: true` turns TLS off for a development broker; the password then crosses the network in clear text.
+The tiers are on [Video pipeline](/drone-agent/video-pipeline#video-tiers).
+
+### Remote access
+
+```yaml
+remote_access:
+  provider: "tailscale"     # tailscale | cloudflare
+plugins:
+  registry_url: "https://registry.altnautica.com"
+```
+
+Tailscale state lives in Tailscale itself, not in this file: install, connect and publish from **Settings → Remote access** or `ados remote tailscale`. See [Remote access](/drone-agent/remote-access). `plugins.registry_url` is the extension registry the agent checks for revocations and opt-in updates whenever it has internet; it sends no key.
+
+Older configs that still carry the retired `server:` block or the old pairing-backend and video-relay keys are cleaned on upgrade: the agent drops those keys when it loads the file.
 
 ### LAN transport
 
-The HTTP API on port 8080 is plain HTTP on the LAN, with the pairing key at the auth edge. There is no device TLS or WireGuard setting: keep the node on a network you trust, or reach it through the cloud relay or a tunnel. See [Hardening](/operations/hardening).
+The HTTP API on port 8080 is plain HTTP on the LAN, with the pairing key at the auth edge. There is no device TLS or WireGuard setting: keep the node on a network you trust, or reach it over your tailnet, where Tailscale encrypts every connection and the HTTPS publish adds TLS. See [Hardening](/operations/hardening).
 
 ### Video mode and codec
 
 ```yaml
 video:
-  mode: "wfb"      # wfb (radio; boots the thumbnail profile until a hero is chosen) | disabled | other values run LAN/cloud-only at full rate
+  mode: "wfb"      # wfb (radio; boots the low tier) | disabled | other values run LAN-only at full rate
   camera:
     codec: "h264"
 ```
 
-The schema default is `wfb`; the installer writes `auto`. Only `disabled` (video exits) and `wfb` (thumbnail at boot) change behaviour. Use `h264` for browser playback: WebRTC and MSE players expect H.264 High Profile. See [Video pipeline](/drone-agent/video-pipeline).
+The schema default is `wfb`; the installer writes `auto`. Only `disabled` (video exits) and `wfb` (low tier at boot) change behaviour. A drone on a ground station's hotspot or fleet router boots at the `grid` tier in either running mode. Use `h264` for browser playback: WebRTC and MSE players expect H.264 High Profile. See [Video pipeline](/drone-agent/video-pipeline).
 
 ### Radio link
 
-The `video.wfb` keys (channel, TX power and its ceiling, FEC, fleet slot, regulatory domain, link presets, adaptive bitrate and auto-hop) are documented on [WFB-ng](/drone-agent/wfb-ng). The full list is in the video table below.
+The `video.wfb` keys (channel, TX power and its ceiling, FEC, fleet slot, regulatory domain, link presets, adaptive bitrate and auto-hop) are documented on [WFB-ng](/drone-agent/wfb-ng). The full list is in the video table below. A ground station with several radio adapters also reads `radio.groups`, the channel of each group; see [Channel groups](/drone-agent/wfb-ng#channel-groups).
 
 ### Vision backend
 
@@ -184,11 +200,11 @@ vision:
   backend: "auto"  # auto | rknn | hailo | onnx | mock
 ```
 
-`auto` selects `rknn` on a Rockchip SoC, otherwise the ONNX CPU backend when the build includes it, otherwise `mock` (no detections). Set `hailo` explicitly for a Raspberry Pi 5 AI HAT.
+`auto` selects `hailo` for a `.hef` detector, or when the board has a Hailo accelerator and the detector is not an `.onnx` file. Otherwise it selects `rknn` on a supported Rockchip SoC, and ONNX elsewhere. See [Inference backends](/drone-agent/vision#inference-backends).
 
 ### Swarm
 
-The `swarm:` block (`enabled`, `wifi_direct`, `role`, `default_formation`, `default_spacing`, `mode`, `flock`, `separation`, `tasks`) is documented on [Swarm bus](/drone-agent/swarm-bus).
+The `swarm:` block (`enabled`, `default_formation`, `default_spacing`, `mode`, `flock`, `separation`, `return_heights`, `tasks`) is documented on [Swarm bus](/drone-agent/swarm-bus).
 
 ## All keys by section
 
@@ -200,13 +216,14 @@ Each table is generated from the config schema. Secret keys show "Secret, not sh
 | `api`, `security` | [REST API](/drone-agent/rest-api) |
 | `battery` | [Battery health](/drone-agent/battery-health) |
 | `discovery`, `pairing` | [Pairing](/drone-agent/pairing) |
+| `fleet` | [Fleet video](#fleet-video) |
 | `ground_station` | [Ground Agent setup](/ground-agent/setup) |
 | `logging` | [Black Box](/drone-agent/black-box) |
 | `mavlink` | [MAVLink proxy](/drone-agent/mavlink-proxy) |
 | `mcp` | [MCP server](/developers/mcp-server) |
-| `network` | [Wi-Fi access point](/ground-agent/wifi-ap) |
-| `radio` | [ELRS and CRSF control lane](/ground-agent/elrs-crsf-control-lane) |
-| `remote_access`, `server` | [Cloud relay](/drone-agent/cloud-relay) |
+| `network` | [Hotspot](#hotspot), [Fleet router](#fleet-router), [Wi-Fi access point](/ground-agent/wifi-ap) |
+| `radio` | [ELRS and CRSF control lane](/ground-agent/elrs-crsf-control-lane), [Channel groups](/drone-agent/wfb-ng#channel-groups) |
+| `remote_access` | [Remote access](/drone-agent/remote-access) |
 | `storage` | [Drone Agent diagnostics](/drone-agent/diagnostics) |
 | `swarm` | [Swarm bus](/drone-agent/swarm-bus) |
 | `ui` | [Agent dashboard: Settings](/drone-agent/dashboard-settings) |
@@ -262,9 +279,6 @@ Each table is generated from the config schema. Secret keys show "Secret, not sh
   <Accordion title="network">
     <AgentConfigNetwork />
   </Accordion>
-  <Accordion title="pairing">
-    <AgentConfigPairing />
-  </Accordion>
   <Accordion title="pilot">
     <AgentConfigPilot />
   </Accordion>
@@ -279,9 +293,6 @@ Each table is generated from the config schema. Secret keys show "Secret, not sh
   </Accordion>
   <Accordion title="sensors">
     <AgentConfigSensors />
-  </Accordion>
-  <Accordion title="server">
-    <AgentConfigServer />
   </Accordion>
   <Accordion title="simulation">
     <AgentConfigSimulation />

@@ -1,14 +1,14 @@
 ---
 title: "Ground station node panel"
 sidebarTitle: "Ground station panel"
-description: "Manage a Ground Agent node from Mission Control: status, radio, network, Mesh & RX, ELRS link, display, buttons, peripherals and logs."
+description: "Manage a Ground Agent node from Mission Control: status, the fleet's links, radio, network, Mesh & RX, ELRS link, display, buttons, peripherals and logs."
 icon: "tower-broadcast"
 ---
 
 A node running the Ground Agent (`ground_station` profile) gets its own detail panel in Mission Control. Select the ground station in the Fleet sidebar to open it.
 
 <Frame caption="A ground station's Overview tab.">
-  ![Ground station Overview tab with Agent Status, link, paired drone, uplink, mesh and video cards](/images/mission-control/ground-station-panel.png)
+  ![Ground station Overview tab with the received video, the values panel and the fleet map](/images/mission-control/ground-station-panel.png)
 </Frame>
 
 ## Tabs
@@ -16,12 +16,15 @@ A node running the Ground Agent (`ground_station` profile) gets its own detail p
 | Group | Tab | Shown |
 |---|---|---|
 | Status | **Overview** | Always |
-| | **Cockpit** | Always |
+| | **Flight** | Always |
 | | **Carried drones** | Always |
-| Link | **Radio** | Not in the `receiver` role, which does not transmit |
+| Link | **Links** | Always |
+| | **Radio** | Not in the `receiver` role, which does not transmit |
 | | **Network** | Always |
+| | **GNSS** | When a receiver is fitted |
+| | **LoRa** | When a LoRa radio is fitted |
 | | **Mesh & RX** | Always. It holds the role picker. |
-| | **RC / ELRS Link** | Only when an ExpressLRS CRSF link is present |
+| | **RC / ELRS link** | Only when an ExpressLRS CRSF link is present |
 | Device | **Display** | Always |
 | | **Buttons** | Always |
 | | **Peripherals** | Always |
@@ -32,9 +35,9 @@ The top bar also shows the ground station's role (**Direct**, **Relay**, **Recei
 
 ### Overview
 
-Status at a glance: the Agent Status card (CPU, memory, disk, temperature and control-plane round-trip time), link health, the paired drone, the uplink, the mesh summary, the video card, resource gauges, the service table and a log viewer.
+The received video and the fleet map, with a panel of tabs: **Values** (signal, bitrate, lost packets, channel, CPU and temperature), **Drone**, **Radio**, **Uplink**, **Mesh**, **Agent** (services and system resources) and **Logs**.
 
-### Cockpit
+### Flight
 
 Hands over to the drone this ground station carries: **This ground station carries {name}** with a **Fly {name}** button. With no drone linked, it points to **Carried drones**. See [Cockpit and Skills](/mission-control/cockpit).
 
@@ -42,13 +45,27 @@ Hands over to the drone this ground station carries: **This ground station carri
 
 The aircraft this ground station relays, when each was last heard, and what authority this browser holds over it. "Last heard" is a decode on the ground station, not a heartbeat from the drone's own uplink. See [Transitive enrollment](/ground-agent/transitive-enrollment).
 
+When the station carries several drones, **Put station controls here** chooses the drone that the station's own controller, cockpit and HDMI screen fly. The chosen drone reads **Station controls**.
+
+### Links
+
+Every link between this station and its drones, live:
+
+- **Hotspots**: channel, number of drones and how busy each one is, with the reason when one is down.
+- **Fleet router**: the router's name, the station's address on it and the drones on each access point, with the reason when drones cannot use it. Shown when a [fleet router](/ground-agent/fleet-router) is switched on.
+- **Radio groups**: the channel and adapters of each long-range group.
+- **Drones**: link, signal, speed, loss, quality, video, boxes and when each was last seen. A drone on the fleet router reads **Router**. **Focus** plays a drone in full quality. The row menu has **Move to**, **Restart video**, **Rename** and **Remove**. An armed drone cannot be moved or removed.
+- **Add drones** makes the join file, for the hotspot or the router. **Rebalance** spreads the drones over the hotspots again and skips armed ones.
+
+See [Run a fleet from one PC](/ground-agent/fleet-hotspot) and [Run a fleet over a Wi-Fi router](/ground-agent/fleet-router).
+
 ### Radio
 
 The WFB-ng video radio: link state, channel and TX power, the video link, and **Phone receivers** for phones receiving the air link directly. See [WFB-ng](/drone-agent/wfb-ng).
 
 ### Network
 
-Every uplink path: Wi-Fi access point, Wi-Fi client, Ethernet and 4G modem, plus uplink priority, adapter stability and Wi-Fi power save. The active uplink decides which network the agent uses for the cloud relay. **Pair with drone** starts air-link pairing. See [Uplink matrix](/ground-agent/uplink-matrix).
+Every uplink path: Wi-Fi access point, Wi-Fi client, Ethernet and 4G modem, plus uplink priority, adapter stability and Wi-Fi power save. The active uplink decides which network the agent uses for internet access and remote access. The **Fleet router** card sets the Wi-Fi router your drones join; see [Run a fleet over a Wi-Fi router](/ground-agent/fleet-router#set-it-up). **Pair with drone** starts air-link pairing. See [Uplink matrix](/ground-agent/uplink-matrix).
 
 ### Mesh & RX
 
@@ -65,7 +82,7 @@ The mesh between ground stations and the distributed receive it carries. **Direc
 
 See [Build a mesh](/ground-agent/mesh-setup).
 
-### RC / ELRS Link
+### RC / ELRS link
 
 The ExpressLRS control lane this node transmits: RSSI, SNR, uplink and downlink LQ, band, packet rate, TX power, frame counts, control mode, channel source, pilot in command and relay role. See [ELRS CRSF control lane](/ground-agent/elrs-crsf-control-lane).
 
@@ -75,7 +92,7 @@ The SPI LCD on the ground station: **Local Display** (auto-detect or force HDMI,
 
 ### Buttons
 
-<Frame caption="The Buttons tab (Physical UI) with the OLED contrast slider, the button map and the screen list.">
+<Frame caption="The Buttons tab (Physical UI) with the button map, the screen list, the OLED contrast slider and Bluetooth.">
   ![Ground station Buttons tab with the OLED contrast slider, the B1 to B4 button map and the OLED screen list](/images/mission-control/ground-station-buttons.png)
 </Frame>
 

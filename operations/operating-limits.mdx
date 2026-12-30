@@ -61,7 +61,7 @@ If you need a range figure you can rely on, fly it yourself, incrementally, with
 
 ### Client capacity
 
-Roughly 3 to 4 devices can stream video at once over the ground station's 2.4 GHz access point before throughput degrades. This is a working figure from bench use, not a characterised limit. Telemetry over WebSocket is far lighter and supports more clients.
+**Not characterised.** How many devices can watch video over the ground station's access point depends on the adapter, the band, the distance and the picture size. Earlier bench use on a 2.4 GHz access point showed video slowing down beyond about 3 to 4 viewers. Telemetry over WebSocket is far lighter and supports more clients.
 
 ## Limits ADOS enforces
 
@@ -73,27 +73,37 @@ These are in the code, unlike the figures above.
 | Transmit power ceiling | 15 dBm (`video.wfb.tx_power_max_dbm`) | Configured maximum. The margin above it is a brownout guard, not a measured threshold |
 | Degraded link threshold | 50 percent loss, or -85 dBm | Reporting threshold |
 | Flight controller heartbeat timeout | 4 seconds | Past this the link is reported as not alive, and vehicle telemetry is withheld rather than shown frozen |
+| Hotspot clients per radio | 13 by default (`max_stations`) | Drones and other devices together. The adapter may hold fewer. A fleet of 24 drones needs two |
+| Fleet router network | Private, mask 255.255.255.0, not 192.168.4.x or 192.168.7.x | The station uses those two itself. See [Run a fleet over a Wi-Fi router](/ground-agent/fleet-router#what-the-network-needs) |
+| Hotspot channels | 1 to 13, 36 to 48, 149 to 165 | Radar channels and the 6 GHz band are refused |
+| Drones in focus at once | 4 by default (`fleet.policy.max_focus`) | One more takes the place of the drone focused longest |
+| Radio airtime per channel | 70 percent | Full quality that does not fit is refused with "Not enough radio capacity" |
 | Armed state freshness | 3 seconds | Older vehicle state counts as armed for the [armed interlock](/operations/safety#what-the-agent-refuses-while-armed) |
+| Distance from a tracked person | 2.5 m plus the tracker's error | Kept by [ADOS Pilot](/drone-agent/pilot#people-near-the-vehicle) on ArduCopter, unless it flies more than 3.4 m over their head |
+| Swarm speed | 2.5 m/s | Fixed. Every aircraft works out its braking distance from this one speed, so it is the same for the whole fleet and has no setting |
+| Follow this device | 10 m or more from the location, 8 m or more above the ground | The session ends below that height |
 | Default takeoff altitude | 10 m | Used when a takeoff command carries no altitude |
 | Takeoff altitude from an Extension | 1 m to 120 m | Clamped. Extensions cannot command arm, disarm, motor test, calibration, or reboot at all |
 | Video recording segment | 30 minutes | Maximum duration before a new segment starts |
 | Black Box store size | 1 GB, including the write-ahead log | Oldest raw data is evicted first. Applies only when `logging.store.enabled` is on; the store is off by default |
 | Black Box retention | 30 days raw, 365 days for rollups | Rollups survive the raw data they were derived from |
-| Cellular data cap | 5 GB per month by default | Warns at 80 percent; at 95 percent the cloud relay stops forwarding video and keeps telemetry; at 100 percent it sends heartbeats only |
+| Cellular data cap | 5 GB per month by default | Warns at 80 percent |
 
 ### Video defaults
 
-The full-rate (hero) profile defaults to **1280x720 at 30 fps, 4000 kbps** (`video.camera`). The thumbnail profile defaults to **320x180 at 1 fps, 50 kbps** (`video.camera.thumbnail`), so that adding aircraft costs a small fraction of the channel rather than another full video stream. A drone on the WFB radio boots on its thumbnail profile, so a fleet powering up together does not flood the channel. It runs hero while anyone holds a lease on it: Mission Control takes and renews a lease (5 to 120 seconds, 30 by default) while a detail view such as the cockpit plays the drone's feed, and the drone drops back to thumbnail once the last lease is released or expires. Fleet tiles never take a lease. While a vision engine is attached, the agent holds its own vision lease, so the vision tap never reads a thumbnail-rate stream.
+The full picture (`main`) defaults to **1280x720 at 30 fps, 4000 kbps** (`video.camera`). A drone streams a smaller, fixed picture until someone watches it closely: **848x480 at 15 fps, 800 kbps** on a hotspot or fleet router, **640x360 at 10 fps, 600 kbps** when the radio carries it, and **320x180 at 1 fps, 50 kbps** as the lightest. A drone goes to full quality while anyone holds a lease on it (5 to 120 seconds, 30 by default) and drops back when the last lease ends. In a fleet the ground station grants that focus. See [Video tiers](/drone-agent/video-pipeline#video-tiers).
 
 ### Fleet size
 
-The radio addressing scheme supports up to **24 aircraft** on one ground station.
+One ground station registers up to **24 aircraft**.
 
 <Warning>
-Do not read 24 as a supported configuration at default settings. At the default modulation rate, one full-rate video stream alone occupies roughly half the channel, and a fleet of 24 would need more airtime than the channel has.
+Do not read 24 as a tested configuration. It is the number of slots, and a full fleet has not been characterised on hardware.
 
-**The committed fleet size at default settings is 8**: one aircraft streaming full-rate video and seven on thumbnails. Reaching 24 requires the adaptive modulation ladder to be holding a higher rate, which depends on signal quality and is not guaranteed at range.
+On a single radio channel at default settings, **the committed fleet size is 8**, with one aircraft in full quality and the others on a smaller picture. A larger fleet needs a [hotspot](/ground-agent/fleet-hotspot), a [Wi-Fi router](/ground-agent/fleet-router) or several [radio channel groups](/drone-agent/wfb-ng#channel-groups), and what it carries depends on signal quality at your site. With a router it also depends on the access point, and we have no measured figures for that. Add drones a few at a time and watch how busy each link is.
 </Warning>
+
+**A swarm holds position until you give it another mode.** Try formation and flocking in simulation first, and keep a safety pilot per aircraft on the first flights with a fleet.
 
 ### Guided setpoints decay
 

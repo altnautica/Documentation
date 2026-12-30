@@ -11,7 +11,7 @@ Open **Phone radio** from the **Connect** screen.
 
 ## The radio
 
-Use an RTL8812EU or RTL8812AU USB radio on a USB OTG adapter. A powered hub keeps the radio stable. An RTL8812BU is a different chipset and cannot be used; the app names it if you plug one in. Allow USB access when Android asks.
+Use an RTL8812EU USB radio (`0bda:a81a`) on a USB OTG adapter. A powered hub keeps the radio stable. RTL8812AU and RTL8812BU radios are not driven; the app names the chip if you plug one in. Allow USB access when Android asks.
 
 ## Get the fleet keys
 
@@ -56,6 +56,10 @@ With the fleet's keys the phone runs the ground's control and aux transmitters n
 | Sticks, release, actions, heartbeats | The pilot link, at the stick rate set in Controls (50, 20 or 10 Hz). |
 
 The phone also reports its own measurement of each drone's downlink as link feedback. The **Uplink** section shows whether the uplink is transmitting and whether the drone confirmed it.
+
+<Note>
+Use the app release that matches the agent on the drone and on the ground station, and update them together. A drone refuses an uplink session older than the newest it accepted, and an app from before this check does not count its sessions, so the drone can ignore everything it sends. If **Uplink** transmits but the drone never confirms, update the app and the agent. When a ground station is too old for the app, its drones show **UPDATE GROUND STATION** and cannot be flown through it.
+</Note>
 
 ## Take the uplink from a ground station
 

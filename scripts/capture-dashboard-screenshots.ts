@@ -24,7 +24,7 @@
  *                value is replaced in each text node, input value and
  *                title/placeholder/alt/aria-label attribute before and during
  *                every shot. List the node's hostname, .local name, device id,
- *                owner id, pairing code, MAC addresses, LAN IPs and any
+ *                owner id, MAC addresses, LAN IPs, tailnet names and any
  *                configured endpoint you do not want published.
  *   ADOS_AGENT_REPO  ADOSDroneAgent checkout (default ../../ADOSDroneAgent);
  *                the dashboard route table is read from it at run time, so a
@@ -34,14 +34,13 @@
  * Each shot is taken at 2x device scale, Lanczos-downscaled with ffmpeg and
  * re-encoded as a real PNG under ~400 KB. After scrubbing, a shot is refused
  * (not written) if the page still shows a SCRUB_PAIRS value, the node's
- * device id, .local name, owner id or pairing code, or any MAC or IPv4
+ * device id, .local name or owner id, or any MAC or IPv4
  * address other than 127.0.0.1, 192.168.4.1, 192.168.7.1. Pixels drawn into a
  * canvas or video (charts, QR codes, the camera feed) cannot be scrubbed:
  * check those by eye.
  *
- * The run never saves, applies, pairs or restarts anything. Settings → Cloud
- * selects Self-hosted in the form without saving; Display & Joystick runs a
- * Bluetooth discovery scan (read-only) so the results card is populated.
+ * The run never saves, applies, pairs or restarts anything. Display & Joystick
+ * runs a Bluetooth discovery scan (read-only) so the results card is populated.
  *
  * Modules under ./capture-dashboard/: shots (the shot set), agent (route
  * table, node identity), scrub (redaction), capture (one shot), encode (ffmpeg).

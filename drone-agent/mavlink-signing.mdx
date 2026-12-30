@@ -4,12 +4,12 @@ description: "SHA-256 signatures on every command sent to the flight controller,
 icon: "lock"
 ---
 
-MAVLink v2 includes an optional message-signing layer that stamps every outgoing frame with a 48-bit signature: the first 6 bytes of SHA-256 over a 32-byte shared secret, the frame, a link id and a timestamp. Once an ArduPilot flight controller holds a key, it rejects unsigned commands on every link except USB. A peer on the same WiFi, a compromised cloud relay or a rogue user on the local network then cannot inject arm, takeoff or parameter-write commands even if they reach the MAVLink stream.
+MAVLink v2 includes an optional message-signing layer that stamps every outgoing frame with a 48-bit signature: the first 6 bytes of SHA-256 over a 32-byte shared secret, the frame, a link id and a timestamp. Once an ArduPilot flight controller holds a key, it rejects unsigned commands on every link except USB. A peer on the same WiFi, a compromised remote path or a rogue user on the local network then cannot inject arm, takeoff or parameter-write commands even if they reach the MAVLink stream.
 
-In ADOS, the signing key lives in the Mission Control browser as raw bytes in that browser's IndexedDB. The agent never persists the key. It exposes a small REST surface so Mission Control can detect capability, push the key to the flight controller once, and clear it again.
+In ADOS, the signing key lives in the Mission Control browser as raw bytes in that browser's IndexedDB. The agent keeps a copy only when you let the node sign its own traffic (see [When the node signs too](#when-the-node-signs-too)). It exposes a small REST surface so Mission Control can detect capability, push the key to the flight controller, and clear it again.
 
 <Info>
-The key never touches the agent's disk. In the browser it is stored as raw bytes in IndexedDB, because the signature is a SHA-256 hash over the key itself and Web Crypto cannot compute that from a non-extractable key. Any script running on the Mission Control page can read it.
+By default the key never touches the agent's disk. In the browser it is stored as raw bytes in IndexedDB, because the signature is a SHA-256 hash over the key itself and Web Crypto cannot compute that from a non-extractable key. Any script running on the Mission Control page can read it.
 </Info>
 
 <Warning>
@@ -34,7 +34,7 @@ A signing mistake can leave the flight controller refusing commands from your gr
 
 <Steps>
 <Step title="Open the signing panel">
-In Mission Control, select your drone, open the **Setup** tab, and pick **MAVLink Signing** under **Security**.
+In Mission Control, select your drone, open the **Setup** tab, and pick **MAVLink signing** under **System**.
 </Step>
 <Step title="Check capability">
 The panel asks the agent which autopilot the flight controller reports in its heartbeat. ArduPilot is supported. If the panel shows "not available", see [Firmware support](#firmware-support).
@@ -46,6 +46,19 @@ The browser generates a fresh 32-byte key and enrolls it with the flight control
 The panel shows an 8-character key id (the first bytes of SHA-256 over the key). Note it if you want to check later that another browser is on the same key.
 </Step>
 </Steps>
+
+## When the node signs too
+
+The node sends messages of its own: the router's heartbeat and stream requests, the commands and parameter writes that arrive over the REST API, and the pilot's setpoints. Over a serial link, a flight controller that holds a key drops them unless they are signed.
+
+Set `mavlink.agent_signing: true` in the agent config and turn on **The node signs too** before you enable signing. The agent then keeps the key at `/etc/ados/mavlink-signing.key`, readable by root only, and signs those messages with link id 2. Frames that arrive signed are passed on unchanged. An unsigned frame from any other client, such as a ground station on the TCP or UDP port or a plugin, is not signed by the node.
+
+The node replaces or deletes its key only on proof:
+
+- **Rotation.** The new key is stored beside the old one before it is sent. The node moves to it when it sees the flight controller sign with it, so a rotation that is cut short leaves the node with the key the flight controller uses.
+- **Disable.** The key is deleted once the flight controller is seen sending unsigned messages. Until then the node keeps it and keeps signing.
+
+If another client rotates the key, the node's copy no longer fits, and the signing panel warns that the node's messages may be rejected.
 
 ## What the flight controller enforces
 
@@ -86,8 +99,8 @@ All routes live under `/api/mavlink/signing/`, are served natively by the agent'
 | Route | Verb | Purpose |
 |---|---|---|
 | `/capability` | GET | Returns whether the connected flight controller supports signing, with the firmware name and reason code. |
-| `/enroll-fc` | POST | Body `{key_hex, link_id?, target_system?, target_component?}`. Sends `SETUP_SIGNING` twice and zeroizes the key buffer. Returns `{sent, verified, key_id, enrolled_at}`. |
-| `/disable-on-fc` | POST | Sends `SETUP_SIGNING` with an all-zero key, clearing the flight controller's signing store. Returns `{sent, verified}`. |
+| `/enroll-fc` | POST | Body `{key_hex, link_id?, target_system?, target_component?, agent_holds_key?}`. Sends `SETUP_SIGNING` twice and zeroizes the key buffer. `agent_holds_key` says whether the node keeps the key; left out, a node that holds a key gets the new one. Returns `{sent, verified, key_id, enrolled_at, agent_holds_key}`. |
+| `/disable-on-fc` | POST | Sends `SETUP_SIGNING` with an all-zero key, clearing the flight controller's signing store. Deletes the node's key once verified. Returns `{sent, verified}`. |
 | `/counters` | GET | Returns `{observed, tx_signed_count, rx_signed_count, last_signed_rx_at}`. No observer counts signed frames, so `observed` is `false` and the counts are `null`. |
 
 Request-body redaction strips `key_hex` from structured logs. The fingerprint (`key_id`) is safe to log and appears in audit entries.
@@ -107,9 +120,9 @@ Signing is managed from the Mission Control signing panel. For SSH-only diagnost
 
 What signing protects against:
 
-- Unauthorized command injection over the cloud relay path.
+- Unauthorized command injection over a remote path such as a tunnel or a shared tailnet.
 - A WiFi peer on the same access point sending arm or takeoff commands to your drone.
-- A compromised agent host forging commands to the flight controller, because the agent does not hold the key.
+- A compromised agent host forging commands to the flight controller, unless you let the node hold the key.
 
 What signing does not cover:
 

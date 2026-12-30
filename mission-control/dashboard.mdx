@@ -8,8 +8,8 @@ import GcsRoutes from "/snippets/generated/gcs-routes.mdx";
 
 The Dashboard (`/`) is the main screen. The Fleet sidebar lists every node on the left. With no node selected, the main area shows one of four fleet views. Select a node and the main area becomes that node's detail panel.
 
-<Frame caption="The Dashboard in Grid view (Agent Overview).">
-  ![Mission Control Dashboard in Grid view with Agent Overview stat tiles, filter chips, the view switcher and the Fleet sidebar](/images/mission-control/dashboard-grid.png)
+<Frame caption="The Dashboard in Grid view, the video wall of the demo fleet.">
+  ![Mission Control Dashboard in Grid view with nine video tiles, filter chips, the view switcher and the Fleet sidebar](/images/mission-control/dashboard-grid.png)
 </Frame>
 
 ## Top bar
@@ -21,7 +21,7 @@ The top navigation has five tabs:
 | **Dashboard** | `/` | Fleet views and node detail (this page) |
 | **Plan** | `/plan` | The [mission planner](/mission-control/mission-planning). A dot means the plan has unsaved changes. |
 | **Simulate** | `/simulate` | The [3D mission preview](/mission-control/simulation) |
-| **Logs** | `/flight-logs` | [Flight logs](/mission-control/flight-logs), reports and replay |
+| **Flight logs** | `/flight-logs` | [Flight logs](/mission-control/flight-logs), reports and replay |
 | **MCP** | `/mcp` | The [MCP tab](/mission-control/mcp) |
 
 The right side of the top bar holds, in order:
@@ -29,11 +29,10 @@ The right side of the top bar holds, in order:
 - The ground-station role (**Direct**, **Relay**, **Receiver** or **Unset**), when Mission Control is talking to a ground station.
 - An alert count, when there are unacknowledged alerts.
 - A **⌘K** hint for the command palette.
-- **Community**: the changelog, with a dot for unseen entries.
+- **What's new**: a read-only changelog of ADOS releases, with a dot for unseen entries. Offline, it links to the changelog on the website instead.
 - **Join Discord**, **Docs** and **Star on GitHub**.
 - **Flash Tool** (the lightning icon), which opens the [Flash Tool](/mission-control/flash-tool).
 - **Settings** (the gear), which opens [Settings](/mission-control/settings).
-- **Local only** when you are not signed in (click it to sign in), or your account avatar when you are.
 
 In demo mode a **Demo** pill sits next to the logo; its **X** turns demo mode off.
 
@@ -41,16 +40,16 @@ In demo mode a **Demo** pill sits next to the logo; its **X** turns demo mode of
 
 Press Ctrl+K (⌘K on macOS) anywhere. The palette searches:
 
-- **Navigation**: Go to Dashboard, Mission Planner, Simulate, History (the **Flight logs** page), MCP or Config, and **Open Cockpit** for a selected drone.
+- **Navigation**: Go to Dashboard, Plan, Simulate, Flight logs, MCP or Config, and **Open Flight** for a selected drone.
 - **Commands**: **Add a node**, **Return to Home All** and **Check Battery Status**.
-- **Flight**: the selected drone's flight and safety Skills, such as Arm, Take Off, Land, Return to Home, Pause, Abort, Kill Motors and mode presets. They use the same confirmations as the [cockpit](/mission-control/cockpit#skill-bar-and-confirmations).
+- **Flight**: the selected drone's flight and safety Skills, such as Arm, Take Off, Land, Return to Home, Pause, Kill Motors and flight modes. They use the same confirmations as the [cockpit](/mission-control/cockpit#skills-and-confirmations).
 - **Parameters**: type two or more characters while connected to jump to a parameter in the Parameters tab.
 
 Esc closes the palette. Flight hotkeys are on [Cockpit and Skills](/mission-control/cockpit#default-hotkeys).
 
 ## Fleet sidebar
 
-The sidebar header reads **Fleet**, with **+** (**Add a node**) to open the [Add a node](/mission-control/connecting) dialog and a chevron to collapse the panel. **Fleet Overview** clears the selection and returns to the fleet views. A search box filters by name or device id, and the footer counts nodes.
+The sidebar header reads **Fleet**, with **+** (**Add a node**) to open the [Add a node](/mission-control/connecting) dialog and a chevron to collapse the panel. **Fleet overview** clears the selection and returns to the fleet views. A search box filters by name or device id, and the footer counts the drones.
 
 Each row shows:
 
@@ -64,17 +63,20 @@ With no node selected, a switcher picks the view. Grid is the default.
 
 ### Grid
 
-The **Agent Overview** grid has one tile per node with live video where the node has it.
+Grid is the fleet's video wall: one tile per node, with live video where the node has it. A ground station that carries a fleet has no tile of its own; its drones do.
 
-- **Stat tiles**: Total, Live, Stale and Offline, plus Video, FC and GPU nodes when they apply.
-- **Filter chips**: All, Live, Video, Stale/offline, and Workstation when workstations exist.
-- **Tiles**: chips for liveness, node type, **FC ON** or **FC OFF**, and **ARMED** or **DISARMED**. Drone tiles show Battery, GPS, Alt, Mode, CPU, Mem, Temp and Video. Ground tiles show the role, link state and RSSI, SNR, Loss and Link. Workstation tiles show CPU, Mem, Disk and Temp.
+- **Filters**: All, Live, Video, Stale, Offline, Flight controllers, Compute and Workstation, each with its count.
+- **Tiles**: name, link, battery, armed state, and the picture's quality, bitrate and age. A wide tile adds flight, radio or computer readings. A new detection or a link fault outlines the tile for a moment and never moves the focus.
+- **Order**: pinned tiles first, then fleet slot, then name, so a drone keeps its place.
+- **Layout**: **Auto**, 1+7, 3x3, 4x4 or 6x4, with pages (Page Up and Page Down). Auto uses 1+7 for up to 8 tiles and 3x3 above that. On a narrow window the wall is a scrolling list.
 
-Up to four video feeds play at once. Pin a tile to keep its feed, or pause it.
+Every tile you can see plays. Click a tile or press `1` to `9` to enlarge it in full quality, and press `Esc` to go back. Double-click a tile or press Enter to open the drone. When this computer drops too many frames, the least important tiles pause with **Paused: this computer can't decode more**.
+
+See [Run a fleet from one PC](/ground-agent/fleet-hotspot#the-video-wall).
 
 ### Overview
 
-A map beside four cards: **Fleet Status**, **Active Missions**, **Fleet Battery** and **Alerts**, followed by fleet telemetry, **Recent Alerts** and **Quick Actions**.
+A map beside the **Fleet status**, **Active missions**, **Fleet battery** and alert cards, followed by fleet telemetry, **Recent alerts** and quick actions such as **New mission** and **Add a node**.
 
 ### Nodes and Swarm
 
@@ -82,7 +84,7 @@ A map beside four cards: **Fleet Status**, **Active Missions**, **Fleet Battery*
 
 ## Node detail
 
-Select a node to open its detail panel. The header shows the node name, connection and authority chips, the device id, **Delete**, link and traffic indicators, and for a connected drone, **Open cockpit** (the monitor icon) and **Reboot FC**. Close it with **X** to return to the fleet views.
+Select a node to open its detail panel. The header shows the node name, how it is reached, its link, armed state, mode and battery, and **Set up this aircraft** while the [guided setup](/drone-agent/fc-setup) of a supported vehicle is not finished. **Fly** opens the Flight tab. The **More actions** menu has **Copy node ID**, **Reboot flight controller** and **Remove node**. Close the panel with **X** to return to the fleet views.
 
 Tabs are grouped under small labels. Extension tabs follow the built-in ones.
 
@@ -91,13 +93,13 @@ Tabs are grouped under small labels. Extension tabs follow the built-in ones.
     | Group | Tabs |
     |---|---|
     | Status | **Overview**, **Flight**, **Map** (while a live map is published) |
-    | Vehicle | **Setup**, **Parameters**, **RC / ELRS Link** (only when an ExpressLRS CRSF link is present) |
+    | Vehicle | **Setup**, **Parameters**, **RC / ELRS link** (only when an ExpressLRS CRSF link is present) |
     | No group | **Logs**, **Agent** |
 
-    - **Overview**: node status, the Agent Status card and the video card.
-    - **Flight**: the cockpit: video, HUD and the Skill Bar; fly and arm here. See [Flight tab](/mission-control/cockpit).
+    - **Overview**: the flight display and the map, with a panel of tabs: values, flight actions, messages, preflight, outputs, links, vehicle, agent and logs. Each pane has a menu to choose its view, and the values can be edited.
+    - **Flight**: the cockpit: video, data layers and the flight actions; fly and arm here. See [Flight tab](/mission-control/cockpit).
     - **Map**: the live map while Navigation publishes one.
-    - **Setup**: flight controller panels. See [FC configuration](/mission-control/fc-configuration).
+    - **Setup**: the flight controller's pages. See [FC configuration](/mission-control/fc-configuration).
     - **Parameters**: the full parameter list. See [Parameters](/mission-control/parameters).
     - **Logs**: flights and flight controller logs.
     - **Agent**: the companion computer's configuration. See [Node configuration](/mission-control/node-configuration).
@@ -106,7 +108,7 @@ Tabs are grouped under small labels. Extension tabs follow the built-in ones.
     | Group | Tabs |
     |---|---|
     | Status | **Overview**, **Flight**, **Carried drones** |
-    | Link | **Radio** (not in the receiver role), **Network**, **GNSS** (when a receiver is fitted), **LoRa** (when a LoRa radio is fitted), **Mesh & RX**, **RC / ELRS Link** (when CRSF is present) |
+    | Link | **Links**, **Radio** (not in the receiver role), **Network**, **GNSS** (when a receiver is fitted), **LoRa** (when a LoRa radio is fitted), **Mesh & RX**, **RC / ELRS link** (when CRSF is present) |
     | Device | **Display**, **Buttons**, **Peripherals** |
     | No group | **Logs**, **Agent** |
 
@@ -129,9 +131,9 @@ Tabs are grouped under small labels. Extension tabs follow the built-in ones.
   </Tab>
 </Tabs>
 
-### Agent Status card
+### Agent status
 
-The **Agent Status** card on a drone or ground station Overview shows CPU, memory, disk and temperature, the age of the last MAVLink heartbeat, and the control-plane round-trip time to the agent in milliseconds (hover title **Control-plane round-trip time to the agent**).
+The **Agent** tab on a drone or ground station Overview shows CPU, memory, disk and temperature, the age of the last MAVLink heartbeat, and the control-plane round-trip time to the agent in milliseconds (hover title **Control-plane round-trip time to the agent**).
 
 | Round-trip time | Colour |
 |---|---|
@@ -139,41 +141,28 @@ The **Agent Status** card on a drone or ground station Overview shows CPU, memor
 | 80 ms to under 250 ms | Amber |
 | 250 ms or more | Red |
 
-The round-trip time appears only while the node is live over a direct LAN link. Over the cloud relay, or before the first measurement, it is not shown. A node that stops answering shows **Agent offline**, and old data is marked **Stale data** with its age.
+The round-trip time appears only while the node is live over a direct LAN link. Before the first measurement it is not shown. A node that stops answering shows **Agent offline**, and old data is marked **Stale data** with its age.
 
 ## Demo fleet
 
-In demo mode (`npm run demo`, `?demo=true`, or **Demo Mode** in **Settings → General**) the fleet holds 19 nodes. Every vehicle-gated panel has a node to render on.
+In demo mode (`npm run demo`, `?demo=true`, or **Demo mode** in **Settings → General**) Mission Control shows a simulated fleet. Every page that depends on the vehicle has a node to render on.
 
-| Node | Firmware and class | Notes |
-|---|---|---|
-| Alpha-01 | ArduPilot copter | Companion agent |
-| Bravo-02 | ArduPilot copter | Flight controller only, no companion agent |
-| Charlie-03 | PX4 copter | Companion agent |
-| Delta-04 | PX4 VTOL | Companion agent |
-| Echo-05 | ArduPilot plane | Companion agent |
-| Foxtrot-06 | ArduPilot plane VTOL | Companion agent, also reachable on the LAN |
-| Golf-07 | ArduPilot tailsitter | Companion agent |
-| Hotel-08 | ArduPilot tiltrotor | Companion agent |
-| India-09 | ArduPilot rover | Companion agent |
-| Juliet-10 | ArduPilot boat | Companion agent |
-| Kilo-11 | ArduPilot sub | Companion agent |
-| Lima-12 | ArduPilot heli | Companion agent |
-| Mike-13 | Betaflight | Companion agent, also reachable on the LAN |
-| November-14 | iNav plane | Companion agent |
-| Sierra-19 (USB FC) | ArduPilot copter | A flight controller connected directly over USB |
-| Romeo-15 | Relayed drone | Reached over WFB through Ground Station Alpha |
-| Whiskey-23 | Relayed drone | Reached over WFB through Ground Station Alpha, shown as a down relay |
-| Forge Workstation | Workstation | Compute node |
-| Ground Station Alpha | Ground station | Relay role |
+| Nodes | What they show |
+|---|---|
+| 12 drones with a companion agent, Alpha-01 to November-14 | A fleet on two hotspots and a Wi-Fi router. The vehicles cover ArduPilot copter, plane, tailsitter, tiltrotor, rover, boat, heli and sub, PX4 copter and VTOL, Betaflight and iNav |
+| Bravo-02 | A flight controller only, with no companion agent |
+| Ground Station Bravo | The station that hosts the hotspots and carries the 12 drones |
+| Ground Station Alpha | A second ground station |
+| Forge Workstation | A workstation |
+| Visor Alpha | A visor |
 
 Each simulated vehicle generates telemetry with GPS noise, battery discharge and radio signal variation.
 
 ## First run
 
-On first launch a setup wizard asks for your language, shows the **Before You Fly** disclaimer (you must accept it to continue), then sets jurisdiction, units, demo mode, audio alerts, map position, operating region and theme. Re-run it from **Settings → General → Re-run Setup Wizard**.
+On first launch a setup wizard asks for your language, shows the **Before You Fly** disclaimer (you must accept it to continue), then sets jurisdiction, units, demo mode, audio alerts, map position, operating region and theme. Re-run it from **Settings → General → Run the setup wizard again**.
 
-Until you sign in, a banner notes that your data is saved in this browser only.
+Mission Control has no accounts. A banner notes that your data is saved in this browser only, with a **Back up now** action that opens **Settings → Data**. See [Data and backup](/mission-control/flight-logs#data-and-backup).
 
 ## Route reference
 

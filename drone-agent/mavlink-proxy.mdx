@@ -6,7 +6,7 @@ icon: "satellite-dish"
 
 import AgentConfigMavlink from "/snippets/generated/agent-config-mavlink.mdx";
 
-The MAVLink proxy is the agent's core service, a native Rust router (`ados-mavlink-router`) that runs as the `ados-mavlink` systemd service. It opens the flight controller link, parses MAVLink frames and distributes them to the rest of the system: Mission Control over WebSocket, other services over IPC sockets, the cloud relay and the terminal status page.
+The MAVLink proxy is the agent's core service, a native Rust router (`ados-mavlink-router`) that runs as the `ados-mavlink` systemd service. It opens the flight controller link, parses MAVLink frames and distributes them to the rest of the system: Mission Control over WebSocket, other services over IPC sockets, and the terminal status page.
 
 <Warning>
 Anything that reaches the proxy can command the flight controller, including arming and mode changes. Read [Safety](/operations/safety) before you open the proxy to a LAN or fly with it.
@@ -74,7 +74,7 @@ Flight controller (UART, USB, UDP or TCP)
        ├── /run/ados/state.sock      (IPC, msgpack vehicle state, about 10 Hz)
        ├── WebSocket :8765           (Mission Control, browser clients)
        ├── TCP 5760, UDP 14550/14551 (raw MAVLink for desktop ground stations)
-       └── ados-cloud                (MQTT relay, when the cloud relay is on)
+       └── /api/mavlink/ws on :8080   (the same WebSocket on the HTTP origin, ticket required)
 ```
 
 ### IPC sockets
@@ -83,7 +83,7 @@ Two Unix domain sockets carry data between services:
 
 **`/run/ados/mavlink.sock`** (binary): raw MAVLink frames with a 4-byte big-endian length prefix before each frame. Any service or script can connect and receive the full MAVLink stream.
 
-**`/run/ados/state.sock`** (msgpack): the vehicle state as length-prefixed msgpack (contract `state.v2`), a 4-byte big-endian length followed by a body `{v, s}`, published at about 10 Hz. `s` holds attitude, position, speed, battery, GPS and armed state. The health service, cloud relay and TUI read it. The frame format is documented in [Agent services](/architecture/agent-services).
+**`/run/ados/state.sock`** (msgpack): the vehicle state as length-prefixed msgpack (contract `state.v2`), a 4-byte big-endian length followed by a body `{v, s}`, published at about 10 Hz. `s` holds attitude, position, speed, battery, GPS and armed state. The health service and TUI read it. The frame format is documented in [Agent services](/architecture/agent-services).
 
 ### WebSocket endpoint
 
@@ -97,12 +97,32 @@ new WebSocket("ws://ados-9f2c1a.local:8765/", ["ados-ws-ticket", token]);
 
 The ticket is signed with a key derived from the agent's pairing key, carries a scope, and expires after 30 seconds by default (120 seconds maximum). Because it is derived rather than stored, re-pairing or a factory reset invalidates every ticket already issued. A non-browser client can present the pairing key directly in an `X-ADOS-Key` header instead.
 
+The endpoint checks the name and the page a connection comes from, as the REST API does. An address that is not the node's own (a port forward or NAT address, for example) is refused with `421`, and a page from another site open on the node's own computer needs the ticket or the key.
+
+#### One drone of a fleet
+
+On a ground station this endpoint carries every drone of the fleet. To get one drone, name it by its device id:
+
+```typescript
+new WebSocket("ws://192.168.1.50:8765/?device=<device id>", ["ados-ws-ticket", token]);
+```
+
+That connection receives this drone's messages only, and everything sent on it goes to this drone alone. Two drones on the same MAVLink system id do not mix. A message that names a system id must name the one the drone uses now, or it is refused. A device id that is not in the fleet is refused with `404`, and `?system=` with `400`.
+
+A program that opens the endpoint without `?device=` gets all drones on one stream and can only address them by system id:
+
+- A message to a system id reaches the drone that uses it. While two drones use that id, and for a minute after, it is refused.
+- A command to system id 0 is refused when the station has more than one drone, because it would act on all of them.
+- For the first seconds after the station starts, commands are refused until it has heard its drones.
+
+Drones that join a fleet each take a system id of their own; see [System ids](/ground-agent/fleet-hotspot#system-ids).
+
 <Warning>
 A **paired** node refuses a WebSocket connection that presents neither the pairing key nor a ticket. An **unpaired** node admits the box itself and its first-boot lifelines without a credential: loopback, link-local addresses, a device on the node's own access point (reaching `192.168.4.1`) and a host on the USB gadget link (reaching `192.168.7.1`). It has no key to check yet, and those are the routes a fresh unit is reached from. Every other caller, including the rest of your LAN, is refused until the node is paired. The flag is `mavlink.ws_proxy_enforce_auth`, it defaults to `true`, and setting it to `false` returns to recording an unauthorized connection instead of rejecting it, a deliberate opt-out for a third-party client that cannot present a credential.
 
 The raw MAVLink endpoints on TCP 5760 and UDP 14550 and 14551 have nowhere to carry a credential: MAVLink over a raw socket has no handshake and no headers, so the only thing the agent knows about a caller is its address. Their posture follows the pairing state:
 
-- **Unpaired**: the raw ports serve the box itself and the first-boot lifelines (loopback, link-local, the node's access point, the USB gadget link). Other LAN hosts are refused unless `mavlink.raw_proxy_lan_access: true`. Setting `mavlink.raw_proxy_enforce_auth: false` (default `true`) returns to serving and logging unauthorized peers.
+- **Unpaired**: the raw ports serve the box itself and the first-boot lifelines (loopback, link-local, the node's access point, the USB gadget link). The access point stops counting once a ground station has made a [join file](/ground-agent/fleet-hotspot#add-drones) or holds a drone, here and on the WebSocket. Other LAN hosts, including those on a [fleet router](/ground-agent/fleet-router), are refused unless `mavlink.raw_proxy_lan_access: true`. Setting `mavlink.raw_proxy_enforce_auth: false` (default `true`) returns to serving and logging unauthorized peers.
 - **Paired**: the raw ports serve only the box itself. An off-box desktop ground station, on the LAN, the access point or the USB link, is refused, because a paired node wants the pairing key and the raw ports cannot carry it. To attach one, set `mavlink.raw_proxy_lan_access: true` (default `false`); off-box peers are then served.
 
 The current posture is reported as `mavlink_proxy_posture` in the agent's telemetry. Opening the raw ports to the LAN means anything that can reach 5760 can command the flight controller: keep the agent on a link you control, do not port-forward 8765, 5760, 14550 or 14551 to the internet, and do not join an untrusted WiFi network with a drone powered up.
@@ -159,7 +179,7 @@ The IPC sockets and WebSocket stay open during reconnection. Clients see a gap i
 
 ## MAVLink signing
 
-The agent is a transparent pipe for signed frames. The 32-byte key lives in the Mission Control browser as raw bytes in IndexedDB; the agent never persists it. The agent exposes `/api/mavlink/signing/capability`, `/api/mavlink/signing/enroll-fc` and related routes so Mission Control can push the key to the flight controller once via `SETUP_SIGNING`.
+The agent passes signed frames on unchanged. The 32-byte key lives in the Mission Control browser as raw bytes in IndexedDB. The agent keeps a copy only when you let the node sign its own messages (`mavlink.agent_signing`). It exposes `/api/mavlink/signing/capability`, `/api/mavlink/signing/enroll-fc` and related routes so Mission Control can push the key to the flight controller via `SETUP_SIGNING`.
 
 See [MAVLink signing](/drone-agent/mavlink-signing) for the full guide.
 

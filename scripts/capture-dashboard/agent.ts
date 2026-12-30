@@ -55,7 +55,7 @@ export async function readNode(): Promise<NodeInfo> {
   const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   const role = str(info.role);
   const identity: Record<string, string> = {};
-  for (const key of ["device_id", "mdns_host", "owner_id", "pairing_code"]) {
+  for (const key of ["device_id", "mdns_host", "owner_id"]) {
     const v = str(info[key]);
     if (v) identity[key] = v;
   }

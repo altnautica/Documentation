@@ -201,7 +201,7 @@ New long-running services are Rust binaries in the `crates/` workspace, installe
     ```ini
     [Unit]
     Description=ADOS My Service
-    PartOf=ados-supervisor.service
+    PartOf=ados.target
 
     [Service]
     Slice=ados.slice
@@ -214,16 +214,13 @@ New long-running services are Rust binaries in the `crates/` workspace, installe
     ProtectSystem=strict
     ReadWritePaths=/run/ados
     MemoryMax=50M
-    CPUQuota=25%
+    CPUWeight=100
     StandardOutput=journal
     StandardError=journal
     SyslogIdentifier=ados-my-service
-
-    [Install]
-    WantedBy=ados-supervisor.service
     ```
 
-    Set `MemoryMax`, `CPUQuota` and `ReadWritePaths` to what the service really needs.
+    Set `MemoryMax`, `CPUWeight` and `ReadWritePaths` to what the service really needs, and list the unit in `crates/ados-supervisor/tests/unit_sandbox.rs`: that test fails when the code names a path outside `ReadWritePaths`.
   </Step>
   <Step title="Register it in the unit table">
     Add a `UnitSpec` row to `UNITS` in `crates/ados-protocol/src/units.rs`. The supervisor's catalog, the installer's enable, start, teardown and health lists, the REST restart allowlist and the armed interlock's link-dropping class are all derived from that table, and a test fails if a unit file in `data/systemd/` has no row (or a row has no unit file):

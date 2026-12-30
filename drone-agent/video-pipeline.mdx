@@ -1,10 +1,10 @@
 ---
 title: "Video pipeline"
-description: "Camera detection, encoding, hero and thumbnail profiles, MediaMTX serving, WFB-ng transmission and recording on the drone."
+description: "Camera detection, encoding, video tiers, MediaMTX serving, WFB-ng transmission and recording on the drone."
 icon: "video"
 ---
 
-The video pipeline takes a camera feed, encodes it to H.264 (or H.265), serves it through a local MediaMTX, and transmits it over WFB-ng for long-range video or hands it to the cloud relay for remote viewing.
+The video pipeline takes a camera feed, encodes it to H.264, serves it through a local MediaMTX, transmits it over WFB-ng for long-range video, and serves it to browsers on the LAN or over your tailnet.
 
 The pipeline runs as the `ados-video` systemd service (a native Rust binary) on the drone profile.
 
@@ -18,7 +18,6 @@ graph LR
     R --> D[wfb_tx]
     C --> E[WebRTC WHEP via :8080/whep]
     C --> H[LL-HLS via :8080/hls]
-    C --> F[Cloud relay]
 
     style A fill:#0A0A0A,stroke:#3A82FF
     style B fill:#0A0A0A,stroke:#3A82FF
@@ -27,14 +26,15 @@ graph LR
     style D fill:#0A0A0A,stroke:#3A82FF
     style E fill:#0A0A0A,stroke:#3A82FF
     style H fill:#0A0A0A,stroke:#3A82FF
-    style F fill:#0A0A0A,stroke:#3A82FF
 ```
 
-**Camera** (V4L2 or CSI) feeds the encoder, which encodes H.264 once and writes it to two muxers through a `tee`. Branch A is the RTSP publish into the local **MediaMTX**, which serves WebRTC and HLS through the agent's port 8080 and feeds the cloud relay. Branch B is an **RTP** copy on UDP 5600, which is what `wfb_tx` reads for the radio.
+**Camera** (V4L2 or CSI) feeds the encoder, which encodes H.264 once and writes it to two muxers through a `tee`. Branch A is the RTSP publish into the local **MediaMTX**, which serves WebRTC and HLS through the agent's port 8080. Branch B is an **RTP** copy on UDP 5600, which is what `wfb_tx` reads for the radio.
 
 The RTP framing matters. `wfb_tx` needs each datagram to survive loss on its own, and RTP (RFC 6184) gives that: a lost packet costs at most one NAL fragment, where a lost chunk of a raw byte stream corrupts everything up to the next start code. The receiver depayloads against the SDP at `/etc/ados/wfb/video.sdp`.
 
 When radio video goes dark, those are the two things to check on the drone: that something is producing on UDP 5600, and that `/etc/ados/wfb/video.sdp` matches what the encoder is emitting. `ados diag video` does both and names the hop that stopped.
+
+That is the flow for one encoder. A camera that the vision engine captures, such as a ribbon camera on a Raspberry Pi 5, has two encoders: one publishes `main` at full quality, the other publishes the smaller `grid` path. A separate tap then copies the right one to UDP 5600 for the radio, with no second encode.
 
 ## Camera detection
 
@@ -45,7 +45,7 @@ The camera manager scans for cameras at startup:
 3. Filters for actual video capture devices (skips metadata-only nodes)
 4. Sorts by priority: CSI first, then USB
 
-If no camera is found, the video service stays in `idle` state and retries on USB hot-plug events.
+If no camera is found, the video service stays in `idle` state and retries on USB hot-plug events. While a configured source cannot be opened, the status reads `error` with the reason `camera_source_unreachable`, and the service keeps trying. A `/dev` path you name as the source is never replaced by another camera.
 
 ```yaml
 video:
@@ -62,16 +62,28 @@ video:
 There is no test-pattern source value. To exercise the pipeline with no camera attached, point `source` at an RTSP URL served by a local generator.
 </Note>
 
-## Hero and thumbnail profiles
+## Video tiers
 
-A radio-linked drone boots at 1 fps thumbnail until selected. One fleet shares one WFB channel, so only one aircraft streams full video at a time.
+A drone streams at one of four tiers, so that a drone nobody is watching closely does not use the airtime of full video.
 
-| `video.mode` | Boot profile | Settings |
+| Tier | Picture | Used for |
 |---|---|---|
-| `wfb` | Thumbnail | `video.camera.thumbnail`: 320x180, 1 fps, 50 kbps by default |
-| Anything else (LAN or cloud only) | Hero | The top-level `width`, `height`, `fps` and `bitrate_kbps` |
+| `main` | The camera's own `width`, `height`, `fps` and `bitrate_kbps`: 1280x720, 30 fps, 4000 kbps by default | The drone in focus |
+| `grid` | 848x480, 15 fps, 800 kbps | Tiles on a hotspot or fleet router |
+| `low` | 640x360, 10 fps, 600 kbps | Busy Wi-Fi, and the radio when it carries the drone |
+| `thumb` | 320x180, 1 fps, 50 kbps | The radio while Wi-Fi carries the drone |
 
-The ground station or Mission Control promotes one drone to hero with `POST /api/video/profile`, and that drone switches to its full settings. A one-drone fleet is promoted automatically. Only the primary leg is switched. See [Airtime and the thumbnail profile](/drone-agent/multi-camera#airtime-and-the-thumbnail-profile) for the configuration block.
+The lower three are fixed. The tier at start depends on the link:
+
+| Drone | Starts at |
+|---|---|
+| On a ground station's hotspot or fleet router, or joined to one and with no radio | `grid` |
+| `video.mode: wfb`, on neither | `low` |
+| Any other mode, never joined to either | `main` |
+
+Whoever shows the drone in full asks for `main` with a short lease and renews it while the picture is open. The highest live lease wins, and the drone falls back when the last one ends. In a fleet the ground station does this for the drones in focus. The calls are on [REST API](/drone-agent/rest-api#video-tier).
+
+A drone with two encoders keeps `main` running all the time, so a change of tier restarts only the smaller one. A drone with one encoder restarts it at the new tier, which is a short gap in the picture. Only the primary leg follows the tier; see [Multi-camera](/drone-agent/multi-camera#airtime-and-video-tiers).
 
 ## Encoding
 
@@ -82,7 +94,7 @@ ffmpeg -fflags nobuffer -flags low_delay \
   -probesize 32 -analyzeduration 0 \
   -f v4l2 -input_format mjpeg -video_size 1280x720 -framerate 30 \
   -i /dev/video0 \
-  -c:v libx264 -b:v 4000k \
+  -c:v libx264 -b:v 4000k -maxrate 4000k -bufsize 533k \
   -pix_fmt yuv420p -profile:v high -level:v 4.1 \
   -preset ultrafast -tune zerolatency \
   -g 15 -bf 0 -refs 1 -threads 4 -flush_packets 1 \
@@ -101,6 +113,7 @@ Key encoding flags:
 | `-flags low_delay` | Minimize encoder latency |
 | `-probesize 32 -analyzeduration 0` | Skip format analysis on a source whose format is already known |
 | `-preset ultrafast -tune zerolatency` | Fastest encode, no B-frames, no lookahead |
+| `-maxrate`, `-bufsize` | Cap the software encoder's rate over about four frames, so a keyframe does not fill the radio's queue in one burst |
 | `-profile:v high -level:v 4.1` | H.264 High Profile for browser compatibility (`avc1.640029`) |
 | `-g 15` | GOP is `fps/2`, so an IDR every 500 ms at 30 fps |
 | `-threads 4` with `sliced-threads=1:slices=4` | Sliced threading emits each frame whole. Frame threading would hold four frames in flight, about 133 ms of pipeline delay at 30 fps. Boards with fewer than four cores use the two-thread frame-threaded form. |
@@ -117,19 +130,13 @@ The GOP is the whole mechanism. Parameter sets in-band per IDR plus a 500 ms GOP
 
 There is no keyframe-on-demand path. The encoders expose no runtime control channel an IDR could be requested through, and MediaMTX does not forward a browser's PLI to an RTSP publisher. The most a request could save is the 0 to 500 ms wait, and forcing an IDR by respawning the encoder costs several times that in blackout.
 
-### H.264 vs H.265
+### Rotation
 
-H.264 is the default because it works everywhere. Browser players (MSE and WebRTC) expect it. H.265 saves bandwidth at the same quality, but WebRTC H.265 support in browsers is not consistent, so H.265 is not the default.
+`rotation` turns the picture clockwise by 0, 90, 180 or 270 degrees, and `hflip` and `vflip` mirror it. A CSI camera on a Raspberry Pi supports only 0 and 180: a quarter turn there is refused with the reason in the video status.
 
-```yaml
-video:
-  camera:
-    codec: "h264"   # Change to "h265" for bandwidth savings
-```
+### H.264 only
 
-<Warning>
-If you switch to H.265, test your player first. Mission Control's WebRTC client expects `avc1.640029` (H.264). H.265 streams may need a different playback path.
-</Warning>
+`video.camera.codec` accepts `h264`. Any other value is refused, because the radio leg and the browser players both expect H.264.
 
 ## MediaMTX
 
@@ -137,7 +144,7 @@ MediaMTX is a lightweight RTSP/WebRTC server bundled with the agent. The agent m
 
 How a player reaches the stream:
 
-- **RTSP** at `rtsp://<node>:8554/main` for LAN players (VLC, ffplay, GStreamer) and offload nodes.
+- **RTSP** at `rtsp://<node>:8554/main` for LAN players (VLC, ffplay, GStreamer) and offload nodes. See [Reading over RTSP](#reading-over-rtsp).
 - **WHEP** (WebRTC, browsers and other off-box players) at `http://<node>:8080/whep` for the primary leg `main`. A secondary leg is `http://<node>:8080/whep?camera=<id>`. The request carries the pairing key like any other API call.
 - **LL-HLS** fallback at `http://<node>:8080/hls/main/index.m3u8`.
 
@@ -156,13 +163,35 @@ webrtcSTUNGatherTimeout: 2s
 webrtcICEServers2: []              # LAN profiles gather no STUN
 ```
 
-UDP ICE is pinned to one port, 8189, so a firewall rule is one line. STUN is configured only on the cloud-relay profile: on a LAN session the browser connects on host candidates, so a STUN entry would be pure handshake latency before the first frame.
+UDP ICE is pinned to one port, 8189, so a firewall rule is one line. No STUN is configured: the browser connects on host candidates (LAN addresses, plus the node's Tailscale address when Tailscale is up), so a STUN entry would be pure handshake latency before the first frame.
 
-The generated paths keep `useAbsoluteTimestamp: false` on both profiles, so a reader gets frames as soon as the encoder publishes. With it on, MediaMTX would drop every packet until the encoder's first RTCP sender report, about 5 s of blank video after each encoder start, camera recovery or hero and thumbnail switch. Frame capture time for latency measurement travels in the wall-clock SEI the agent injects (`video.wfb.sei_latency`), not in RTP timestamps.
+The generated paths keep `useAbsoluteTimestamp: false` on both profiles, so a reader gets frames as soon as the encoder publishes. With it on, MediaMTX would drop every packet until the encoder's first RTCP sender report, about 5 s of blank video after each encoder start, camera recovery or tier change. Frame capture time for latency measurement travels in the wall-clock SEI the agent injects (`video.wfb.sei_latency`), not in RTP timestamps.
+
+### Reading over RTSP
+
+Programs on the node itself read `rtsp://127.0.0.1:8554/main` freely. Any other machine signs in as user `viewer`, with a password derived from the node's pairing key. A node that is not paired serves no RTSP to other machines. Publishing works only from the node itself.
+
+Print the password on the node:
+
+```bash
+sudo python3 -c "
+import hmac, json
+key = json.load(open('/etc/ados/pairing.json'))['api_key'].encode()
+prk = hmac.digest(b'ados/rtsp-read/v1', key, 'sha256')
+print(hmac.digest(prk, b'\x01', 'sha256').hex())"
+```
+
+Then open the stream with it:
+
+```bash
+ffplay -rtsp_transport tcp "rtsp://viewer:<password>@<node>:8554/main"
+```
+
+The password is HKDF-SHA256 of the pairing key (salt `ados/rtsp-read/v1`, empty info, 32 bytes, lowercase hex). It changes when the node is paired again, and readers that signed in with the old one are disconnected. It only reads streams: it cannot publish, and it does not open the agent's API.
 
 ### Source recovery
 
-Every recovery path in the pipeline retries on one fixed 2 s tick, with no backoff and no attempt limit: the encoder respawn after its source drops, the cold start from the error state, and the consumers of `main` (cloud push, WFB tap, vision tap, SEI tap, secondary-leg encoders). A camera that comes back is republished on `main` within one tick plus the encoder's spawn and connect time, and every consumer restarts on the same tick.
+Every recovery path in the pipeline retries on one fixed 2 s tick, with no backoff and no attempt limit: the encoder respawn after its source drops, the cold start from the error state, and the consumers of `main` (WFB tap, vision tap, SEI tap, secondary-leg encoders). A camera that comes back is republished on `main` within one tick plus the encoder's spawn and connect time, and every consumer restarts on the same tick.
 
 <Warning>
 Do not hand-edit `/etc/ados/mediamtx.yml`. MediaMTX rejects an unrecognised key outright, so a typo does not degrade the node, it leaves the node with no media server at all. Change `video.*` in `/etc/ados/config.yaml` and let the agent regenerate the file.
@@ -174,11 +203,11 @@ The same encoded stream leaves the drone on these paths:
 
 | Transport | Path | Best for |
 |---|---|---|
-| WebRTC | WHEP via `:8080/whep`, ICE on UDP 8189 | Browser viewing on the LAN. |
+| WebRTC | WHEP via `:8080/whep`, ICE on UDP 8189 | Browser viewing on the LAN or over your tailnet. |
 | LL-HLS | `/hls/main/...` via `:8080` | Browsers that cannot open a WebRTC session. The dashboard video card has an HLS/WebRTC toggle. |
-| RTSP | Read from `:8554` | LAN players and offload nodes. |
+| RTSP | Read from `:8554`, with a password from another machine | LAN players and offload nodes. |
 | WFB-ng | RTP (RFC 6184, payload type 96, SSRC `0xCAFE`, `pkt_size` 1316) on UDP 5600, injected by `wfb_tx -u 5600` | Field flight, long range, line of sight. |
-| Cloud relay | WebRTC with signaling over MQTT | Off-LAN viewing. See [Cloud relay](/drone-agent/cloud-relay). |
+| Tailscale HTTPS | WHEP and HLS at `https://<node>.<tailnet>.ts.net` | Off-LAN viewing. See [Remote access](/drone-agent/remote-access). |
 
 ## Recording
 
@@ -235,7 +264,7 @@ For a per-hop verdict rather than a summary, `ados diag video` samples the cumul
 
 ## More than one camera
 
-Everything above describes the single `video.camera` block. A node with several cameras declares a `video.cameras` list instead, one entry per video leg, each served as its own MediaMTX path and WHEP leg. See [Multi-camera](/drone-agent/multi-camera).
+Everything above describes the single `video.camera` block. A node with several cameras declares a top-level `cameras` list instead, one entry per video leg, each served as its own MediaMTX path and WHEP leg. See [Multi-camera](/drone-agent/multi-camera).
 
 ## Next steps
 

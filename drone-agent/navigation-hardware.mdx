@@ -29,17 +29,17 @@ Aim for about 60 to 100 degrees diagonal. A narrow lens sees few features at low
 
 ## Rangefinder
 
-On its own the tracker measures angular motion. A distance to the ground turns that into speed. Two sources are supported:
+On its own the tracker measures angular motion. A distance to the ground turns that into speed. `rangefinder.topology` says where the sensor is wired:
 
-| Topology | Driver | When to use it |
-|---|---|---|
-| `fc` (default) | `fc_relay` | The rangefinder is wired to the flight controller, which publishes `DISTANCE_SENSOR`. The plugin asks for that stream at 20 Hz and reads it. Works with any rangefinder the flight controller supports, including I2C sensors. |
-| `companion` | `tfluna_uart` | A Benewake TF-Luna on a serial port of the companion computer. The plugin reads it at the configured baud (default 115200) and forwards it to the flight controller as `DISTANCE_SENSOR`. |
-| `none` | n/a | No rangefinder. Use `optical_flow_degraded`. |
+| Topology | When to use it |
+|---|---|
+| `fc` (default) | The rangefinder is wired to the flight controller, which publishes `DISTANCE_SENSOR`. The plugin asks for that stream at 20 Hz and reads it. Works with any rangefinder the flight controller supports, including I2C sensors. |
+| `companion` | A Benewake TF-Luna on a serial port of the companion computer. The plugin reads it at the configured baud (default 115200) and forwards it to the flight controller as `DISTANCE_SENSOR`. |
+| `none` | No rangefinder. Use `optical_flow_degraded`. |
 
-The plugin has no I2C drivers. Wire an I2C rangefinder to the flight controller and use `fc_relay`.
+The plugin has no I2C drivers. Wire an I2C rangefinder to the flight controller and use `fc`.
 
-A reading counts as fresh for 200 ms. The `optical_flow` pre-arm check needs a fresh reading inside the sensor's own minimum and maximum range (0.2 to 8 m for the TF-Luna; the range the flight controller reports for `fc_relay`). If the TF-Luna port can't be opened, the plugin retries every 2 s and reports the error as `rangefinderError` on the Navigation page.
+A reading counts as fresh for 200 ms. The `optical_flow` pre-arm check needs a fresh reading inside the sensor's own minimum and maximum range (0.2 to 8 m for the TF-Luna; the range the flight controller reports for a sensor wired to it). If the TF-Luna port can't be opened, the plugin retries every 2 s and reports the error as `rangefinderError` on the Navigation page.
 
 ## Mount placement
 

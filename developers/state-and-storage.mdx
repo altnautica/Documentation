@@ -1,12 +1,12 @@
 ---
 title: "State and storage"
-description: "Where a plugin keeps state: process memory, its data directory and cloud records. Paths, atomicity and cleanup on remove."
+description: "Where a plugin keeps state: process memory and its data directory. Paths, atomicity and cleanup on remove."
 ---
 
 An agent plugin keeps state in process memory and in its per-plugin data
-directory, and a plugin granted `cloud.records` can also keep small records
-in the operator's cloud account. Pick the right one for the data; do not
-pile everything into one.
+directory. Pick the right one for the data; do not pile everything into one.
+State a GCS half needs reaches it from the node over the plugin's own HTTP
+passthrough or its state topic, never through a cloud account.
 
 ## The layers
 
@@ -14,7 +14,6 @@ pile everything into one.
 |-------|-------|----------|---------|
 | Ephemeral | RAM, in your plugin process | Until next restart | Counters, caches, in-flight subscriptions. |
 | Per-plugin disk | `/var/ados/plugin-data/<id>/` | Restarts and upgrades. Deleted on remove unless `--keep-data`. | Local config, calibration, sample files, cached models. |
-| Cloud records | The operator's cloud account | Until the plugin deletes them | Small JSON shared between the agent half, the GCS half and other devices. |
 
 ## Ephemeral state
 
@@ -127,31 +126,6 @@ The Follow-Me extension uses this pattern: live per-drone keys override the
 static defaults each control loop. A write with the default `scope="drone"`
 updates only the bound drone; `scope="global"` updates the fleet-wide
 default the other instances fall back to.
-
-## Cloud records
-
-Request the `cloud.records` capability to keep small JSON records in the
-signed-in operator's cloud account. Records are namespaced to your plugin
-by the host, so no other plugin can read them. A record body is at most
-64 KiB of JSON, and a plugin holds at most 5000 records.
-
-The GCS half uses `ctx.records`:
-
-```typescript
-await ctx.records.put("surveys", "field-12", { area_m2: 5400 }, { deviceId });
-const one = await ctx.records.get("surveys", "field-12");
-const page = await ctx.records.list({ collection: "surveys", limit: 50 });
-await ctx.records.remove("surveys", "field-12");
-```
-
-Collection names are 1-64 characters of `[a-z0-9_.-]`. Pass `deviceId` to
-tie a record to one node, and filter `list` by it. A refused call rejects
-with a `HostError` whose message is `unavailable` (signed out or offline),
-`invalid_args`, `too_large`, `limit_reached`, `not_permitted` or `failed`.
-
-The agent half writes with the `cloud.records.put` host method under the
-same grant. Each record carries `writtenBy` (`gcs` or `agent`) and
-`updatedAt`, so either half can tell who wrote last.
 
 ## Cleanup on remove
 

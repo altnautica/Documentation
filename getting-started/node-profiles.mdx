@@ -29,7 +29,7 @@ The installer accepts `ground-station` and `ground_station` as the same value an
 
 The supervisor keeps one service registry with a profile gate on each entry. A service with no gate runs on every profile; a gated one runs only on the profiles it names.
 
-- **Every profile** runs the core shell: the native HTTP front on port 8080, the cloud relay, the plugin host and the extensions installed on it. The Black Box log store is available everywhere but ships off.
+- **Every profile** runs the core shell: the native HTTP front on port 8080, remote access, the plugin host and the extensions installed on it. The Black Box log store is available everywhere but ships off.
 - **`drone` and `ground_station`** add the MAVLink router, the swarm state bus, and the optional CRSF control lane and config-over-radio service when they are enabled. `workstation` and `compute` have no flight controller, so they never install or start the MAVLink router.
 - **`drone`** adds the camera encode pipeline, the WFB-ng transmitter and the onboard vision services.
 - **`ground_station`** adds WFB-ng receive and video serving, the OLED and display, the Wi-Fi access point, the HDMI kiosk and input stack with the pilot-in-command arbiter, the uplink router and, by role, the mesh services.
@@ -90,9 +90,9 @@ sudo systemd-run --wait --collect /opt/ados/bin/ados-supervisor switch-profile
 
 ## What a workstation node does not have
 
-A macOS workstation node is rootless and runs only the native services. Its HTTP front serves the native routes (such as `/api/status` and `/api/pairing/*`) but not the routes served by the Python service, which does not run there. The `ados` CLI reads the native routes on macOS for that reason.
+A macOS workstation node is rootless and runs only the native services. Its HTTP front is the same one as on Linux.
 
-So a workstation node has no setup wizard, no captive portal, no Wi-Fi access point, no radio and no flight controller link. It has the pairing surface, the status surface, the logs and the plugin host, which runs extensions such as Reconstruct as per-user LaunchAgents. A `compute` node is the same shell with no UI.
+A workstation node has no captive portal, no Wi-Fi access point, no radio and no flight controller link. It has the pairing surface, the status surface, the logs and the plugin host, which runs extensions such as Reconstruct as per-user LaunchAgents. A `compute` node is the same shell with no UI.
 
 ## Profiles on the wire and in Mission Control
 

@@ -7,17 +7,26 @@ keywords: ["ados", "safety", "failsafe", "arming", "kill switch", "armed interlo
 
 Read this before the first flight of any aircraft running ADOS.
 
-The short version: ADOS does not fly your aircraft. The flight controller does. ADOS gives you a link to it, a checklist against live telemetry, and panels to configure it, but every protective behaviour that matters when something goes wrong lives in the FC and is off until you set it.
+The short version: the flight controller is what keeps the aircraft safe when something goes wrong, and its failsafes are off until you set them. On ArduPilot aircraft [ADOS Pilot](/drone-agent/pilot) adds limits of its own while it flies, but it runs on the companion computer and stops with it.
+
+## Who protects the aircraft
+
+| | Flight controller | ADOS Pilot |
+|---|---|---|
+| Runs on | Every aircraft | ArduPilot aircraft, on the drone's companion computer |
+| Protects | Always, once configured | Only while it commands the motion, in control mode `ados` |
+| Provides | RC, battery and GCS failsafes, geofence, return, pre-arm checks | Geofence limits, link-loss action, obstacle braking, distance from people, a readiness gate before arming |
+
+PX4, Betaflight, iNav, rovers, boats and submarines are flown by the flight controller alone. A VTOL is too: ADOS Pilot only selects its modes.
 
 ## What ADOS does not do
 
 <Warning>
-The agent has no flight envelope of its own. There is no companion-side geofence and no companion-side return-to-launch. If the FC is not configured to protect the aircraft, nothing else will.
+Do not count on ADOS Pilot as your failsafe. When the companion computer, its software or its link to the flight controller fails, only what you configured on the flight controller is left.
 </Warning>
 
-- **No geofence enforcement in the agent.** The agent can republish a geofence breach the FC reports, as a notification. It never commands anything in response.
-- **No autonomous RTL.** `rtl` exists only as a command you send.
-- **No pre-arm checks of its own.** The agent relays your arm request to the flight controller and reports back what the FC decided, including the FC's own reason text when it refuses. Every arming rule lives in the flight controller. If the FC's pre-arm checks are disabled, nothing in ADOS re-adds them.
+- **No protection in the flight controller's own modes.** While you fly Loiter, Stabilize or Auto on the flight controller, or with `control.mode` set to `fc_manual` or `elrs`, ADOS Pilot does not steer, so its geofence, obstacle and people limits do not apply.
+- **No replacement for the FC's pre-arm checks.** ADOS Pilot refuses to arm while one of its own readiness items blocks. Beyond that, the agent relays your arm request to the flight controller and reports back what the FC decided, including the FC's own reason text when it refuses. Every arming rule lives in the flight controller. If the FC's pre-arm checks are disabled, nothing in ADOS re-adds them.
 - **The swarm setpoint loop stops rather than substitutes.** When the vehicle is disarmed, the FC has left GUIDED, or the neighbour table has gone stale, it stops emitting and the FC holds on its own terms.
 
 ## Before the first flight
@@ -52,32 +61,49 @@ The consequence is that **the FC's GCS failsafe is satisfied by the companion, n
 
 So do not treat GCS failsafe as your downlink-loss protection. **RC failsafe, battery failsafe, and the geofence are the backstops that actually fire when you lose the aircraft.** Configure those.
 
+ADOS Pilot watches your link separately. When no operator surface has been heard for `pilot.link_loss_s` seconds while it flies, it runs `pilot.link_loss_action`. See [Link loss and stalls](/drone-agent/pilot#link-loss-and-stalls).
+
 ### 3. Work the pre-flight checklist
 
-Mission Control's cockpit checklist has 18 items, most of them verified against live telemetry rather than against your memory:
+Mission Control's cockpit checklist reads the live state of the aircraft. Open it from the **Menu** on the **Flight** tab. It shows, in this order:
 
-- **Hardware:** battery above 20 percent, at least 3.7 V per cell, props secured, frame intact, motors free to spin
-- **Software:** 3D GPS fix, at least 8 satellites, EKF variances within limits, sensors healthy, firmware pre-arm pass
-- **Environment:** wind acceptable, airspace clear, launch area clear, observers briefed
-- **Mission:** flight plan loaded, geofence set, return-to-launch set, emergency procedures reviewed
+- **Vehicle link** fresh, **GPS** fix 3D or better, **battery** above the low band, and **home position** set.
+- What **ADOS Pilot** reports about its readiness, when the drone runs it.
+- The **flight controller's own pre-arm checks**, with the newest reason it gives.
+- The **navigation source**, a warning when it is degraded or not reported.
+- The **controller**, while ADOS Pilot flies the sticks: a warning when none is connected and the on-screen sticks are off.
+- **On-board storage**, on a drone with a companion computer: a warning from 90 percent used, a failure from 97 percent.
 
-Items with a telemetry source verify themselves, and drop back to pending when that telemetry goes stale. The rest you confirm by hand. A checklist belongs to one aircraft: completing it on one drone never vouches for another.
+A failing item blocks the checklist; a warning does not. Once nothing fails, press **Checks done**. That opens the first arm, and it accepts the warnings. The checklist belongs to one aircraft: passing it on one drone never vouches for another.
 
-<Note>
-The checklist's pre-arm item is derived from the sensor-health report, not from the flight controller's own pre-arm text. Read the Health panel for the FC's actual pre-arm verdict and its named blockers. The two can disagree, and the FC is the one that decides whether the motors spin.
-</Note>
+It does not check what it cannot measure. Before each flight, check by hand that the props are secured, the frame is intact and the motors turn freely, that the wind, the airspace and the launch area are clear, that observers are briefed, and that the plan, the geofence and the return height are set.
 
-There is a second, shorter checklist in the mission planner. That one is advisory, is not persisted, and does not gate arming. The cockpit checklist is the one that matters.
+There is a second checklist in the mission planner. That one is advisory, is not persisted, and does not gate arming. The cockpit checklist is the one that matters.
+
+## People near the aircraft
+
+Keep people out of the flight area. On an ArduCopter drone flown by ADOS Pilot there is one more margin: it keeps at least 2.5 m from every person its sensors track, stops a landing's descent while someone is close, and refuses to launch with someone inside that distance. Pressing Land again lands anyway, and so does a battery failsafe. The rule needs a camera with a detector and a known mounting, or a LiDAR, and it cannot see someone outside their view. Details are on [ADOS Pilot](/drone-agent/pilot#people-near-the-vehicle).
+
+[Follow this device](/mission-control/cockpit#follow-this-device) stays at least 10 m from your location but does not avoid obstacles or other people.
+
+## Take control back
+
+- **On the RC transmitter:** change the flight mode. That works without the companion computer.
+- **In a cockpit:** Pause, Land, Return to Home, Take control or the sticks.
+
+After any of these, no skill and no swarm moves the aircraft by itself again. A skill flies only after you switch it on again, and the swarm only after **Resume swarm**. ADOS Pilot does not take over while the flight controller flies its own failsafe.
+
+Without ADOS Pilot, **Pause** holds a copter inside its mission, a plane circles in Loiter, and PX4 uses its Hold mode. A hovering ArduPilot VTOL holds in QLoiter, which follows the throttle stick: with the stick down it descends. Mission Control before 0.71.1 and [the cockpit on the drone](/drone-agent/cockpit) before Drone Agent 0.129.5 could not pause a mission on PX4 or an ArduPilot plane. While the control mode is **ADOS Pilot** and the flight controller flies Stabilize, Alt Hold or Loiter, the gamepad does nothing. Press **Take control** (Shift+C) in flight, or set the control mode to **FC Manual** before take-off.
 
 ## Arming
 
-Arming is a skill in the cockpit Skill Bar, not a button that can be brushed. It requires the aircraft to be disarmed, and each flight-critical skill opens a confirmation sheet with its own gesture:
+Arm, Disarm, Take off, Land, Return to Home and the emergency stop open a confirmation that you hold. **Pause**, **Resume** and **Take control** act on one press, and so does a change to a mode that holds position.
 
-- **Arm** is a slide-to-confirm. If the pre-flight checklist is incomplete, the sheet lists the open items and the slide stays inert until you turn on **Override checklist**. The override is recorded as a safety event. Skipping the checklist stays possible, because a field sometimes demands it, but it cannot happen quietly.
-- **Disarm** is press-and-hold.
-- **Kill** opens with its guard armed for 3 seconds. Only a hold started inside that window cuts the motors; if the window lapses, the request is cancelled.
+- **Arm** needs a disarmed aircraft and a hold of 0.8 seconds. If the pre-flight checklist is incomplete, the sheet lists the open items and stays inert until you turn on **Override checklist**. The override is recorded as a safety event. Skipping the checklist stays possible, because a field sometimes demands it, but it cannot happen quietly.
+- **Disarm** is the same hold, and works only while the aircraft is on the ground.
+- **Emergency stop** (the **STOP** button, or Shift+X) cuts the motors after a hold of 3 seconds. Letting go earlier cancels. In flight the aircraft falls. Outside the Flight tab, start the hold within 3 seconds or the request cancels. Mission Control before 0.71.1 could not stop an ArduPilot plane or VTOL this way without ADOS Pilot: update before you fly one.
 
-Every gesture can also be completed by holding Enter or the bound gamepad button. Default hotkeys and the full Skill Bar are on [Cockpit and Skills](/mission-control/cockpit).
+Every hold can also be done with Enter, or with Cross on a controller. L1 + R1 arms only with the left stick centred. All actions and their default hotkeys are on [Cockpit and Skills](/mission-control/cockpit).
 
 ### What a command confirmation means
 
@@ -115,7 +141,7 @@ The agent runs an armed interlock in front of its REST API. While the vehicle is
 The interlock covers:
 
 - rebooting the companion and restarting the supervisor;
-- restarting a unit that carries a link (every `ados-wfb*` unit, MAVLink, video, RC, mesh, access point, uplink, and cloud units), directly or through a peripheral action;
+- restarting a unit that carries a link (every `ados-wfb*` unit, MAVLink, video, RC, mesh, access point and uplink units), directly or through a peripheral action;
 - hopping the radio channel, changing transmit power, unpairing a radio, and opening a local radio bind;
 - changing the node's profile or ground-station role, and a ground-station factory reset;
 - enrolling or disabling MAVLink signing on the flight controller;
@@ -123,7 +149,8 @@ The interlock covers:
 - joining, leaving, or forgetting a Wi-Fi network, re-tagging an adapter's MAC, and the ground station's access point, uplink-share, client, Ethernet, and mesh writes;
 - installing, enabling, disabling, or removing a plugin, because a plugin may feed pose or setpoints to the flight controller;
 - `POST /api/v1/setup/apply` when the body carries a `profile`, `wfb`, `network`, or `regulatory` section;
-- `PUT /api/config` whose `key` is `agent.profile`, `ground_station.role`, `video.wfb.channel`, `video.wfb.tx_power_dbm`, `video.wfb.mcs`, or `network.regulatory`.
+- `PUT /api/config` of `agent.profile`, `ground_station.role`, `video.wfb.channel`, `video.wfb.tx_power_dbm`, `video.wfb.mcs_index`, `lora.region`, any `network.regulatory` key, or the flight-controller link (`mavlink.source`, `serial_port`, `baud_rate`, `system_id`, `component_id`), and one that turns `swarm.enabled` on;
+- `PUT /api/config` of any other key whose change stops or restarts a unit that carries a link, such as `radio.crsf.*`, `network.hotspot.*` and `host.share_on_lan`.
 
 The interlock fails closed. If the agent's vehicle state is missing or older than 3 seconds, the vehicle is treated as armed. It applies to every caller, including requests relayed over the radio. Profiles with no vehicle (no MAVLink router) are not guarded.
 
@@ -135,25 +162,25 @@ Mission Control adds its own layer on top. Most parameter panels stay usable whi
 
 The agent will not write `SYSID_THISMAV`, or any other parameter that changes the vehicle's own MAVLink identity. The write is refused with a reason rather than accepted.
 
-The agent addresses the vehicle at system id 1. Changing the vehicle's system id would make it unreachable by the very connection needed to change it back, and would also stop arm, disarm, mode, and RTL commands reaching the aircraft. There is no way to undo it from the agent afterwards.
+Other programs and links know the vehicle by that number, and a change made in the middle of a session could stop arm, disarm, mode and RTL commands from reaching it. If you need another system id, set it with a parameter tool connected directly to the flight controller over USB.
 
-If you need a non-default system id, set it with a parameter tool connected directly to the flight controller over USB.
+There is one case where the agent sets the number itself: a drone that joins a ground station's fleet takes its fleet slot as its system id, on the ground and disarmed. See [System ids](/ground-agent/fleet-hotspot#system-ids).
 
 ## When the link drops
 
 ### The radio link
 
-The receiving side does not treat silence alone as a fault. Video can be quiet for good reasons. It acts when video is silent **and** it has not heard the drone's presence beacon recently, which is the combination that means the link is gone rather than idle.
+The receiving side does not treat silence alone as a fault. Video can be quiet for good reasons. It acts when video is silent **and** it has not heard anything else from the drone recently, which is the combination that means the link is gone rather than idle. A drone whose camera is off therefore keeps its link.
 
 Recovery goes in that order: it first tries the channel the peer last announced, and only then sweeps the band. Both ends return to the configured home channel on link loss, so the two sides meet at a known place instead of hunting for each other.
 
 The transmit side runs its own check. A transmitter whose byte counter has stopped moving while it is still being fed is treated as dead and restarted, because a process that is running is not the same as a process that is transmitting.
 
-Link state is reported as one of `disconnected`, `unpaired`, `auto_pairing`, `binding`, `connecting`, `connected`, `degraded`, or `rf_unverified`. The last one deserves attention: the radio is transmitting but nothing has confirmed reception. A transmitter with no listener looks identical to a healthy transmitter from the transmit side alone, so it is reported as unverified rather than shown as connected.
+Link state uses the same words on a drone and a ground station: `connected`, `degraded`, `rf_unverified`, `searching`, `connecting`, `disconnected`, `unpaired`, `auto_pairing`, `binding`, `blocked_unpaired` (no receive key), `no_injection`, `reg_blocked` (the region forbids the channel), `no_adapter`, `absent` and `stale` (the radio service stopped reporting). `rf_unverified` deserves attention: the radio is transmitting but nothing has confirmed reception. A transmitter with no listener looks identical to a healthy transmitter from the transmit side alone, so it is reported as unverified rather than shown as connected.
 
 ### The internet uplink
 
-On a ground station, the internet uplink fails over in order: Ethernet, then WiFi client, then cellular, then USB tether. A link has to fail three consecutive checks before it is dropped and pass three before it is trusted again, with a 30 second cooldown between switches, so a flapping interface does not thrash the routing table.
+On a ground station, the internet uplink fails over in order: Ethernet, then WiFi client, then cellular, then USB tether. A link has to fail three consecutive checks before it is dropped, and only for another link that reaches the internet itself. It has to pass three before it is trusted again, with a 30 second cooldown between switches, so a flapping interface does not thrash the routing table.
 
 This ladder carries the ground station's internet traffic. **It does not carry the aircraft's radio link, and there is no failover from the radio to cellular.** If the radio link to the drone is down, the drone is out of contact regardless of the ground station's internet.
 
@@ -173,7 +200,7 @@ If a wired primary link stays down and onboard WiFi has a usable path, the box c
     Your obligations as the operator, and pinning a radio region.
   </Card>
   <Card title="Cockpit and Skills" icon="gamepad" href="/mission-control/cockpit">
-    The Skill Bar, confirmation gestures, and hotkeys.
+    Flight actions, their confirmations, and hotkeys.
   </Card>
   <Card title="Geofences and rally points" icon="draw-polygon" href="/mission-control/geofences-rally">
     Draw the boundaries the flight controller enforces.

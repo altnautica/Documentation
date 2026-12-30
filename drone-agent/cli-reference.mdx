@@ -31,7 +31,7 @@ This page covers the `ados` command on the node. Building and signing extensions
 Behaviour the table does not show:
 
 - `ados --version` prints the same value as `ados version`.
-- `ados pair` without options shows this node's Mission Control pairing information. `ados pair --role <drone|gs>` binds the WFB radio in that role instead. See [Pairing](/drone-agent/pairing) and [WFB-ng pairing](/drone-agent/wfb-pairing).
+- `ados pair` without options shows this node's pairing state and, while unpaired, the address to add it with in Mission Control (`Add in Mission Control: <host>   (port 8080)`), plus `Add in Mission Control (Tailscale tab): <https address>` when the node is published on a tailnet. `ados pair --role <drone|gs>` binds the WFB radio in that role instead. See [Pairing](/drone-agent/pairing) and [WFB-ng pairing](/drone-agent/wfb-pairing).
 - `ados unpair --radio` also wipes the WFB bind; `--all` releases both.
 - `ados support-bundle` writes one redacted archive locally and sends nothing anywhere. `-o <path>` chooses where it lands.
 - `ados update --profile <drone|ground-station|workstation|compute|visor>` re-runs the upgrade against a different node profile. On a drone or ground station the update is refused while the vehicle is armed or its arm state is unknown; `--force-armed` overrides that refusal here and in the installer. See [Updating](/drone-agent/updating).
@@ -43,17 +43,20 @@ Behaviour the table does not show:
 |---|---|
 | `ados config` | Inspect and migrate the on-disk agent config. |
 | `ados diag` | Per-hop verdicts on the video pipeline, the radio link, and storage wear. |
+| `ados fleet` | Invite drones to a ground station, list, rename, remove and rebalance them. |
 | `ados hardware` | Inspect the persisted hardware snapshot and clear the hardware-check cache. |
-| `ados logs` | Query, tail, aggregate, export, and push the Black Box store. |
+| `ados logs` | Query, tail, aggregate and export the Black Box store. |
 | `ados mcp` | Manage AI-control (MCP) access tokens. |
-| `ados network` | Stable-MAC pinning, the operating-region posture, and the access point passphrase. |
+| `ados network` | Stable-MAC pinning, the operating-region posture, the hotspot and its passphrase, the fleet router. |
 | `ados plugin` | Install, enable, disable, remove, inspect and read logs for extensions. |
 | `ados profile` | Show or override the node profile. |
 | `ados radio` | Inspect and tune the WFB-ng radio link, including pairing and the driver build. |
 | `ados record` | Start, stop, list, and clip ground-station recordings. |
+| `ados remote tailscale` | Install Tailscale, connect to your tailnet, publish over HTTPS, log out. See [Remote access](/drone-agent/remote-access). |
+| `ados video` | List a fleet's video, focus a drone, fix its tier. |
 
 <Note>
-Every subgroup except `ados logs` is hidden from `ados --help` so the first-run surface stays short. All of them are supported, and `ados <group> --help` works for each one.
+The advanced subgroups are hidden from `ados --help` so the first-run surface stays short; `fleet`, `video`, `remote` and `logs` are listed. All of them are supported, and `ados <group> --help` works for each one.
 </Note>
 
 ## `ados`
@@ -82,7 +85,7 @@ Example output:
 
 ```text
 ▌ ADOS  my-drone · drone   v<version>
-  setup         67%    ● code 4F2K9B (enter in Mission Control)
+  setup 67%    ● not paired
 
 ▌ Reach this agent
   ➜  http://my-drone.local:8080
@@ -90,8 +93,7 @@ Example output:
 
   MAVLink FC    not connected
   Video         running  encoder=v4l2m2m  http://127.0.0.1:8889/main/
-  Cloud relay   configured (https://cloud.example.com)
-  Cloudflare    disabled
+  Remote access  tailscale running https://my-drone.example-tailnet.ts.net
 
 Next: Connect or configure the flight controller
 ```
@@ -143,6 +145,39 @@ Per-hop verdicts on the subsystems that fail most often. Reach for these before 
 
 `ados diag storage` reads back wear the box records continuously. Check it first on a node that reboots on its own: undervoltage and thermal throttling both show up there. See [Drone Agent diagnostics](/drone-agent/diagnostics).
 
+## `ados doctor`
+
+`sudo ados doctor` checks this node and prints one fix for each thing that is wrong. On a ground station it checks the country, the Wi-Fi adapters, their USB speed, the hotspots, room for the fleet and the video server. With a [fleet router](/ground-agent/fleet-router) switched on, it checks the station's connection to the router instead of the hotspot adapters. On a drone it checks the camera and the AI accelerator.
+
+## `ados fleet`
+
+Run these on the ground station. `DRONE` is a slot (`3` or `d03`), a name or a device id.
+
+```bash
+ados fleet invite [--out PATH] [--hours N] [--max N] [--network hotspot|router]   # write ados-join.json
+ados fleet list
+ados fleet rename DRONE NAME
+ados fleet select DRONE|--none                         # the drone the station's own controls fly
+ados fleet remove DRONE [--yes] [--force]              # --force: a drone that is not heard
+ados fleet release DRONE                               # free the slot of a removed drone that did not confirm
+ados fleet rebalance
+```
+
+Without `--network`, the join file is for the fleet router while that is switched on, and for the hotspot otherwise. The file holds the passphrase of that network in plain text. See [Run a fleet from one PC](/ground-agent/fleet-hotspot#add-drones) and [Run a fleet over a Wi-Fi router](/ground-agent/fleet-router#add-drones).
+
+## `ados video`
+
+```bash
+ados video list
+ados video focus DRONE [--ttl SECONDS]
+ados video unfocus DRONE
+ados video tier DRONE thumb|low|grid|auto
+```
+
+`tier` fixes a drone's quality until you set it to `auto`.
+
+`ados doctor`, `ados fleet`, `ados video` and `ados network hotspot` take `--json` and exit with `0` for success, `1` for a failure, `2` for wrong usage and `3` when it works with a problem.
+
 ## `ados hardware`
 
 <AgentCliHardware />
@@ -157,15 +192,48 @@ Query the Black Box store: logs, telemetry history, discrete events and hardware
 
 The store is off by default. With it off, these commands print how to read the journal instead (`journalctl -u ados-supervisor -f`, or any `ados-*` unit), which is the log of record. Turn it on with `logging.store.enabled: true`; see [Black Box](/drone-agent/black-box).
 
-`ados logs push` uploads to **your** paired cloud account. For a support case use `ados support-bundle`, which writes a redacted archive locally and sends nothing.
+For a support case use `ados support-bundle`, which writes a redacted archive locally and sends nothing.
 
 `ados logs status --openapi` prints the OpenAPI document of the log query API.
+
+## `ados remote tailscale`
+
+```bash
+ados remote tailscale status [--json]
+ados remote tailscale install
+ados remote tailscale connect [--auth-key KEY]
+ados remote tailscale https on|off [--yes]
+ados remote tailscale logout [--yes]
+```
+
+`status` prints `Tailscale: running` with the node's name, address, HTTPS address and version, or the next command to run (`Tailscale: not installed. Run: ados remote tailscale install`). `install` runs Tailscale's official install script and follows it until it finishes. `connect` prints "Approve this node in your Tailscale account:" and a login link, or logs in straight away with `--auth-key` (or `ADOS_TAILSCALE_AUTH_KEY`; the key is never echoed). `https on` publishes the node at `https://<node>.<tailnet>.ts.net`; while HTTPS certificates are off for your tailnet it fails with "HTTPS certificates are off in your tailnet. Enable them at https://login.tailscale.com/admin/dns, then run this again." `https off` and `logout` ask for confirmation unless you pass `--yes`. The commands call the agent over loopback; if it asks for the pairing key, re-run with `sudo`. See [Remote access](/drone-agent/remote-access).
 
 ## `ados network`
 
 <AgentCliNetwork />
 
 `ados network regulatory region <CC>` takes an ISO 3166-1 alpha-2 code (for example `US`, `DE`) and applies after a restart. `ados network regulatory unrestricted` clears the pin, which is the default posture.
+
+`ados network hotspot` controls the ground station's access point:
+
+```bash
+ados network hotspot status
+ados network hotspot on|off
+ados network hotspot set --ssid ADOS-GS-FIELD --pass-file ./pass.txt --country US
+ados network hotspot set --radio a --channel 44 --width 40
+ados network hotspot set --auto
+ados network hotspot clients
+```
+
+`ados network router` controls the [fleet router](/ground-agent/fleet-router), your own Wi-Fi router that the drones join:
+
+```bash
+ados network router show
+ados network router set --ssid NAME --pass-file FILE [--port MAC]
+ados network router off
+```
+
+`--port` is the MAC address of the wired port the router is on. You need it only when several wired ports are connected. `off` keeps the name and the passphrase.
 
 `ados network ap-passphrase` reads `/etc/ados/ap-passphrase` and prints the value on its own line, so it works in a script or a pipe without a TTY. It never generates one: asking a unit that has never started its access point is an error. The file is mode 0600, so run it as root. The terminal dashboard shows the same value in the Overview tab's Link panel and, masked, on its Hotspot settings page. See [Regulatory](/operations/regulatory) for the region posture.
 
@@ -181,7 +249,7 @@ The installer accepts five profiles (`drone`, `ground_station`, `workstation`, `
 
 <AgentCliRadio />
 
-`ados radio set-tx-power` is refused above `tx_power_max_dbm`. `ados radio pair local` opens a local over-radio bind window; run it on both nodes within the window. `ados radio pair auto on` re-arms auto-pair only while unpaired.
+`ados radio set-tx-power` is refused above `tx_power_max_dbm`. `ados radio pair local` opens a local over-radio bind window; run it on both nodes within the window. `ados radio pair auto on` re-arms auto-pair only while unpaired. `ados radio pair --rekey` on a ground station replaces the fleet's radio key; it lists the drones it will cut off and asks first.
 
 TX power limits, channels and link automation are on [WFB-ng](/drone-agent/wfb-ng). Binding is on [WFB-ng pairing](/drone-agent/wfb-pairing).
 

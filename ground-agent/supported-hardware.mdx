@@ -101,6 +101,12 @@ A board profile can declare other pins in a `buttons` block; these four are the 
 
 Any USB HID gamepad works in the on-box cockpit through the browser's Gamepad API. Pair Bluetooth gamepads from Mission Control (node panel, **Buttons** tab) or with the agent's Bluetooth routes (`POST /api/v1/ground-station/bluetooth/scan`, then `POST /api/v1/ground-station/bluetooth/pair`).
 
+## PC and hotspot adapters
+
+A 64-bit Linux PC can be the ground station for a fleet on Wi-Fi. It needs USB Wi-Fi adapters whose Linux driver can host a 5 GHz access point: one for up to 13 drones, two for a full fleet of 24. An RTL8812EU or RTL8812AU adapter stays on the radio link and never hosts the hotspot. See [Run a fleet from one PC](/ground-agent/fleet-hotspot#what-you-need).
+
+With your own Wi-Fi router or access point, the PC needs no Wi-Fi adapter for the drones, only an Ethernet port. See [what the network needs](/ground-agent/fleet-router#what-the-network-needs).
+
 ## Mesh hardware
 
 A node in the `relay` or `receiver` role needs a **second RTL8812EU or RTL8812AU adapter** in another USB port. The first adapter stays on the drone link; the second carries the batman-adv mesh on 2.4 GHz (channel 1 by default). The agent counts WFB-class radios when it decides whether a node can join a mesh, so adapters with other chipsets do not qualify. A `direct` node needs no second adapter.

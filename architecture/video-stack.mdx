@@ -12,7 +12,7 @@ hop, MediaMTX for serving, WebRTC for delivery.
 
 On the aircraft the `ados-video` unit supervises the encoder and the local
 MediaMTX instance. On the ground station `ados-groundlink` owns the radio
-receiver and the fan-out, and its `--ground-video` mode (the `ados-mediamtx-gs`
+receiver, and its `--ground-video` mode (the `ados-mediamtx-gs`
 unit) runs a second MediaMTX instance that reads the radio stream and serves the
 browser.
 
@@ -30,10 +30,10 @@ DRONE
   [5]  wfb_tx -p 0 -u 5600  (FEC k=8/n=12, 20 MHz)
   [6]  RTL8812EU in monitor mode, 5 GHz
 GROUND
-  [7]  wfb_rx -p 0 -u 5599 -l 1000   decodes and FEC-recovers
-  [8]  fan-out :5599 -> :5600 (MediaMTX ingest) + :5605 (on-box display)
-  [9]  ground MediaMTX reads RTP natively from udp+rtp://127.0.0.1:5600 (no ffmpeg)
-  [10] ground MediaMTX `main` path
+  [7]  wfb_rx -p 0, one per drone, each to its own loopback port   decodes and FEC-recovers
+  [8]  ingest publishes each drone's RTP to the ground MediaMTX over loopback RTSP (TCP, no ffmpeg)
+  [9]  ground MediaMTX path `dNN-rtl`, one per fleet slot (d03-rtl)
+  [10] ground MediaMTX `main` path, which reads the shown drone's path
   [11] :8080/whep (ados-control, relayed to MediaMTX on 127.0.0.1:8889) -> cockpit or Mission Control
 ```
 
@@ -43,7 +43,10 @@ auxiliary lane (radio ports 2 and 3, UDP 5602 and 5603), separate from video
 and 5810). A dark video feed with a live telemetry link is therefore a normal
 combination, and it points at hops 2 to 10.
 
-`main` is the canonical path name on both nodes. MediaMTX serves WHEP at
+On a drone `main` is the full picture. On a ground station it is the picture of
+the drone the station shows; each drone also has its own paths, such as
+`d03-grid` and `d03-main`. A drone on the station's hotspot or fleet router skips hops 5 to 8:
+the ground MediaMTX reads its RTSP over Wi-Fi. MediaMTX serves WHEP at
 `127.0.0.1:8889/main/whep`, on loopback only; browsers reach it through
 `ados-control` at `:8080/whep`. Nothing publishes to `/ados`, so a zero byte count on that
 path is not evidence of a video fault.
@@ -70,7 +73,7 @@ ffmpeg -fflags nobuffer -flags low_delay \
   -probesize 32 -analyzeduration 0 \
   -f v4l2 -input_format mjpeg -video_size 1280x720 -framerate 30 \
   -i /dev/video0 \
-  -c:v libx264 -b:v 4000k \
+  -c:v libx264 -b:v 4000k -maxrate 4000k -bufsize 533k \
   -pix_fmt yuv420p -profile:v high -level:v 4.1 \
   -preset ultrafast -tune zerolatency \
   -g 15 -bf 0 -refs 1 -threads 4 -flush_packets 1 \
@@ -87,11 +90,17 @@ ffmpeg -fflags nobuffer -flags low_delay \
 | `-probesize 32 -analyzeduration 0` | Skip format analysis on a source whose format is already known |
 | `-preset ultrafast -tune zerolatency` | Fastest x264 path, no B-frames, no lookahead |
 | `-profile:v high -level:v 4.1 -pix_fmt yuv420p` | `avc1.640029`, which the browser MSE player pins |
+| `-maxrate 4000k -bufsize 533k` | Caps the rate over four frames, so a keyframe does not land in the radio queue as one burst. Set on `libx264` only |
 | `-g 15` | GOP is `fps/2`, so an IDR arrives every 500 ms at 30 fps |
 | `-threads 4` plus `sliced-threads=1:slices=4` | Sliced threading emits a frame whole. Frame-level threading holds four frames in flight, which is about 133 ms of pure pipeline delay at 30 fps. Boards with fewer than four probed cores keep the two-thread frame-threaded form instead. |
 | `-bsf:v ...,dump_extra=freq=keyframe` | Re-inserts SPS/PPS in-band before every IDR |
 | `-max_delay 0 -muxdelay 0 -muxpreload 0` | ffmpeg's defaults here are about 0.7 s of mux delay plus 0.5 s of preload, in front of every downstream hop |
 | `-map 0:v -f tee` | One encode, two muxers. The RTP copy costs no second encode. |
+
+A camera that the vision engine captures works differently. Two encoders read
+its raw frames: one publishes `main`, the other the smaller `grid` path, and a
+separate tap copies one of the two to the radio. See
+[Video tiers](/drone-agent/video-pipeline#video-tiers).
 
 ### Parameter sets repeat before every IDR
 
@@ -103,9 +112,7 @@ decoded frame while the PeerConnection still reads `connected`.
 Every encode arm repeats the parameter sets in-band per IDR to close that:
 `dump_extra=freq=keyframe` on `libx264` and `h264_v4l2m2m`, `--inline` on
 `rpicam-vid`, `h264parse config-interval=1` on the GStreamer arms plus
-`mpph264enc header-mode=1` at the encoder. The ground ingest re-applies the same
-bitstream filter, which is a no-op against a current drone and a repair against
-an older one.
+`mpph264enc header-mode=1` at the encoder.
 
 ### There is no keyframe-on-demand, by design
 
@@ -121,12 +128,11 @@ event that only happens after loss the FEC did not recover. Respawning the
 encoder to force an IDR costs a 1 to 2 second blackout, which is strictly worse
 than waiting.
 
-### H.264 is the default codec
+### H.264 is the only codec
 
-H.264 is the shipped wire codec. H.265 saves bandwidth at the same quality, and
-`video.camera.codec` accepts it, but browser WebRTC support for H.265 is not
-consistent enough to ship as a default and Mission Control's player pins
-`avc1.640029`. Test your playback path before switching.
+`video.camera.codec` accepts `h264` and refuses anything else. The radio leg
+frames every payload as H.264 RTP, and Mission Control's player pins
+`avc1.640029`.
 
 ## Stage 3: WFB-ng transport
 
@@ -146,8 +152,8 @@ retransmission, no CSMA/CA backoff.
 The framing between the encoder and the radio is RTP (RFC 6184), payload type 96,
 SSRC `0xCAFE`, `pkt_size` 1316, on UDP 5600. RTP is the contract, not a detail: a
 lost RTP packet costs at most one NAL fragment, where a lost chunk of a raw byte
-stream corrupts everything up to the next start code. The receiver depayloads
-against the SDP in its MediaMTX path config (`rtpSDP`, shown in Stage 4).
+stream corrupts everything up to the next start code. The receiver publishes the
+packets to its MediaMTX as they are, against a fixed SDP.
 
 <Note>
 On CSI boards the encoder is `rpicam-vid` or `gst-launch-1.0` publishing through a
@@ -165,40 +171,41 @@ a link that looks perfect on a bench dies at 150 m.
 
 ## Stage 4: Ground receive and serve
 
-`wfb_rx -p 0` decodes the radio packets and FEC-recovers gaps, then the fan-out
-forwards them to the ground MediaMTX on UDP 5600 and to the on-box display on
-5605. No ffmpeg sits in between. `ados-groundlink --ground-video` writes a
-MediaMTX config whose `main` path has a native UDP RTP source and the SDP that
-describes it:
+`wfb_rx -p 0` decodes the radio packets and FEC-recovers gaps. Each registered
+drone has its own receiver and its own ingest, part of
+`ados-groundlink --ground-video`, which publishes the packets onto that drone's
+`dNN-rtl` path over loopback RTSP with TCP transport. No ffmpeg sits in between.
 
-```yaml
-paths:
-  main:
-    source: udp+rtp://127.0.0.1:5600
-    rtpSDP: |
-      m=video 5600 RTP/AVP 96
-      a=rtpmap:96 H264/90000
-```
+MediaMTX passes RTP that arrives over TCP straight on. RTP that arrives over UDP
+it holds back for up to 64 packets at every gap, to reorder it, which only adds
+latency here: the radio receiver already delivers in order.
+
+A publishing session exists while packets arrive. The first packet opens it and
+is itself published, so the picture is back with the first frame after an
+outage, and 8 seconds without a packet close it.
 
 The same process supervises MediaMTX. It restarts MediaMTX 3 seconds after any
 exit, with no attempt cap. A watchdog polls every 2 seconds and restarts
-MediaMTX when its inbound byte count stalls for 12 seconds while the radio
-statistics (fresh within 10 seconds) show packets still arriving.
+MediaMTX when its inbound byte count stalls for 12 seconds while the radio still
+delivers packets.
 
 | Endpoint | URL | Protocol |
 |----------|-----|----------|
 | WHEP | `http://<ground-node>:8080/whep` | WebRTC (H.264 RTP), relayed by `ados-control` to MediaMTX on loopback |
-| RTSP | `rtsp://<ground-node>:8554/main` | RTSP, for tools like VLC |
+| RTSP | `rtsp://<ground-node>:8554/main` | RTSP, for tools like VLC. Signs in as described in [Reading over RTSP](/drone-agent/video-pipeline#reading-over-rtsp) |
 
 MediaMTX does no transcoding. The H.264 stream passes through to WebRTC as it
 arrived.
 
 Both MediaMTX instances are rendered from one config generator, so the air and
-ground documents cannot drift apart silently. The file is written to
-`/etc/ados/mediamtx.yml`.
+ground documents cannot drift apart silently. A drone writes it to
+`/etc/ados/mediamtx.yml`, a ground station to
+`/run/ados/mediamtx-gs/mediamtx.yml`. MediaMTX's control API on port 9997 is on
+loopback only and takes the user `ados` with a password that changes on every
+start (`/run/ados/mediamtx-api.key`).
 
 <Warning>
-Do not hand-edit `/etc/ados/mediamtx.yml`. MediaMTX rejects an unrecognised key
+Do not hand-edit the generated file. MediaMTX rejects an unrecognised key
 outright, so a typo does not degrade the node, it leaves the node with no media
 server at all. Change `video.*` in `/etc/ados/config.yaml` and let the agent
 regenerate the file.
@@ -220,10 +227,9 @@ webrtcICEServers2: []              # LAN profiles gather no STUN
 
 UDP ICE is pinned to a single port, 8189, so a firewall rule is one line.
 
-STUN is configured only on the cloud-relay profile. On a LAN session the browser
-connects on host candidates, so every STUN entry would be pure handshake latency
-before the first frame. The relay profile carries five STUN servers and a TCP ICE
-candidate on 8189, because a relay can face a network that blocks UDP.
+No STUN is configured. The browser connects on host candidates (LAN addresses,
+plus the node's Tailscale address when Tailscale is up), so every STUN entry
+would be pure handshake latency before the first frame.
 
 ## Stage 5: Browser decode
 
@@ -232,41 +238,22 @@ decoder. Mission Control's `src/lib/video/webrtc-client.ts` handles WHEP
 negotiation, ICE gathering, track attachment and connection health.
 
 Video reaches a browser either from the ground station over the radio hop above,
-or over the cloud relay described below.
+or straight from the agent on the LAN or over your tailnet.
 
 ## Video transport modes
 
-Mission Control's transport switcher offers four modes:
+Mission Control's transport switcher offers three modes:
 
 | Mode | How it works | When to use |
 |------|-------------|-------------|
-| `auto` | Tries LAN WHEP first, falls back to MQTT-signalled WebRTC | Default |
-| `lan-whep` | WebRTC WHEP straight to the ground station's LAN address | WiFi AP, USB tether, Ethernet |
-| `p2p-mqtt` | WebRTC with the SDP exchange relayed over MQTT | Remote access with no port forwarding |
+| `auto` | Tries WebRTC WHEP first, falls back to HLS from the same agent | Default |
+| `lan-whep` | WebRTC WHEP straight to the agent, on the LAN or over the tailnet | WiFi AP, USB tether, Ethernet, Tailscale |
 | `off` | No video | Telemetry-only monitoring |
 
-Under `p2p-mqtt` the browser and the agent's `ados-cloud` service exchange SDP
-over MQTT:
-
-```text
-ados/{deviceId}/webrtc/offer                  browser publishes {"sessionId", "sdp"}, or {"sessionId", "close": true}
-ados/{deviceId}/webrtc/answer/{sessionId}     agent publishes the SDP answer, or an error document
-```
-
-On an offer, the agent posts the SDP to its local WHEP endpoint
-(`http://localhost:8889/main/whep`) and publishes MediaMTX's answer on that
-session's own answer topic, so concurrent viewers never see each other's SDP.
-A close message, or the browser's MQTT last will when it vanishes, ends the WHEP
-session. Once the exchange completes the media flows peer-to-peer through
-STUN-negotiated NAT traversal; the broker carries signalling only, never video.
-The full topic list is on
-[Cloud infrastructure](/architecture/cloud-infrastructure#mqtt-topics).
-
-<Note>
-`p2p-mqtt` needs internet access on both sides. Behind symmetric NAT, which some
-cellular carriers use, ICE negotiation can fail outright. The transport switcher
-reports the failing stage.
-</Note>
+Over Tailscale, WHEP and HLS ride the node's HTTPS address
+(`https://<node>.<tailnet>.ts.net/whep`). Video always comes straight from the
+agent; no relay server carries it. When WebRTC cannot form a media path, HLS on
+the same origin keeps video playing with a few seconds more latency.
 
 ## What is measured, and what is not
 
@@ -328,7 +315,7 @@ disk is the pre-roll ring, and clips are cut out of it after the fact with
   <Card title="Diagnostics" icon="stethoscope" href="/drone-agent/diagnostics">
     Run the per-hop video verdict with `ados diag video`.
   </Card>
-  <Card title="Cloud infrastructure" icon="cloud" href="/architecture/cloud-infrastructure">
-    The MQTT topics and the Convex status path.
+  <Card title="Remote access" icon="globe" href="/drone-agent/remote-access">
+    Video and control over your tailnet.
   </Card>
 </CardGroup>

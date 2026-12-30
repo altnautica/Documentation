@@ -1,12 +1,12 @@
 ---
 title: "Swarm bus"
-description: "A 20-byte beacon twice a second, every node hearing every node, no ground station in the path: the neighbour table, config and separation layer."
+description: "A 33-byte beacon twice a second, every node hearing every node, no ground station in the path: the neighbour table, fleet orders, config and separation layer."
 icon: "share-nodes"
 ---
 
 import AgentConfigSwarm from "/snippets/generated/agent-config-swarm.mdx";
 
-Every drone in a fleet broadcasts a 20-byte position and velocity beacon twice a
+Every drone in a fleet broadcasts a 33-byte position and velocity beacon twice a
 second, and every node, drone and ground station alike, hears every other node.
 That is the whole contract, and the important part is what it does not need: no
 ground station in the path, no leader, no session, no negotiation. Power the
@@ -22,14 +22,30 @@ A ground station holds slot 0 and never emits a beacon. It is not an aircraft.
 
 ## The beacon
 
-20 bytes on the air. Position and velocity use the MAVLink
-`GLOBAL_POSITION_INT` encodings verbatim (degrees times 1e7, decimetres, cm/s),
-so filling a beacon from the flight controller's fused state is a shift rather
-than a lossy re-quantisation.
+33 bytes on the air. Position and velocity use the MAVLink
+`GLOBAL_POSITION_INT` encodings (degrees times 1e7, cm/s), so filling a beacon
+from the flight controller's fused state is a shift rather than a lossy
+re-quantisation.
+
+Altitude is above mean sea level. Every aircraft has a home of its own, so a
+height above home means something else on each of them.
+
+Beside its position, a beacon says:
+
+- whether the aircraft is off the ground,
+- which behaviour it takes part in and a hash of the formation table it flies,
+- which fleet orders it holds (the highest epoch, and whether it is stopped),
+- the height its autopilot returns at.
+
+<Warning>
+Update every node of a fleet together, ground stations included. A node reads
+only beacons of its own version, so drones on different versions do not hear each
+other and do not keep clear of each other.
+</Warning>
 
 | Element | Value |
 |---|---|
-| Wire length | 20 bytes |
+| Wire length | 33 bytes |
 | Rate | 2 Hz, with up to 100 ms of per-transmission jitter |
 | Period | 500 ms |
 | Modulation | MCS 0 (BPSK 1/2, 20 MHz, long guard interval) |
@@ -56,7 +72,7 @@ situations.
 | 1 | `guided`: the vehicle is in a mode that accepts offboard setpoints. |
 | 2 | `emergency`: the separation layer has taken over. |
 | 3 | `gps_ok`: the fix is 3D or better. A beacon with this clear carries a position no other drone may separate against. |
-| 4 | `hero`: this drone is the operator-selected aircraft streaming full video. Exclusive fleet-wide. |
+| 4 | `full_video`: this drone streams its `main` video tier. Several drones may set it. |
 | 5-7 | The sender's currently-active mode-precedence level. |
 
 ## Airtime
@@ -67,32 +83,33 @@ the assertion.
 One beacon on the air at MCS 0:
 
 ```text
-802.11 MPDU   = 24 B header + 50 B payload + 4 B FCS      = 78 B
-coded bits    = 16 service + 8 x 78 + 6 tail              = 646
-OFDM symbols  = ceil(646 / 26 bits per symbol)            = 25
-data time     = 25 x 4 us                                 = 100 us
+802.11 MPDU   = 24 B header + 63 B payload + 4 B FCS      = 91 B
+coded bits    = 16 service + 8 x 91 + 6 tail              = 750
+OFDM symbols  = ceil(750 / 26 bits per symbol)            = 29
+data time     = 29 x 4 us                                 = 116 us
 HT-mixed preamble                                         =  40 us
 DIFS (no ACK, so no SIFS+ACK follows)                     =  34 us
 ------------------------------------------------------------------
-per beacon                                                = 174 us
+per beacon                                                = 190 us
 ```
 
 At 24 drones and 2 Hz that is 48 frames per second:
 
 ```text
-48 x 174 us = 8.35 ms/s = 0.84% airtime
+48 x 190 us = 9.12 ms/s = 0.91% airtime
 ```
 
-At MCS 1 the same frame costs 126 microseconds and the bus is 0.60%. MCS 0 buys
+At MCS 1 the same frame costs 134 microseconds and the bus is 0.64%. MCS 0 buys
 about 3 dB of link margin for a quarter of a percent of airtime, and the beacon
 is the input to collision avoidance: the one message that must still decode when
-the video link is already failing. Even at 50 nodes the bus is 1.7%.
+the video link is already failing. Even at 50 nodes the bus is 1.9%.
 
 ## The neighbour table
 
 | Property | Value |
 |---|---|
 | Staleness window | 3 seconds, six missed transmissions |
+| Ghost of a silent airborne aircraft | Kept 10 minutes |
 | Table cap | 64 entries |
 | Legal fleet size | Slots 1 to 24 for drones, slot 0 for the ground station |
 
@@ -100,6 +117,12 @@ Three seconds rather than one because outages of about a second are normal in
 real formation flight, and dropping a neighbour that is still there is worse
 than carrying a slightly old one: the separation layer would stop avoiding an
 aircraft that has not gone anywhere.
+
+A drone that goes silent on the ground is dropped after that. One that was
+flying stays in the table as a **ghost** at the last place it was heard: every
+other drone keeps clear of it, by more the longer it is silent. A ghost ends
+when the drone is heard again, when a newer fleet directive leaves its slot out,
+or after 10 minutes.
 
 The 64-entry cap is not reachable by a legal fleet. It bounds the table against
 a garbage or hostile slot flood, since the slot field is a byte and 255 distinct
@@ -116,23 +139,30 @@ proof: query a drone with the ground station powered off and it still lists ever
 other drone. A route that only existed on the ground station would be a fan-out,
 not a bus.
 
-The response carries `fleet_id`, `slot`, a `neighbors` array, a `slots` table and
-a counter block.
+The response carries `fleet_id`, `slot`, the fleet orders, this node's own state,
+a `neighbors` array, a `slots` table and a counter block.
 
 | Field | Meaning |
 |---|---|
-| `neighbors` | Who is **heard**: only slots this node's radio has actually received a beacon from since it started. |
+| `swarm_stop` | The fleet stop as this node holds it: `latched` and `epoch`. |
+| `directive` | The fleet directive in force, with the time it has left (`expires_in_ms`), or null. |
+| `own` | What this node beacons about itself. Null on a ground station. |
+| `neighbors` | Who is **heard**, and the ghosts of airborne drones that went silent (`ghost` is true). |
 | `slots` | Who is **registered**: the fleet's whole slot-to-device-id table, whether or not that slot is currently beaconing. |
 
 The two differ exactly when a drone is lost, which is the operator-facing fact
 `slots` exists to carry. A slot present in `slots` but absent from `neighbors` is
-an aircraft the fleet issued a slot to and has since stopped hearing.
+an aircraft the fleet issued a slot to and has since stopped hearing. Each `slots`
+entry keeps the last return height heard from it (`return_alt_m`).
 
-Each neighbour row carries `slot`, `device_id`, `seq_ms`, `lat`, `lon`, `alt_m`,
-`vx_ms`, `vy_ms`, `vz_ms`, `heading_deg`, `armed`, `guided`, `emergency`,
-`gps_ok`, `hero`, `mode_precedence`, `age_ms` and `rssi_dbm`. The counter block
-carries `beacons_tx`, `beacons_rx`, `beacons_bad_magic`, `beacons_bad_tag`,
-`beacons_stale_dropped` and `neighbors_now`.
+Each neighbour row carries `slot`, `device_id`, `seq_ms`, `lat`, `lon`,
+`alt_msl_m`, `vx_ms`, `vy_ms`, `vz_ms`, `heading_deg`, `armed`, `airborne`,
+`guided`, `emergency`, `gps_ok`, `full_video`, `mode_precedence`, `behaviour`,
+`table_hash`, `stop_latched`, `stop_epoch`, `return_alt_m`, `ghost`, `age_ms`,
+`rssi_dbm` and `sender_id`. The counter block carries `beacons_tx`, `beacons_rx`,
+`beacons_bad_magic`, `beacons_bad_tag`, `beacons_replayed`,
+`beacons_slot_conflict`, `beacons_stale_dropped`, `neighbors_now` (without the
+ghosts) and `ghosts_now`.
 
 Two rules the shape follows throughout:
 
@@ -154,6 +184,60 @@ provisioned fleet-1 node with no neighbours.
 The publish socket comes up first and unconditionally, so a bus with no radio
 still answers with an empty table and zeroed counters. That is distinguishable
 from an absent service, which answers with a null fleet id.
+
+## Fleet orders
+
+The operator stops the fleet, releases it and sends a group somewhere from any
+node. The order goes out on the bus, sealed under the fleet key, and every node
+that takes it passes it on, so a drone the ground station cannot reach is told by
+one that hears both.
+
+```bash
+curl -s -X POST -H "X-ADOS-Key: $ADOS_KEY" http://192.168.1.50:8080/api/swarm/stop
+```
+
+| Route | What it does |
+|---|---|
+| `POST /api/swarm/stop` | Latches the stop. Each drone brakes, and its swarm layer then sends nothing more until a resume. A restart does not release it. |
+| `POST /api/swarm/resume` | Releases the stop. No directive from before it flies again. |
+| `POST /api/swarm/directive` | Sends the listed slots on one behaviour, shape and goal, for a limited time. |
+
+The answer is `{"ok": true, "epoch": 1790000000, "on_air": true}`. `on_air` is
+false when this node has no fleet key or no open radio.
+
+<Warning>
+The answer says the order was issued, not that it arrived. A drone has stopped
+taking swarm motion once its own row reports `stop_latched` with a `stop_epoch` at
+or above the epoch returned. A ghost's row confirms nothing.
+</Warning>
+
+A directive names its behaviour and its slots, and may name a goal:
+
+```json
+{
+  "mode": "formation",
+  "formation": "wedge",
+  "spacing_m": 15,
+  "goal": { "lat": 12.9716, "lon": 77.5946, "alt_msl_m": 950 },
+  "slots": [1, 2, 3],
+  "ttl_s": 120
+}
+```
+
+It ends by itself after `ttl_s` (5 to 600 seconds); send it again to keep it. The
+formation is built from exactly the slots named, so a drone that lands or goes
+silent leaves its place empty and the others keep theirs. While members of the
+group do not all hold the same directive, all of them hold position.
+
+| Refusal | Meaning |
+|---|---|
+| `409 fleet_key_unbound` | This node was never bound, so no drone would trust the directive. |
+| `409 swarm_stop_latched` | The fleet is stopped. Resume it first. |
+| `422 invalid_directive` | A field is out of range. The message names it. |
+| `503 swarm_bus_unavailable` | The swarm bus is not running on this node. |
+
+Every order carries an epoch that only rises. A recorded order played back later
+is older than what the fleet holds and changes nothing.
 
 ## Fleet addressing
 
@@ -191,13 +275,9 @@ neighbour table. It is **off by default**.
 ```yaml
 swarm:
   enabled: false
-  role: "auto"
   mode: "hold"                # hold | flocking | formation
   default_formation: "line"   # line | column | wedge | grid | circle
   default_spacing: 10
-  wifi_direct:
-    enabled: false
-    interface: ""
   flock:
     cohesion: 40              # integer percent of the float weight
     alignment: 60
@@ -207,6 +287,10 @@ swarm:
   separation:
     radius_m: 8
     hard_m: 4
+  return_heights:
+    base_m: 30
+    step_m: 5
+    max_m: 120
   tasks:
     enabled: false
 ```
@@ -218,11 +302,12 @@ Every key, with its type and default, is in the generated reference:
 What the keys mean:
 
 - `enabled` is the operator switch. With it false the setpoint loop returns immediately.
-- `mode` is the operator-commandable behaviour mode. Hard separation and operator direct command are precedence *levels* the runtime arbitrates into, not modes anyone commands, so neither is a value here.
+- `mode` is the operator-commandable behaviour mode. `formation` and `flocking` move the aircraft, so the dashboard and the cockpit ask **Change the swarm mode?** before they write either; `hold` moves nothing and is written at once. A direct config write is not asked about. Hard separation and operator direct command are precedence *levels* the runtime arbitrates into, not modes anyone commands, so neither is a value here.
 - `default_formation` is a closed set matching the built-in generators. An unknown name is rejected at config load rather than silently producing no formation. `default_spacing` is metres between slots.
 - `flock.cohesion`, `flock.alignment` and `flock.separation_gain` are Olfati-Saber alpha-lattice weights, as integer **percentages** of the underlying float weight (`40` means 0.40), because the Mission Control config primitives carry no float field.
 - `flock.radius_m` is the range beyond which neighbours contribute nothing to the flocking terms. `flock.neighbors` caps how many of the nearest neighbours are weighted, so a dense cluster cannot dominate the solution.
 - `separation.radius_m` is where repulsion starts. `separation.hard_m` is where the horizontal solution is abandoned for a deterministic climb and hold. It must stay below `radius_m`; the config model rejects it otherwise.
+- `return_heights` gives each slot a return height above its own home: slot 1 at `base_m`, each next slot `step_m` higher, starting over past `max_m`. Use the same values on every drone. It is published for each slot as `own.return_layer_m`. On an ArduPilot multirotor the agent also writes it to the autopilot's return height (`RTL_ALT`, or `RTL_ALT_M` on newer firmware) on the ground, and puts the autopilot's own value back when the drone leaves the swarm.
 - `tasks.enabled` joins consensus-based task allocation. `assigned_task_id` and `bundle_position` in the same block are agent-written status mirrors and stay null until a runtime writes them.
 
 ### The setpoint loop
@@ -241,6 +326,15 @@ It commands the flight controller through
 `SET_POSITION_TARGET_GLOBAL_INT` and adds **no** radio traffic of its own: every
 input is already on the air for other reasons, so a 24-drone swarm costs exactly
 the beacon bandwidth.
+
+The loop commands at most 2.5 m/s, a speed an aircraft can brake from within
+the distance it keeps to its neighbours. How fast it may close on a neighbour
+follows from how hard the autopilot lets it brake (`WP_ACC` or `WPNAV_ACCEL` on
+ArduPilot, `MPC_ACC_HOR` on PX4), the delay before it does, and how old the
+neighbour's beacon is.
+
+Only airborne drones that fly the same table are followed. A parked, returning or
+disagreeing drone is kept clear of and never pulls the group.
 
 ### Precedence
 
@@ -265,8 +359,13 @@ honestly decodes `hold`.
   no benefit.
 - **No failsafe of its own.** ArduPilot's `FS_GCS_ENABLE` and `FS_LONG_ACTN` and
   the geofence are the backstop and act independently.
+- **It does not take a vehicle back.** After an operator's Pause, Land, Return,
+  stick takeover or mode change on the transmitter, the swarm moves the vehicle
+  again only after **Resume swarm** in Mission Control's
+  [Swarm view](/mission-control/nodes-fleet-view#swarm-view) (the pilot action
+  `swarm_resume`).
 - **It stops rather than substitutes.** When the swarm is disabled, the vehicle
-  is disarmed, the flight controller is out of GUIDED, or the neighbour table has
+  is disarmed or on the ground, the flight controller is out of GUIDED, or the neighbour table has
   been empty for the 3 second staleness window, the loop emits nothing and the
   flight controller holds on its own terms. It never competes with the
   autopilot's failsafes.

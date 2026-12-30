@@ -9,15 +9,16 @@ keywords: ["ados", "ground agent", "ground station", "dashboard", "browser"]
 A ground station runs the same Drone Agent dashboard on port `8080` as a drone, with ground-station pages in place of the drone pages. Opening it, the dashboard PIN, the layout and the profile rules are on the [Agent dashboard overview](/drone-agent/dashboard-overview#open-the-dashboard).
 
 <Frame caption="Home on a ground station in the direct role.">
-  ![Ground dashboard Home with status tiles, charts, Video and WFB Receive panels](/images/ground-agent/dashboard/home.png)
+  ![Ground dashboard Home with status tiles, charts, Video and Radio receive panels](/images/ground-agent/dashboard/home.png)
 </Frame>
 
 ## Ground-station pages
 
 | Page | Route | Roles |
 | --- | --- | --- |
-| [WFB Receive](/ground-agent/dashboard-receive) | `/receive` | every role |
-| [Display & Joystick](/ground-agent/dashboard-io) | `/io` | every role |
+| [Links](/ground-agent/fleet-hotspot) | `/links` | every role |
+| [Radio receive](/ground-agent/dashboard-receive) | `/receive` | every role |
+| [Controllers & display](/ground-agent/dashboard-io) | `/io` | every role |
 | [Mesh](/ground-agent/dashboard-mesh) | `/mesh` | relay, receiver |
 | [Sources](/ground-agent/dashboard-mesh#sources-receiver-role) | `/sources` | receiver |
 
@@ -25,9 +26,10 @@ The top bar's profile badge reads `ground_station · <role>`. The role (direct, 
 
 ## Ground-only surfaces
 
+- **Links:** the hotspots, the [fleet router](/ground-agent/fleet-router), the radio groups and every drone with its link, signal, quality and video. **Add drones** makes the join file; the rest of the page is read-only.
 - **Phone receivers** on the Pairing page: approve a phone after matching its key fingerprint. See [Pairing](/drone-agent/dashboard-pairing#phone-receivers-ground-station).
 - **Settings → Display:** the active kiosk display and the panels this board supports.
-- **Enter Cockpit:** the banner on Home opens the full-screen cockpit at `/cockpit`. An attached HDMI kiosk opens the same cockpit at `/cockpit/?kiosk=1`; see [HDMI kiosk](/ground-agent/hdmi-kiosk).
+- **Open the cockpit:** the banner on Home opens the full-screen cockpit at `/cockpit`. An attached HDMI kiosk opens the same cockpit at `/cockpit/?kiosk=1`; see [HDMI kiosk](/ground-agent/hdmi-kiosk).
 
 ## Shared pages
 
@@ -60,7 +62,7 @@ These pages are the same on both profiles and are documented once, under Drone A
 ## Next steps
 
 <CardGroup cols={2}>
-  <Card title="WFB Receive" icon="antenna" href="/ground-agent/dashboard-receive">
+  <Card title="Radio receive" icon="antenna" href="/ground-agent/dashboard-receive">
     Receive-side link status.
   </Card>
   <Card title="Set up a ground station" icon="tower-broadcast" href="/ground-agent/setup">

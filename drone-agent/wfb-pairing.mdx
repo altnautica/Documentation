@@ -8,7 +8,7 @@ import PairingKinds from "/snippets/pairing-kinds.mdx";
 
 <PairingKinds />
 
-WFB-ng pairing (the bind) gives a drone and a ground station the two halves of one radio key pair. It runs over the local radio with no internet. The cloud relay never carries the radio key. For the link itself (channels, power, automation), see [WFB-ng](/drone-agent/wfb-ng).
+WFB-ng pairing (the bind) gives a drone and a ground station the two halves of one radio key pair. It runs over the local radio with no internet, and the radio key never leaves the two rigs. For the link itself (channels, power, automation), see [WFB-ng](/drone-agent/wfb-ng).
 
 ## How a bind works
 
@@ -61,10 +61,14 @@ ados radio pair auto off     # stop auto-pair
 ados radio pair auto on      # re-arm (only when unpaired)
 ```
 
+A ground station in the `direct` role with a radio and no key makes the fleet key by itself. It then reads "Ready, no drone yet" and keeps looking until the first drone binds.
+
 ## Key handling by role
 
 - **Drone** (`agent.profile: drone`): holds `tx.key`, the transmit half.
-- **Ground station** (`agent.profile: ground_station`): holds `rx.key`, the receive half. A ground station holds one receive key for its fleet; drones are distinguished by `video.wfb.fleet_slot`, which the ground station issues at bind time.
+- **Ground station** (`agent.profile: ground_station`): holds `rx.key`, the receive half. A ground station holds one key for its fleet, and every bind hands out the same one, so drones bound earlier stay connected. Drones are distinguished by `video.wfb.fleet_slot`, which the ground station issues at bind time.
+
+A drone that joins the station over its [hotspot](/ground-agent/fleet-hotspot) or a [fleet router](/ground-agent/fleet-router) and has a radio receives the key, its slot and its channel over Wi-Fi. It needs no bind.
 
 The two files are complementary halves, not copies. To check that two rigs belong together, compare the fingerprint `ados radio pair status` prints on each. See [Key model](/drone-agent/wfb-ng#key-model) for the file layout and [Swarm bus](/drone-agent/swarm-bus#fleet-addressing) for the fleet key.
 
@@ -79,7 +83,17 @@ ados radio pair local --role gs       # override: drone | gs
 
 The command waits for the session to end and prints the fingerprint on success. In Mission Control, open the node's **Radio** panel and use **Open local bind window** in the **Pairing** card; the same card has **Unpair**, **Stop auto-pair** and **Re-arm auto-pair**.
 
-Use a manual bind to re-key a pair, to replace a ground station, or when auto-pair is off. To start over:
+Use a manual bind to add a drone, to replace a ground station, or when auto-pair is off.
+
+To replace the fleet's key, for example after losing a drone, run this on the ground station:
+
+```bash
+ados radio pair --rekey
+```
+
+It lists the drones that will lose the radio link, asks, and waits for one drone in pairing mode. If none pairs, the old key stays. Drones on the hotspot or the fleet router then receive the new key once they are disarmed; pair the others again with `ados radio pair local`.
+
+To start over on one node:
 
 ```bash
 ados radio pair unpair --yes
@@ -91,13 +105,7 @@ Opening a bind window stops the normal radio unit, and unpair wipes the key file
 
 ## When the radios cannot bind
 
-After 10 failed attempts on a node with a cloud relay configured (`server.mode` cloud or self-hosted), the node reports `failover_state: cloud_relay` and Mission Control reaches it through the cloud relay instead. The radio key is never distributed through the cloud. The local bind keeps retrying, because the peer may power on at any time.
-
-```bash
-ados radio pair failover-status
-```
-
-`failover_state` is `local`, `cloud_relay` or `failed`. See [Cloud relay](/drone-agent/cloud-relay).
+The local bind keeps retrying, because the peer may power on at any time. Meanwhile Mission Control can still reach each node directly over the LAN or your tailnet; see [Remote access](/drone-agent/remote-access).
 
 ## REST surface
 
@@ -108,7 +116,6 @@ ados radio pair failover-status
 | `/api/wfb/pair/local-bind` | POST | Open a local bind window; returns the terminal session. |
 | `/api/wfb/pair/local-bind` | GET | Current bind session state. |
 | `/api/wfb/pair/unpair` | POST | Wipe the key files and clear pair state. |
-| `/api/wfb/pair/failover-status` | GET | `local`, `cloud_relay` or `failed`. |
 
 All routes require the `X-ADOS-Key` header. A ground station also serves the fleet and phone-invite routes under `/api/v1/ground-station/wfb/` (`invite`, `invite/{id}/approve`, `invite/{id}/reject`, `pair`, `pair/{device_id}`). The full list is in the [REST API](/drone-agent/rest-api) reference.
 
@@ -126,7 +133,6 @@ With the [Black Box store](/drone-agent/black-box) turned on, the same events ar
 
 ```bash
 ados logs query --source ados-supervisor --text bind --since -1h
-ados logs query --kind events --event-kind wfb.pair.failover --since -1d
 ```
 
 A `failed` session with a tunnel timeout usually means the other rig was not in a bind window at the same time, or the two radios are on different channels or regulatory domains. See [Operating region](/drone-agent/wfb-ng#operating-region).
@@ -143,7 +149,7 @@ A `failed` session with a tunnel timeout usually means the other rig was not in 
   <Card title="Build a mesh" icon="circle-nodes" href="/ground-agent/mesh-setup#mesh-pairing">
     Mesh pairing between ground stations, separate from the radio bind.
   </Card>
-  <Card title="Cloud relay" icon="cloud" href="/drone-agent/cloud-relay">
-    How Mission Control reaches a node when the radios cannot bind.
+  <Card title="Remote access" icon="globe" href="/drone-agent/remote-access">
+    Reach a node over your tailnet when the radio is not an option.
   </Card>
 </CardGroup>

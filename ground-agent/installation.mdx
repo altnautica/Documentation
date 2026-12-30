@@ -16,8 +16,8 @@ Mission Control's Flash Tool shows this install command for a companion board. S
 
 ## Prerequisites
 
-- A supported board with a fresh 64-bit Linux image. See [Ground Agent supported hardware](/ground-agent/supported-hardware).
-- An RTL8812EU (or RTL8812AU) USB Wi-Fi adapter plugged in for the drone link.
+- A supported board with a fresh 64-bit Linux image, or a Linux PC. See [Ground Agent supported hardware](/ground-agent/supported-hardware).
+- An RTL8812EU (or RTL8812AU) USB Wi-Fi adapter plugged in for the drone link. A PC that serves its drones over a [Wi-Fi hotspot](/ground-agent/fleet-hotspot) or a [fleet router](/ground-agent/fleet-router) can run without one.
 - Internet access during installation (Ethernet or Wi-Fi).
 - A storage card of at least 16 GB (32 GB recommended).
 - A USB-C power source that can sustain the board under radio load. See [Power and runtime](/ground-agent/power-and-runtime).
@@ -37,10 +37,13 @@ Useful flags for a ground station:
 | Flag | Use |
 |---|---|
 | `--name <hostname>` | Set the mDNS hostname, so the node answers at `<hostname>.local`. |
-| `--pair <code>` | Pair with Mission Control during the install. |
+| `--tailscale-auth-key <key>` | Install Tailscale, join your tailnet and publish the node over HTTPS during the install. See [Remote access](/drone-agent/remote-access). |
 | `--display <auto\|none\|id>` | Display selection. `auto` is the ground-station default and detects a supported panel. |
 | `--no-reboot` | Skip the single automatic reboot when provisioning needs one. |
 | `--tile-pack <url\|path>` | Place a field tile pack (`<name>.pmtiles`) in the tiles directory. See [Field tile packs](#field-tile-packs). |
+| `--hotspot`, `--no-hotspot` | Turn the Wi-Fi hotspot for the fleet on or off. Needed on a PC. See [Run a fleet from one PC](/ground-agent/fleet-hotspot). |
+| `--fleet-router-ssid <ssid>`, `--fleet-router-pass-file <path>` | Let the fleet join your own Wi-Fi router. Give both together; the file holds the router's passphrase. See [Run a fleet over a Wi-Fi router](/ground-agent/fleet-router). |
+| `--country <CC>` | The two-letter code of the country you operate in. It decides which channels the station may use. |
 
 Every installer flag is listed on [Install the Drone Agent](/drone-agent/installation).
 
@@ -77,7 +80,7 @@ The unit list per profile is on [Systemd services](/drone-agent/systemd-services
 After the install (and the reboot, if one was needed):
 
 1. The optional OLED shows the hostname, the LAN IP and `link: idle` until a drone is paired.
-2. The Wi-Fi access point broadcasts `ADOS-GS-<id>`. The installer prints its passphrase in the completion summary, so write it down there. See [The AP passphrase](/ground-agent/wifi-ap#the-ap-passphrase).
+2. The Wi-Fi access point broadcasts `ADOS-GS-<id>`. A desktop PC does this only with `--hotspot`. The installer prints its passphrase in the completion summary, so write it down there. See [The AP passphrase](/ground-agent/wifi-ap#the-ap-passphrase).
 3. The dashboard answers at `http://192.168.4.1:8080` from a device on the access point.
 
 ## Verify the install
@@ -88,7 +91,7 @@ SSH back into the board and run:
 ados status
 ```
 
-The first line reads `ADOS  <device> · <profile>` followed by the version. Below it are the setup progress and pairing state, the addresses that reach this node, and rows for the MAVLink flight controller, Video, Cloud relay and Cloudflare, ending with a `Next:` hint. On a ground station with no flight controller attached, `MAVLink FC` reads `not connected`.
+The first line reads `ADOS  <device> · <profile>` followed by the version. Below it are the setup progress and pairing state, the addresses that reach this node, and rows for the MAVLink flight controller, Video, Remote access and Cloudflare, ending with a `Next:` hint. On a ground station with no flight controller attached, `MAVLink FC` reads `not connected`.
 
 To see the running services:
 
@@ -106,11 +109,7 @@ curl -sSL https://raw.githubusercontent.com/altnautica/ADOSDroneAgent/main/scrip
 
 The upgrade keeps the configuration, pairing keys and recorded profile, and restarts the services when it finishes.
 
-Because an upgrade restarts the MAVLink, radio and video services, the installer refuses it unless the agent reports a fresh `armed: false` vehicle state. A ground station with no flight controller attached has no vehicle state, so its upgrade (or a reinstall over an existing install) is refused with `refusing to upgrade: the vehicle is armed or its arm state is unknown`. Confirm the drone is on the ground and disarmed, then add `--force-armed`:
-
-```bash
-curl -sSL https://raw.githubusercontent.com/altnautica/ADOSDroneAgent/main/scripts/install.sh | sudo bash -s -- --upgrade --force-armed
-```
+An upgrade restarts the MAVLink, radio and video services. A ground station with no flight controller of its own upgrades without an extra flag, unless it hears an armed drone. A station with its own flight controller is refused unless that vehicle reports a fresh `armed: false`. Land and disarm first. `--force-armed` overrides the refusal.
 
 To install from a development branch, add `--branch <branch-name>` with the name of a branch that exists in the repository.
 
@@ -122,13 +121,12 @@ If the node was installed with the wrong profile:
 sudo ados profile set ground_station --role direct
 ```
 
-The command sets `profile` in `/etc/ados/profile.conf` (keeping its other keys, such as the install channel and version) and `agent.profile` in `/etc/ados/config.yaml`, then restarts `ados-wfb`, `ados-wfb-rx` and `ados-supervisor` itself; no reboot is needed. `--no-restart` skips the restarts. `--role` (`direct`, `relay` or `receiver`, default `direct`) records the starting mesh role only when the config does not already hold one, and it skips the mesh checks. To change the role of a running node, use [the role switch](/ground-agent/mesh-setup#add-a-relay). To check what the node resolved, run `ados profile show`.
+The command sets `profile` in `/etc/ados/profile.conf` (keeping its other keys, such as the install channel and version) and `agent.profile` in `/etc/ados/config.yaml`. Then it switches the node over: it stops the whole agent, stops and disables the units of the old profile, enables those of the new one and starts the supervisor, which starts the rest. No reboot is needed; the command waits for the switch and reports whether it worked. `--no-restart` only saves the choice. `--role` (`direct`, `relay` or `receiver`, default `direct`) records the starting mesh role only when the config does not already hold one, and it skips the mesh checks. To change the role of a running node, use [the role switch](/ground-agent/mesh-setup#add-a-relay). To check what the node resolved, run `ados profile show`.
 
-Editing `/etc/ados/config.yaml` also works:
+After `--no-restart`, or after you edit `agent.profile` in `/etc/ados/config.yaml` yourself, apply the profile with:
 
-```yaml
-agent:
-  profile: ground_station
+```bash
+sudo systemd-run --wait --collect /opt/ados/bin/ados-supervisor switch-profile
 ```
 
 ## Mesh support
@@ -165,10 +163,10 @@ In Mission Control, a paired station with a usable pack adds **FIELD** to the ba
 | Problem | Cause | Fix |
 |---|---|---|
 | DKMS build fails | No kernel headers for the running kernel | Install the headers package for your running kernel (`linux-headers-$(uname -r)`, or the Raspberry Pi `linux-headers-rpi-*` package), then re-run the installer with `--upgrade`. |
-| No Wi-Fi access point after the reboot | `ados-hostapd` not running | `systemctl status ados-hostapd` and `journalctl -u ados-hostapd -n 50`. |
+| No Wi-Fi access point after the reboot | No adapter can host it, or `hostapd` failed | `sudo ados network hotspot status` names the reason. Then `journalctl -u 'ados-hostapd@*' -n 50`. |
 | OLED stays dark | I2C is enabled at install but the bus appears only after a reboot | Reboot once after the install. If it stays dark, see [Ground Agent troubleshooting](/ground-agent/troubleshooting#oled-stays-dark). |
 | Node came up as a drone | Installed without `--profile ground_station` | `sudo ados profile set ground_station`. |
-| Upgrade refused: arm state unknown | No flight controller attached, so there is no `armed: false` state | Re-run with `--force-armed` once the drone is disarmed. See [Upgrade](#upgrade). |
+| Upgrade refused | The station hears an armed drone, or its own flight controller is armed or not answering | Land and disarm, then run it again. See [Upgrade](#upgrade). |
 
 ## Next steps
 

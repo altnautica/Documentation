@@ -25,10 +25,10 @@ A drone that has never flown needs its accelerometer, compass and RC calibrated 
 
 <Steps>
   <Step title="Open the drone">
-    Click the drone in the **Fleet** sidebar. The node header shows its name, link state and tabs. On the **Flight** tab, the safety band shows the armed state, mode, battery, GPS and link.
+    Click the drone in the **Fleet** sidebar. The node header shows its name, link, armed state, mode and battery. On the **Flight** tab, the top bar shows what flies the drone, the alerts, the battery, the link and the navigation source, with **STOP** at the end.
 
-    <Frame caption="Node header and Cockpit safety band for a connected drone.">
-      ![Node header with the drone's tabs above the Cockpit safety band showing armed state, mode, battery, GPS and link](/images/mission-control/node-header.png)
+    <Frame caption="Node header, tabs and the Flight tab's top bar for a connected drone.">
+      ![Node header with the drone's tabs above the Flight tab's top bar showing the mission state, warnings, battery, link, navigation source and STOP](/images/mission-control/node-header.png)
     </Frame>
   </Step>
 
@@ -41,51 +41,55 @@ A drone that has never flown needs its accelerometer, compass and RC calibrated 
     - RC channels move with your sticks, if you use an RC transmitter.
     - The flight mode is **Stabilize** or **Alt Hold**.
 
-    Work through the **Pre-flight checklist** in the **Flight** tab. Fix any flight controller pre-arm failure before arming.
+    Work through the **Pre-flight checklist** in the **Flight** tab's **Menu**. Fix any flight controller pre-arm failure before arming.
   </Step>
 
   <Step title="Set up the gamepad">
-    Connect the gamepad, then bind and calibrate it in **Settings** → **Input Devices**. In the **Flight** tab, turn the **STICK** chip to **ON**.
+    Connect the gamepad, then bind and calibrate it in **Settings** → **Controllers**. In the **Flight** tab, open the **Menu** and turn **Sticks → FC** on. When [ADOS Pilot](/drone-agent/pilot) has control of the drone, the sticks go to the pilot and there is no switch.
 
-    Mission Control sends stick input to the flight controller only while stick control is on, a gamepad is reporting, the drone is connected and armed, and the flight mode gives the pilot stick authority (for example Stabilize, Alt Hold, Loiter or PosHold). The keyboard does not fly the drone; keys trigger skill-bar actions only. Hotkeys are listed on [Cockpit](/mission-control/cockpit).
+    <Warning>
+    While the control mode is **ADOS Pilot** and the flight controller flies Stabilize, Alt Hold or Loiter, the gamepad does nothing. Press **Take control** (Shift+C) in flight, or set the control mode to **FC Manual** before take-off.
+    </Warning>
+
+    Without the pilot, Mission Control sends stick input to the flight controller only while that switch is on, a gamepad is reporting, the drone is connected and armed, and the flight mode gives the pilot stick authority (for example Stabilize, Alt Hold, Loiter or PosHold). The keyboard does not fly the drone; keys trigger flight actions only. Hotkeys are listed on [Cockpit](/mission-control/cockpit).
   </Step>
 
   <Step title="Arm">
-    Step back from the drone. In the **Cockpit** skill bar, use **Arm** and slide the confirm control to the end (or hold Enter or the bound gamepad button).
+    Step back from the drone. Press Shift+A on the **Flight** tab, then hold the confirm button (or Enter) until it completes. With a controller, hold L1 + R1 for 2 seconds with the left stick centred; in a confirmation that is already open, hold Cross. **Arm** is also under **Actions** on the **Overview** tab.
 
-    If the pre-flight checklist has open items, the confirm sheet lists them under **Pre-flight checklist incomplete** and needs **Override checklist** before it will arm. The override is recorded as a safety event. If the flight controller refuses to arm, Mission Control shows the reason it gave.
+    If the pre-flight checklist has open items, the confirm sheet lists them under **Pre-flight checks not passed:** and needs **Override checklist** before it will arm. The override is recorded as a safety event. If the flight controller refuses to arm, Mission Control shows the reason it gave.
 
     <Frame caption="Flight tab with the drone armed.">
-      ![Mission Control Flight tab showing an armed drone with the video, HUD and skill bar](/images/mission-control/cockpit-armed.png)
+      ![Mission Control Flight tab showing an armed drone with the video, the top bar and the flight actions](/images/mission-control/cockpit.png)
     </Frame>
   </Step>
 
   <Step title="Take off and hover">
-    In **Stabilize**, raise the throttle slowly until the drone lifts off. In **Alt Hold**, the throttle stick centre holds altitude, above centre climbs and below centre descends.
+    In **Stabilize**, raise the throttle slowly until the drone lifts off. With a gamepad and ADOS Pilot, set the control mode to **FC Manual** first. In **Alt Hold**, the throttle stick centre holds altitude, above centre climbs and below centre descends.
 
-    Hover at 2 to 3 metres. Keep inputs gentle until the drone behaves as you expect. If anything feels wrong, use **Loiter** in the skill bar to hold position (GPS required).
+    Hover at 2 to 3 metres. Keep inputs gentle until the drone behaves as you expect. If anything feels wrong, use **Pause** to hold position (it needs a position estimate).
   </Step>
 
   <Step title="Change flight modes">
-    The default skill bar has **Loiter** (`F1`), **Alt Hold** (`F2`) and **Stabilize** (`F3`). **Guided** and **Auto** are in the skill drawer and can be added to an empty slot. The flight controller confirms each change.
+    Open the **Menu** on the **Flight** tab and choose **Flight modes**. Modes that hold the drone in place, such as Loiter and Alt Hold, change at once; the others ask you to hold, and Auto to slide. In both, the drone follows the throttle stick: with the transmitter's stick down, it descends. The flight controller confirms each change.
   </Step>
 
   <Step title="Land">
     Fly back over the landing spot and lower the throttle until the drone touches down, or use **Land** (hold to confirm) to descend in place. **Return to Home** (hold to confirm) flies back to the launch point and lands, and needs GPS.
 
-    After touchdown, use the **Arm** slot again if the flight controller has not disarmed itself: while the drone is armed it runs **Disarm**, which you hold to confirm. **Kill Motors** cuts the motors immediately, in the air too, and uses a guarded two-step hold. Use it only in an emergency.
+    After touchdown, use **Disarm** (hold to confirm) under **Actions** on the **Overview** tab if the flight controller has not disarmed itself. It works on the ground only. **STOP** cuts the motors after a 3 second hold, in the air too, and the drone falls. Use it only in an emergency. Mission Control before 0.71.1 could not stop an ArduPilot plane or VTOL this way without ADOS Pilot: update before you fly one.
   </Step>
 
   <Step title="Review the flight">
-    Open **Logs** in the top navigation for the record of each flight, or the drone's **Logs** tab for that drone's history. See [Flight logs](/mission-control/flight-logs).
+    Open **Flight logs** in the top navigation for the record of each flight, or the drone's **Logs** tab for that drone's history. See [Flight logs](/mission-control/flight-logs).
   </Step>
 </Steps>
 
 ## Common first-flight problems
 
 - **The drone drifts in one direction.** Recalibrate the compass and accelerometer away from metal, and check the flight controller's mounting direction.
-- **The drone oscillates.** Tune it in **Setup** → **PID Tuning**, or use the flight controller's autotune.
-- **The sticks do nothing.** Check the **STICK** chip, the arm state and the flight mode; each of them blocks stick input.
+- **The drone oscillates.** Tune it in **Setup** → **PID tuning**, or use the flight controller's autotune.
+- **The sticks do nothing.** Check **Sticks → FC** in the Flight tab's **Menu**, the control mode, the arm state and the flight mode; each of them can block stick input.
 - **No video.** See [Video feed](/mission-control/video-feed).
 
 ## Next steps
@@ -95,7 +99,7 @@ A drone that has never flown needs its accelerometer, compass and RC calibrated 
     Plan a survey, upload it and fly it in Auto.
   </Card>
   <Card title="Cockpit" icon="gauge" href="/mission-control/cockpit">
-    Skill bar, hotkeys and arming gestures.
+    Flight actions, hotkeys and confirmations.
   </Card>
   <Card title="FC configuration" icon="sliders" href="/mission-control/fc-configuration">
     Failsafes, power, sensors and tuning.

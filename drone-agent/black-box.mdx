@@ -105,7 +105,7 @@ analysis works without `sudo`.
 ## Query it
 
 `query`, `tail`, `aggregate`, `sessions` and `status` take `--host`, `--key`
-and `--json`; `export` takes `--host`/`--key`; `push` is local-only.
+and `--json`; `export` takes `--host`/`--key`.
 
 | Flag | Meaning |
 |---|---|
@@ -201,37 +201,6 @@ ados logs export --since -1h --format jsonl.zst -o /tmp/window.jsonl.zst
 `--format` is `jsonl` or `jsonl.zst`. The same `--since` / `--from` / `--to` /
 `--kind` / `--source` / `--metric` / `--session` filters apply, plus `--host`
 and `--key` for an off-box export.
-
-### `ados logs push`
-
-Export a window to the paired cloud account. This is a thin front door: it
-records the request and the cloud service does the export, upload and mark.
-
-```bash
-ados logs push --since -30m
-```
-
-```bash
-ados logs push --session 42 --kinds logs,events --no-wait
-```
-
-| Flag | Meaning |
-|---|---|
-| `--session <id>` | Restrict the window to one session. |
-| `--since <v>` | Lower bound: relative `-5m` / `-2h` / `-1d`, epoch microseconds, or ISO. |
-| `--kinds <list>` | Comma-separated subset of `logs,metrics,events,hw`. Default is all four. |
-| `--no-wait` | Return as soon as the request is recorded. |
-| `--json` | Print the raw result envelope. |
-
-The cloud service **refuses** the push when the agent is in local mode, is not
-cloud-paired, or has cloud log push disabled. That is the correct state for an
-agent with nothing to sync, not an error to work around.
-
-The request file lives under the root-owned runtime dir
-(`/run/ados/logd-push-request.json`, with the outcome at
-`logd-push-result.json`). Root records it directly; a non-root operator hands
-the write to the running agent over loopback via `POST /api/logs/push`, and only
-falls back to the direct seam if the agent is unreachable.
 
 ## The query API
 

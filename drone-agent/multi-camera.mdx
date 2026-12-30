@@ -8,8 +8,8 @@ One airframe can carry several cameras: an EO, a wide EO, a thermal, a
 down-facing landing cam. Each one is a **leg**, and each leg is served as its own
 mediamtx path.
 
-Exactly one leg is the **primary**. It is the leg that rides the radio and the
-cloud relay. Every other leg is served over the LAN only.
+Exactly one leg is the **primary**. It is the leg that rides the radio. Every other leg is served directly by the
+agent only (over the LAN or Tailscale).
 
 ## One camera, or legs
 
@@ -26,42 +26,42 @@ video:
     bitrate_kbps: 4000
 ```
 
-Declaring `video.cameras` replaces it. When `video.cameras` is **absent** the
+Declaring the top-level `cameras` list replaces it. When `cameras` is **absent** the
 agent resolves the single `video.camera` block verbatim as one primary leg with
-the id `main`, so a one-camera config needs no change.
+the id `main`, so a one-camera config needs no change. A config that still has the
+older `video.cameras` list is read as `cameras`.
 
 ```yaml
-video:
-  cameras:
-    - id: main-eo
-      source: "/dev/video0"
-      role: primary
-      name: "EO"
-      orientation: forward
-      purpose: [feed, detect]
-      width: 1280
-      height: 720
-      fps: 30
-      bitrate_kbps: 4000
-    - id: ir
-      source: "rtsp://192.168.1.60/ir"
-      role: ir
-      name: "Thermal"
-      orientation: gimbal
-      purpose: [thermal, detect]
-    - id: belly
-      source: "/dev/video2"
-      name: "Belly cam"
-      orientation: down
-      purpose: [precision-landing]
-      width: 640
-      height: 480
-      fps: 15
-      bitrate_kbps: 1500
+cameras:
+  - id: main-eo
+    source: "/dev/video0"
+    role: primary
+    name: "EO"
+    orientation: forward
+    purpose: [feed, detect]
+    width: 1280
+    height: 720
+    fps: 30
+    bitrate_kbps: 4000
+  - id: ir
+    source: "rtsp://192.168.1.60/ir"
+    role: ir
+    name: "Thermal"
+    orientation: gimbal
+    purpose: [thermal, detect]
+  - id: belly
+    source: "/dev/video2"
+    name: "Belly cam"
+    orientation: down
+    purpose: [precision-landing]
+    width: 640
+    height: 480
+    fps: 15
+    bitrate_kbps: 1500
 ```
 
 <Warning>
-Do not hand-edit the generated `mediamtx.yml`. Change `video.*` in
+Do not hand-edit the generated `mediamtx.yml`. Change `cameras` or `video.*` in
 `/etc/ados/config.yaml` (or write the roster through the API) and let the agent
 regenerate it.
 </Warning>
@@ -73,9 +73,10 @@ regenerate it.
 | Key | Default | Meaning |
 |---|---|---|
 | `id` | `main` | The leg's immutable logical identity, its mediamtx path name and its WHEP id. |
-| `source` | `csi` | A device hint (`csi`, `usb`, `ip`), a device path, or a network URL. |
-| `role` | absent | `primary` designates the WFB and cloud stream. Any other value, or absent, is a LAN-WHEP-only secondary. |
+| `source` | `csi` | A device hint (`csi`, `usb`, `ip`), a numbered ribbon camera (`csi:1`), a device path, or a network URL. |
+| `role` | absent | `primary` designates the WFB stream. Any other value, or absent, is a WHEP-only secondary. |
 | `match` | absent | A physical fingerprint (`usb`, `csi_sensor`, `csi_port`) that re-pins `source` back to `id` when a hot-plug renames the device node. |
+| `capture` | `false` | `true` hands the camera to the vision engine. See [Cameras the vision engine captures](#cameras-the-vision-engine-captures). |
 
 A `source` starting `rtsp://`, `rtsps://`, `http://` or `https://` is a network
 capture URL. Everything else is a local device.
@@ -86,16 +87,16 @@ These are read by the encode pipeline and reach the encoder command builder.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `codec` | `h264` | Wire codec: `h264`, `h265`, `hevc` or `mjpeg`. |
+| `codec` | `h264` | Wire codec. Only `h264` is accepted. |
 | `width` | `1280` | Capture and encode width. |
 | `height` | `720` | Capture and encode height. |
 | `fps` | `30` | Frame rate. |
 | `bitrate_kbps` | `4000` | Target bitrate. |
-| `rotation` | `0` | Clockwise image rotation before encode: `0`, `90`, `180` or `270`. An image transform, distinct from the physical `orientation` metadata. |
+| `rotation` | `0` | Clockwise image rotation before encode: `0`, `90`, `180` or `270`. An image transform, distinct from the physical `orientation` metadata. A CSI camera on a Raspberry Pi takes only `0` and `180`. |
 | `hflip` | `false` | Mirror horizontally before encode. |
 | `vflip` | `false` | Mirror vertically before encode. |
 | `encoder` | `auto` | Encoder override: `auto`, `omx`, `v4l2m2m` or `software`. |
-| `keyframe_interval` | `0` | Keyframe interval in frames. `0` lets the encoder pick a short low-latency GOP. |
+| `keyframe_interval` | `0` | Keyframe interval in frames, at most one second. `0` lets the encoder pick a short low-latency GOP. |
 
 ### Roster metadata
 
@@ -109,9 +110,13 @@ encode and radio pipeline reads none of them.
 | `purpose` | empty | What the leg is for, one or more of `feed`, `detect`, `navigation`, `precision-landing`, `thermal`, `mapping`, `recording`. |
 | `enabled` | `true` | Whether the operator has this leg on. Metadata only; the pipeline does not gate on it. |
 | `owner` | absent | Who declared the leg: `operator`, or a plugin id such as `com.altnautica.siyi-pod`. Absent means operator-owned. |
-| `fov_deg` | absent | Horizontal field of view in degrees, when known. |
-| `mount_pitch_deg` | absent | Mount pitch offset, for example a 45-degree-down inspection cam. |
+| `fov_deg` | absent | Horizontal field of view in degrees, without zoom. |
+| `mount_pitch_deg` | absent | Mount pitch in degrees, negative looking down: `-45` for a 45-degree-down inspection cam, `0` for one that looks along the nose. |
 | `calibration` | absent | A calibration reference: a profile name or a stored intrinsics id. |
+
+A camera is calibrated once both `fov_deg` and `mount_pitch_deg` are set. Until
+then nothing it sees is placed on the ground: Follow-Me refuses it, and the AR
+overlay stays off. Mission Control's camera card says so.
 
 `role` and `purpose` are complementary, not alternatives. `role` is the
 **transport** plane (which leg rides the radio). `purpose` is the **consumer**
@@ -125,9 +130,8 @@ be the detect source.
 | mediamtx path | Always `main`, whatever `id` you wrote | Its declared `id` |
 | WHEP URL | `http://<node>:8080/whep` | `http://<node>:8080/whep?camera=<id>` |
 | Rides the WFB radio | Yes | No |
-| Rides the cloud relay | Yes | No |
 | Carries the SEI metadata | Yes | No |
-| Attention switching | Yes | No |
+| Follows the video tier | Yes | No |
 | Encoder | Agent-owned | Agent-owned for a local device; a mediamtx on-demand pull for a network URL |
 
 Selection rules, in order:
@@ -137,7 +141,7 @@ Selection rules, in order:
 2. If no leg declares `role: primary`, the **first** leg in the list is the
    primary.
 
-The primary's path id is rewritten to `main` so the radio, the cloud relay and
+The primary's path id is rewritten to `main` so the radio and
 every downstream consumer keep one fixed path name. Its *declared* role string is
 preserved for the Mission Control label map, so a primary declared as `role: eo`
 still renders as an EO leg while being served at `main`.
@@ -147,37 +151,49 @@ agent-owned encoder process, and mediamtx only connects upstream when a viewer
 asks. A secondary on a local device does get its own agent-owned encoder, using
 the same command builder as the primary.
 
-## Airtime and the thumbnail profile
+## Cameras the vision engine captures
 
-One fleet shares one 20 MHz channel, so exactly one aircraft streams full video
-at a time. A drone with `video.mode: wfb` boots the thumbnail profile and
-streams full video only when promoted to hero; a drone in any other mode boots
-hero. The primary leg's top-level `width` / `height` / `fps` /
-`bitrate_kbps` are the **hero** profile. The `thumbnail` sub-block is the
-non-hero profile the drone falls back to while the operator's attention is on a
-different aircraft:
+With `capture: true` the vision engine opens the camera itself and shares its
+raw frames with the detector and the video service. On a Raspberry Pi 5 with a
+ribbon camera and no camera configured, the installer writes this entry:
 
 ```yaml
-video:
-  camera:
-    thumbnail:
-      width: 320
-      height: 180
-      fps: 1
-      bitrate_kbps: 50
+cameras:
+  - id: main
+    role: primary
+    source: csi
+    capture: true
+    format: yuv420p
 ```
 
-Those four values are the defaults. Only the primary leg rides the shared
-channel, so only the primary is attention-switched; the `thumbnail` block is
-unread on a secondary leg. Mission Control drives the switch through
-`POST /api/video/profile`.
+The entry holds no picture settings. Size, frame rate, bitrate, rotation, flips,
+encoder and keyframe interval stay in `video.camera`, where the settings pages
+change them. A value you set on the entry itself wins.
+
+The engine takes a ribbon camera only when its width is a multiple of 64, its
+height is even and its rotation is 0 or 180. `hflip` and `vflip` work as well. With
+any other size the video service opens the camera itself, with one encoder. The
+same happens on a [headless node](/drone-agent/systemd-services#the-headless-keep-set),
+where the vision engine does not run.
+
+A captured primary is encoded twice, so the drone serves two paths: `main` at
+full quality, and `grid` at the smaller tier. On such a drone no other leg may
+use the ids `main` and `grid`.
+
+## Airtime and video tiers
+
+Only the primary leg rides the radio, so only the primary follows the video
+tier. Its `width` / `height` / `fps` / `bitrate_kbps` are the `main` tier; the
+lower tiers have fixed settings. A drone on the radio alone carries a lower tier
+until it is in focus and its channel has room. Other legs always use their own
+settings. See [Video tiers](/drone-agent/video-pipeline#video-tiers).
 
 ## The camera roster
 
 `GET /api/video/roster` is the one place an operator sees every camera the node
 knows about. It reconciles three sources into one list:
 
-- the legs declared in `video.cameras` (or the legacy `video.camera` block,
+- the legs declared in `cameras` (or the legacy `video.camera` block,
   synthesised as `main`),
 - the devices the hardware enumeration discovered
   (`/run/ados/cameras-discovered.json`),
@@ -235,10 +251,10 @@ manage there.
 | Port | Surface |
 |---|---|
 | `8080` | The agent's front. WHEP at `/whep` (`?camera=<id>` for a secondary leg) and LL-HLS at `/hls/<id>/index.m3u8`, authenticated by the pairing key. |
-| `8554` | mediamtx RTSP. The encoder publishes to `rtsp://localhost:8554/main`. |
+| `8554` | mediamtx RTSP. The encoder publishes to `rtsp://localhost:8554/main`. Another machine reads with [a password](/drone-agent/video-pipeline#reading-over-rtsp), and only while the node is paired. |
 | `8889` | mediamtx WebRTC and WHEP, loopback only (`127.0.0.1:8889`, `/main/whep`, `/<id>/whep`). Not reachable off-box. |
 | `8189` | WebRTC media (UDP ICE), all interfaces. |
-| `9997` | mediamtx control API, loopback only. |
+| `9997` | mediamtx control API, loopback only, with a password that changes on every start. |
 
 ## Next steps
 

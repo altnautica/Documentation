@@ -6,25 +6,25 @@ icon: "network-wired"
 
 The Dashboard has four views: **Grid**, **Overview**, **Nodes** and **Swarm** (see [Dashboard and fleet](/mission-control/dashboard#fleet-views)). Grid and Overview answer "how is each node doing?". Nodes and Swarm answer fleet-wide questions: how the fleet is connected, where relay streams flow, and how to act on many nodes at once.
 
-<Frame caption="The Nodes view with the Mesh & reach panel open.">
-  ![Mission Control Nodes view showing the node table with reach chips and the Mesh and reach map with relay streams](/images/mission-control/fleet-nodes.png)
+<Frame caption="The Nodes view of the demo fleet.">
+  ![Mission Control Nodes view showing the node table with battery, flight mode, reach chips and link](/images/mission-control/fleet-nodes.png)
 </Frame>
 
 ## Nodes view
 
 ### Reach
 
-Every node is shown with the path Mission Control uses to reach it, so a direct link, a cloud link and a relayed link never look alike.
+Every node is shown with the path Mission Control uses to reach it, so a LAN link, a Tailscale link and a radio-relayed link never look alike.
 
 | Reach chip | Meaning |
 |---|---|
 | **Direct · LAN** | Mission Control talks to the node on your network. Commands return the vehicle's own acknowledgement. |
 | **WFB** or **WFB · via {node}** | The node is reached over the WFB-ng radio through a ground station. A mark shows the radio state: ✓ verified, ? unverified, ~ stale, ✕ down. Verified and stale links show the RSSI in dBm. |
-| **Cloud relay** | Reached through the cloud relay. Commands are queued and the vehicle acknowledges later. |
+| **Tailscale** | Mission Control talks to the node over your tailnet (a `.ts.net` or `100.x` address). Commands return the vehicle's own acknowledgement. |
 | **Direct FC** | A flight controller connected straight to Mission Control. |
 | **Unreachable** | No live path right now. |
 
-A node reachable by a second path shows a secondary chip such as **+WFB**. The toolbar filters by reach: **All**, **LAN**, **Cloud**, **WFB relay**, **Direct FC** and **Unreachable**, each with a count, next to a **Search nodes** box.
+A node reachable by a second path shows a secondary chip such as **+WFB**. The toolbar filters by reach: **All**, **LAN**, **Tailscale**, **WFB relay**, **Direct FC** and **Unreachable**, each with a count, next to a **Search nodes** box.
 
 ### The table
 
@@ -43,7 +43,7 @@ One row per node. A drone reached through a ground station is indented under it.
 
 The **Actions** menu holds:
 
-- Flight actions: **Arm**, **Disarm**, **Return to Home**, **Land**, **Pause**, **Resume** and **Kill Motors**. They are Skills, so each uses its usual [confirmation](/mission-control/cockpit#skill-bar-and-confirmations). An action the node cannot take now is disabled with the reason.
+- Flight actions: **Arm**, **Disarm**, **Return to Home**, **Land**, **Pause**, **Resume** and **Kill Motors**. They are Skills, so each uses its usual [confirmation](/mission-control/cockpit#skills-and-confirmations). An action the node cannot take now is disabled with the reason.
 - **Open cockpit** (drones), **Configure** (the node's Agent tab, Profile page) and **View logs**.
 - **Unpair**, which releases the pairing and removes the node from the fleet until you pair it again.
 
@@ -53,11 +53,13 @@ Flight actions command real aircraft. Read [Safety](/operations/safety) before u
 
 ### Bulk and fleet actions
 
-Tick rows to open the bulk bar. **Flight action** offers the five mode presets, **Return to Home** and **Land**, each labelled with how many of the selected nodes are ready. Arm is never offered in bulk. Confirm by typing the phrase the dialog asks for; nodes that cannot take the command are left out and named.
+Tick rows to open the bulk bar. **Flight action** offers the five mode presets, **Return to Home** and **Land**, each labelled with how many of the selected nodes are ready. Arm is never offered in bulk. Confirm by typing the phrase the dialog asks for; nodes that cannot take the command are left out and named. One summary then says how many nodes took it and names each one that did not, with its reason.
 
 **Fleet actions** in the toolbar has **Return all to launch**, which sends Return to Home to every node that can take it after a typed confirmation, and **Add a node**, which opens the Add a node dialog.
 
-Each command travels over whichever path reaches the node: the LAN, the cloud config path, or, for a drone reached only over the radio, the tunnel through its ground station.
+Before a fleet return, the dialog names each pair of drones that shares a home (within 10 m) and a return height (within 5 m), because nothing keeps them apart on the way back. A drone whose agent does not answer within 3 seconds gets the flight controller's own return.
+
+Each command travels over whichever path reaches the node: the LAN, your tailnet, or, for a drone reached only over the radio, the tunnel through its ground station.
 
 ### Mesh & reach
 
@@ -72,14 +74,29 @@ A node whose telemetry has gone stale renders a stale state instead of a confide
 The **Swarm** view shows one row per fleet slot, driven by the swarm-bus beacons (see [Swarm bus](/drone-agent/swarm-bus)).
 
 - **Severity strip**: chips for **no beacon**, **beacon lost**, **emergency**, **warning** and **armed**, plus conditions such as hard separation, low battery, weak link, slot conflicts and rejected replayed beacons.
-- **Table**: Slot, Node, State, Governing, Formation, Task, Battery, RSSI, Beacon, Hero and Actions. Unhealthy slots sort first.
+- **Table**: Slot, Node, State, Governing, Formation, Task, Battery, RSSI, Beacon, Focus and Actions. Unhealthy slots sort first.
 - **Positions**: a map of every slot with a fix. Turn on **Select** and drag a rectangle to select drones.
-- **Video**: pick a **Hero** drone to give it the full-rate video budget.
+- **Video**: put drones in **Focus** to show them in full quality. How many can be in focus at once is set on the ground station; see [Run a fleet from one PC](/ground-agent/fleet-hotspot#the-video-wall).
+
+### Stop swarm
+
+**Stop swarm** leads the view switch in every Dashboard view while the fleet has a slot, and always in the Swarm view. The cockpit has it in the top bar while the drone you fly holds a slot, and so does the cockpit a node serves itself. It needs no selection and asks nothing: one press sends the stop to every ground station and every drone, and a **Pause** to every drone.
+
+The list that opens has one line per slot:
+
+- **Stopped**: the drone holds the stop, and it took the Pause or stands on the ground.
+- **Checking**: no proof yet, for the first 5 seconds.
+- **Not confirmed**: with the reason, for example **Nothing heard from this drone**. Treat this drone as still flying. A late answer still turns the line to **Stopped**. Press **Stop swarm** again to send everything again.
+
+The stop stays in force until you press **Resume swarm** in that list and confirm it. This clears the stop on the whole fleet and hands every drone back.
+
+### Actions on selected slots
 
 Select slots to open the action bar:
 
-- **Flight action**: **Pause**, **Return to Home** and **Land**. Arm, disarm and kill are never offered here.
-- **Set formation**: **Line**, **Column**, **Wedge**, **Grid** or **Circle**, written to each drone's configuration.
+- **Flight action**: **Pause**, **Return to Home** and **Land**. A return shows the height each drone comes back at, and the pairs that share a home and a height. Arm, disarm and kill are never offered here.
+- **Resume swarm**: hands drones the operator took control of (Pause, Land, Return, the sticks or a mode change) back to the swarm. Until then the swarm does not move them. It is disabled while the swarm is stopped: resume the whole swarm first.
+- **Set formation**: **Line**, **Column**, **Wedge**, **Grid** or **Circle**, written to each drone's configuration. A drone flies it while its [swarm mode](/drone-agent/swarm-bus#the-autonomy-layer) is formation.
 - When the selection is the whole fleet, click **Broadcast** first. It arms the menus for 5 seconds.
 
 If no drone is beaconing, the view reads **No swarm beacons**: pair a drone with the ground station to give it a fleet slot. If the ground station stops answering, silent slots are shown as unknown, not lost.

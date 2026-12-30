@@ -169,14 +169,20 @@ cd ADOS-MCP
 Prerequisites: Node 20 or newer, git, and pnpm. `pnpm install && pnpm build` is
 the manual equivalent.
 
-Three deployment modes, selected with `--target`. All three expose the identical
-tool set; only the reach differs.
+Two deployment modes, selected with `--target`. Both expose the identical tool
+set; only the reach differs. The connector always talks to each node directly.
 
 | Mode | Invocation | Reaches | Needs |
 |---|---|---|---|
-| Agent | `--target agent <host>` | one node on your LAN | that node's pairing key |
-| Local fleet | `--target local-fleet [<fleet.json>]` | many LAN nodes, no cloud | each node's host and key, inline in one env var or in a file |
-| Fleet | `--target fleet --gcs prod` | your fleet from anywhere, through Mission Control | a signed-in operator and a minted machine credential |
+| Agent | `--target agent <host>` | one node on your LAN or tailnet | that node's pairing key |
+| Local fleet | `--target local-fleet [<fleet.json>]` | many nodes on your LAN or tailnet | each node's host and key, inline in one env var or in a file |
+
+To reach nodes away from their network, run the connector on any machine on
+your Tailscale network and give it the node's HTTPS tailnet address, for
+example `--target agent https://drone-1.example-tailnet.ts.net`, or list
+`.ts.net` addresses in the fleet file. Tailscale addresses (`100.64.0.0/10`,
+`fd7a:115c:a1e0::/48`) and `.ts.net` names count as local. See
+[Remote access](/drone-agent/remote-access).
 
 Add one LAN node to Claude Code, with the key in the client environment rather
 than your shell:
@@ -258,9 +264,6 @@ Docker limits:
 
 - LAN auto-discovery and mDNS advertising need `--network host`, on Linux.
 - `.local` names may not resolve inside a container. Use the drone's IP address.
-- `--gcs local` inside a container points at the container itself. Use
-  `--convex-url http://host.docker.internal:3210`, and on Linux also add
-  `--add-host host.docker.internal:host-gateway`.
 - The on-box Unix socket does not apply, so a warning about it is expected.
 - Through Docker Desktop's port publishing, tokens pinned to a source IP see the
   Docker gateway address.
@@ -271,32 +274,27 @@ Docker limits:
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--target <agent\|local-fleet\|fleet>` | required | Deployment mode. |
+| `--target <agent\|local-fleet>` | required | Deployment mode. |
 | `--transport <auto\|stdio\|http\|unix>` | `auto` | `auto` picks stdio when a client launched the process. |
 | `--http-port <port>` | `8091` | Streamable HTTP port in agent mode. |
 | `--http-host <addr>` | `::` | HTTP bind address. `127.0.0.1` with `--trust-proxy`; an explicit value always wins. |
 | `--fleet-file <path>` | `~/.ados/mcp/fleet.json` | The local-fleet file. |
-| `--gcs <local\|prod\|url>` | none | The Mission Control Convex backend, fleet mode. |
 | `--token <token>` | none | The bearer for the launch principal. |
-| `--convex-url <url>` | none | An explicit Convex deployment URL, fleet mode. `--gcs` is the shortcut. |
-| `--mqtt-url <url>` | none | The MQTT broker URL for live streams, fleet mode. |
-| `--fleet-endpoint <url>` | none | The hosted endpoint name, fleet mode. |
 | `--node-id <id>` | none | This node's device id, agent mode. |
 | `--audit-path <file>` | `~/.ados/mcp/audit.ndjson` | Local audit file. |
 | `--sim` | off | Opt in to the SITL safety waiver. |
 | `--flight-enforced` | off | Declares the MAVLink proxy enforce flag is confirmed on. |
 | `--discover` | off | Local fleet: browse the LAN and auto-adopt unpaired nodes. |
 | `--no-mdns` | off | Disable mDNS advertisement in agent mode. |
-| `--trust-proxy` | off | HTTP only. The listener sits behind a trusted reverse proxy: it binds `127.0.0.1` and takes the client IP from `cf-connecting-ip`, else the right-most `X-Forwarded-For` hop. Without it the listener binds `::` and uses the socket peer address. Fleet mode does not imply it. |
+| `--trust-proxy` | off | HTTP only. The listener sits behind a trusted reverse proxy: it binds `127.0.0.1` and takes the client IP from `cf-connecting-ip`, else the right-most `X-Forwarded-For` hop. Without it the listener binds `::` and uses the socket peer address. |
 | `--verify` | off | Check and exit without serving. |
 | `--help` | off | Print usage and exit. |
 | `--version` | off | Print the version and exit. |
 
 Environment equivalents include `ADOS_MCP_AGENT_KEY`, `ADOS_AGENT_HOST`,
 `ADOS_NODE_ID`, `ADOS_MCP_HTTP_PORT`, `ADOS_MCP_HTTP_HOST`, `ADOS_MCP_FLEET`,
-`ADOS_MCP_FLEET_PATH`, `ADOS_MCP_DISCOVER`, `ADOS_MCP_OWNER`, `ADOS_MCP_TOKEN`,
-`ADOS_CONVEX_URL`, `ADOS_MQTT_URL`, `ADOS_MCP_AUDIT_PATH` and
-`ADOS_MCP_LOG_LEVEL`.
+`ADOS_MCP_FLEET_PATH`, `ADOS_MCP_DISCOVER`, `ADOS_MCP_OWNER`, `ADOS_MCP_TOKEN` (an
+agent-minted token), `ADOS_MCP_AUDIT_PATH` and `ADOS_MCP_LOG_LEVEL`.
 
 ### Transports
 
@@ -350,7 +348,7 @@ deployment mode exposes the same set. The tools are grouped by prefix:
 | `flight.*` | Flight actions, behind the `flight` scope and the safety gate. |
 | `vision.*` | Vision engine status, the latest detections, and target designation. |
 | `nav.*` | The navigation read-back: lidar pose and scan, navigation source, follow phase and range, live map session. |
-| `fleet.*` | Fleet listing in the fleet modes. |
+| `fleet.*` | Fleet listing in local-fleet mode. |
 
 ### Vision and navigation tools
 
@@ -379,9 +377,8 @@ floor nor on the read and safe-write allowlist is treated as `admin`. See
 
 The [Mission Control MCP tab](/mission-control/mcp) has a guided wizard with a
 Docker / From source toggle. It fills in a node's host and pairing key,
-generates the `claude mcp add` command for the runtime you pick, builds the
-inline local-fleet blob for every node you own, and mints the machine
-credential for fleet mode.
+generates the `claude mcp add` command for the runtime you pick, and builds the
+inline local-fleet blob for every node you own.
 
 ## Extensions that contribute MCP tools
 

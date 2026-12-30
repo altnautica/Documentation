@@ -217,8 +217,7 @@ call reaches a handler.
 | `ctx.gpio` | `set(chip, pin, high)` and `beep(...)` | `hardware.gpio_out` |
 | `ctx.display` | `set_page(...)`: the plugin's page on the onboard display | `display.oled.page` |
 | `ctx.radio` | `open_aux_stream`, `send_aux`, `subscribe_aux`, `close_aux_stream` | `radio.aux_stream` |
-| `ctx.cloud` | `publish(stream, payload)` and `put_record(...)` | `cloud.publish` / `cloud.records` |
-| `ctx.node` | `info()`: the node's profile, board, ground-station role and camera | `node.info.read` |
+| `ctx.node` | `info()`: the node's profile, board, ground-station role and camera. With `vision.frame.read` the camera also carries `rtsp_read`, the main stream's RTSP password | `node.info.read` |
 | `ctx.mdns` | `advertise(...)` and `browse(...)` on the local network | `network.listen` / `network.outbound` |
 | `ctx.config` | `static_get(key)` (static config, sync), `get(key, default)` and `set(key, value, scope)` (live) | none |
 | `ctx.process` | `spawn(basename, args, env)` to launch an allowlisted vendor binary | `process.spawn` |
@@ -269,7 +268,7 @@ ctx.vision
 
 The vision client also offers `register_model`, `resolved_model`,
 `infer`, `publish_detection` and `publish_one`, `subscribe_detections`,
-`designate_track`, `advertise_offload`, and the pose helpers
+`designate_track`, `continue_track`, `advertise_offload`, and the pose helpers
 `register_vio_component`, `inject_pose` and `inject_odometry`. The pose
 helpers build a `VISION_POSITION_ESTIMATE` (from a `Pose`) or an
 `ODOMETRY` message (from an `Odometry`) and send it under the

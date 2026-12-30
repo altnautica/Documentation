@@ -5,17 +5,17 @@ description: "Enable, rotate, export and disable MAVLink v2 signing keys for an 
 icon: "shield-check"
 ---
 
-With signing on, every command Mission Control sends to the flight controller carries a signature made with a key held in your browser. The flight controller rejects commands it cannot verify, so no other client can impersonate you. The key lives only in your browser, not on the companion computer.
+With signing on, every command Mission Control sends to the flight controller carries a signature made with a key held in your browser. The flight controller rejects commands it cannot verify, so no other client can impersonate you. The key stays in your browser. It is also stored on the node if you turn on **The node signs too**, so that the messages the node sends itself are accepted.
 
 This page covers the operator flow. For the protocol and the agent routes, see [MAVLink signing in the Drone Agent](/drone-agent/mavlink-signing).
 
-<Frame caption="Setup tab, SECURITY, MAVLink Signing, with signing enabled and the key fingerprint shown.">
-  ![MAVLink Signing panel, enabled, with the key fingerprint and the Rotate key, Export key and Disable signing buttons](/images/mission-control/setup-signing.png)
+<Frame caption="Setup tab, MAVLink signing, before a key is enrolled.">
+  ![MAVLink signing page showing that signing is off, with the Enable signing and Import an existing key buttons](/images/mission-control/setup-signing.png)
 </Frame>
 
 ## Where to find it
 
-Select the drone, open its **Setup** tab and choose **SECURITY** → **MAVLink Signing**.
+Select the drone, open its **Setup** tab and choose **System** → **MAVLink signing**.
 
 ## Firmware support
 
@@ -66,11 +66,10 @@ If you have the key from another browser or ground station, click **Import an ex
 
 ## How the key is stored
 
-The key is stored as raw bytes in this browser's IndexedDB (`signing-keys-v1`), tagged with the drone and, when you are signed in, your user id. MAVLink signing hashes the key itself with SHA-256, which Web Crypto cannot do with a non-extractable key, so any script on the Mission Control page can read it. Treat the browser profile as holding the key, and rotate it if you suspect the browser or site is compromised.
+The key is stored as raw bytes in this browser's IndexedDB (`signing-keys-v1`), tagged with the drone. MAVLink signing hashes the key itself with SHA-256, which Web Crypto cannot do with a non-extractable key, so any script on the Mission Control page can read it. Treat the browser profile as holding the key, and rotate it if you suspect the browser or site is compromised.
 
-- Signing out purges the records tagged with your user id. Records enrolled while signed out stay on the device.
 - Private and incognito windows lose their IndexedDB when closed. Use a normal window for signing.
-- Cloud key sync is off: each browser keeps its own keys. Move a key between browsers with export and import.
+- Each browser keeps its own keys. Move a key between browsers with export and import.
 
 ## Troubleshooting
 
@@ -86,7 +85,7 @@ curl -X POST http://192.168.1.50:8080/api/mavlink/signing/disable-on-fc \
   -H "X-ADOS-Key: <pairing-key>"
 ```
 
-The agent answers `503` when the flight controller is not connected, refuses the call while the aircraft is armed, and does not accept it over the cloud relay.
+The agent answers `503` when the flight controller is not connected and refuses the call while the aircraft is armed.
 
 ## Next steps
 

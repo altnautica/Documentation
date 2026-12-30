@@ -7,7 +7,7 @@ icon: "wifi"
 
 import { GsEndpoints } from "/snippets/gs-endpoints.mdx";
 
-The ground station runs a Wi-Fi access point on its onboard radio. Join it from a laptop or phone and open a browser for video and telemetry. No software to install, no radio drivers, no internet needed.
+The ground station runs a Wi-Fi access point, also called its hotspot. Join it from a laptop or phone and open a browser for video and telemetry. No software to install, no radio drivers, no internet needed. Drones can join it too; see [Run a fleet from one PC](/ground-agent/fleet-hotspot). To let them join your own router instead, see [Run a fleet over a Wi-Fi router](/ground-agent/fleet-router).
 
 ## How it works
 
@@ -19,7 +19,7 @@ sequenceDiagram
     participant Client as Laptop or phone
 
     Drone->>GS: Video and telemetry over WFB-ng
-    Note over GS: Access point on 2.4 GHz<br/>SSID ADOS-GS-<id>
+    Note over GS: Access point<br/>SSID ADOS-GS-<id>
     Client->>GS: Join the access point
     Client->>GS: HTTP 192.168.4.1:8080
     GS-->>Client: Dashboard, setup wizard or cockpit
@@ -27,7 +27,9 @@ sequenceDiagram
     Client->>GS: MAVLink WebSocket (telemetry)
 ```
 
-The onboard Wi-Fi radio hosts the access point on 2.4 GHz. The WFB-ng adapter stays on the drone link and is never used for the access point.
+A Wi-Fi radio of the station hosts the access point: the onboard one, or a USB adapter that supports it. The station uses 5 GHz when an adapter can host it and 2.4 GHz otherwise. With two capable adapters it runs two hotspots under the same name and passphrase. The WFB-ng adapter stays on the drone link and is never used for the access point. An adapter that carries the node's own Wi-Fi connection is left alone; see [Uplink matrix](/ground-agent/uplink-matrix#wi-fi-client-and-the-access-point-on-one-radio).
+
+On a station with a long-range radio, the automatic hotspots are 40 MHz wide and keep clear of the radio's channel. A hotspot you set by hand stays where you put it, and an overlap is shown as a warning. An upgraded station whose 2.4 GHz hotspot was in use keeps its channel, so existing clients stay connected.
 
 ## Connect from a laptop
 
@@ -58,8 +60,8 @@ Android may show a "No internet" warning after you join. The ground station is a
 | Setting | Value |
 |---|---|
 | SSID | `ADOS-GS-<id>` |
-| Band | 2.4 GHz |
-| Default channel | 6 |
+| Band | 5 GHz where the adapter can host it, else 2.4 GHz |
+| Default channel | 36 for the first hotspot, 149 for the second; 6 on 2.4 GHz |
 | Security | WPA2-PSK |
 | Subnet | `192.168.4.0/24` |
 | Ground station address | `192.168.4.1` |
@@ -71,7 +73,7 @@ Android may show a "No internet" warning after you join. The ground station is a
 
 ## Several clients
 
-Each video client gets its own WebRTC session. A 2.4 GHz access point carries only a few video viewers before throughput suffers; telemetry over the WebSocket is light.
+Each video client gets its own WebRTC session, and every client shares the airtime of its hotspot, so many video viewers slow each other down; telemetry over the WebSocket is light. Clients of the hotspot reach the station, not each other. Each radio admits 13 clients by default (`max_stations`), drones included.
 
 Only one client at a time holds pilot-in-command (PIC). A gamepad on the HDMI kiosk claims PIC automatically when no one holds it. Other clients claim or release it explicitly from Mission Control or the cockpit.
 
@@ -98,7 +100,7 @@ The passphrase is not returned by the REST API and not shown in the browser dash
 
 ### If a passphrase is set in config
 
-`network.hotspot.password` in `/etc/ados/config.yaml` is used when `/etc/ados/ap-passphrase` does not exist. It lets a fleet run one shared credential, which also means every unit built from that config shares one passphrase. Check that key before rolling an image out to several boxes.
+`network.hotspot.password` in `/etc/ados/config.yaml` is used when `/etc/ados/ap-passphrase` does not exist, and is then written there. It lets a fleet run one shared credential, which also means every unit built from that config shares one passphrase. Check that key before rolling an image out to several boxes.
 
 <Note>
 A factory reset deletes `/etc/ados/ap-passphrase` and the config file, so the unit generates a fresh passphrase on its next start. Anyone holding the old one loses access.
@@ -106,22 +108,40 @@ A factory reset deletes `/etc/ados/ap-passphrase` and the config file, so the un
 
 ## Change the access point
 
-Change the access point from Mission Control (node panel, **Network**) or over REST:
+Change the access point from Mission Control (node panel, **Network**), with `ados network hotspot set`, or over REST:
 
 ```bash
 curl -X PUT http://localhost:8080/api/v1/ground-station/network/ap \
   -H "Content-Type: application/json" \
-  -d '{"ssid": "ADOS-GS-FIELD", "passphrase": "correct-horse-battery", "channel": 11, "enabled": true}'
+  -d '{"ssid": "ADOS-GS-FIELD", "passphrase": "correct-horse-battery", "enabled": true,
+       "radios": [{"id": "a", "channel": 36, "width_mhz": 80}]}'
 ```
 
 | Field | Rule |
 |---|---|
-| `ssid` | 1 to 32 bytes, no control characters |
-| `passphrase` | 8 to 63 printable ASCII characters |
-| `channel` | A 2.4 GHz channel, 1 to 13 |
+| `ssid` | Starts with `ADOS-GS-`, at most 32 bytes, no space at the end |
+| `passphrase` | 8 to 63 printable ASCII characters, no space at the start or end |
 | `enabled` | `true` or `false` |
+| `radios` | One entry per hotspot radio; an empty list lets the station choose |
 
-Omit a field to leave it unchanged. The SSID and channel are also stored as `network.hotspot.ssid` and `network.hotspot.channel` in the config.
+Omit a field to leave it unchanged. Each entry of `radios` has these keys:
+
+| Key | Default | Rule |
+|---|---|---|
+| `id` | required | 1 to 8 lowercase letters or digits, such as `a` |
+| `match` | empty | A MAC address or a USB port such as `1-1.2`. Empty takes the next free adapter |
+| `channel` | required | 1 to 13, 36 to 48, or 149 to 165 |
+| `width_mhz` | `80` | 20, 40 or 80. Channels 1 to 13 and 165 are always 20 MHz |
+| `standard` | `ac` | `n`, `ac` or `ax` |
+| `max_stations` | `13` | How many clients this radio admits, 1 to 128. The adapter may hold fewer |
+
+Channels shared with radar and the 6 GHz band are refused. The country set on the node can rule out more; see [Regulatory](/operations/regulatory).
+
+The settings are stored under `network.hotspot` in the config. A change while a drone of this station is armed is refused with `409` `E_ARMED`, because it would cut the drones off.
+
+<Warning>
+A new name or passphrase locks out every drone that joined before. Each of them needs a new [join file](/ground-agent/fleet-hotspot#add-drones). The answer to the change says how many drones that is.
+</Warning>
 
 <Warning>
 If you disable the access point and the node has no other way in (no Ethernet, no USB tether), reconnect over Ethernet or USB tether, or re-enable it from the box with `PUT /api/v1/ground-station/network/ap` and `{"enabled": true}`.
@@ -129,7 +149,7 @@ If you disable the access point and the node has no other way in (no Ethernet, n
 
 On a node with a single Wi-Fi radio, the access point stands down while that radio carries a working Wi-Fi client uplink, and comes back when the client link drops. See [Uplink matrix](/ground-agent/uplink-matrix#wi-fi-client-and-the-access-point-on-one-radio).
 
-While the access point is enabled and not standing down, the uplink router (`ados-uplink-router`) checks it every 15 seconds and starts it again if it is not running, with no retry limit. A failed start at boot, or an onboard radio that appears late, recovers on its own within one check.
+While the access point is enabled and not standing down, the uplink router (`ados-uplink-router`) checks each hotspot radio every 3 seconds and starts it again if it is not running, with no retry limit. The other radio keeps serving meanwhile. A failed start at boot, or an adapter that appears late, recovers on its own. `ados network hotspot status` and Mission Control's **Links** tab show the reason while a radio is down.
 
 ## HTTPS and mixed content
 

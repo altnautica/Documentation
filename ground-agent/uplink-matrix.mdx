@@ -21,13 +21,13 @@ The [Wi-Fi access point](/ground-agent/wifi-ap) serves phones and laptops on the
 
 **Local client traffic** between the ground station and its laptops, phones and the HDMI kiosk stays on the local network and never needs the internet. A client on the access point gets full video even when the modem is down.
 
-**Cloud traffic** (the cloud relay, telemetry and status) leaves over the active uplink, once you have chosen a cloud or self-hosted posture.
+**Internet traffic** (remote access over Tailscale or a Cloudflare tunnel, extension registry checks and updates) leaves over the active uplink.
 
 ## Priority and failover
 
 The default order is `eth0`, `wlan0_client`, `wwan0`, `usb0`. The router uses the first uplink in that order that works.
 
-Every 15 seconds the router opens a TCP connection to the cloud relay on port 443, bound to the active uplink. Three failures in a row switch to the next working uplink. Three successes in a row on a higher-priority uplink switch back. Switches are at least 30 seconds apart, so two flaky uplinks do not flap. When the active uplink disappears outright (unplugged, or its carrier lost), the router moves to the best remaining uplink on the next check, with no failure count and no 30-second wait.
+Every 15 seconds the router opens a TCP connection to a public address (`1.1.1.1`, then `1.0.0.1`, then `2606:4700:4700::1111`) on port 443, bound to the active uplink. After three failures in a row it checks the other uplinks the same way, in priority order, and switches to the first one that reaches the internet. If none does, the route stays where it is. Three successes in a row on a higher-priority uplink switch back. Switches are at least 30 seconds apart, so two flaky uplinks do not flap. When the active uplink disappears outright (unplugged, or its carrier lost), the router moves to the first remaining uplink that reaches the internet (or, when none does, the first in the list) on the next check, with no failure count and no 30-second wait.
 
 Change the order from Mission Control (node panel, **Network**) or over REST. The list must name distinct uplinks from the table above:
 
@@ -55,11 +55,15 @@ The router counts cellular data against a monthly cap (5 GB by default):
 | 95% of the cap | The cellular link is rate-limited to 256 kbit/s. |
 | 100% of the cap | The cellular link is limited to 32 kbit/s, enough for heartbeat and commands, and uplink sharing over cellular stops. |
 
-Local clients are never affected. The count resets at the start of each calendar month in the ground station's local time. `GET /api/v1/ground-station/network` reports the current usage in its `modem_4g` block (`data_used_mb`, `percent`).
+Local clients are never affected. The count resets at the start of each calendar month in the ground station's local time, and only once its clock is set from a time source, so a board that boots with an old date does not reset it. `GET /api/v1/ground-station/network` reports the current usage in its `modem_4g` block (`data_used_mb`, `percent`).
 
 ## Wi-Fi client and the access point on one radio
 
-On a box with a single Wi-Fi radio, the access point stands down while that radio carries a working Wi-Fi client uplink, and comes back when the client link drops. On a box with more than one Wi-Fi radio, the access point stays up. The WFB-ng adapter is never used as an uplink or for the access point.
+The hotspot does not take the adapter that carries the box's own Wi-Fi connection. An adapter that was joined to a network, or that the system joins to one by itself, stays with that network even while it is briefly gone.
+
+On a box where that is the only adapter that can host, the access point stands down while the connection works. When the network has been gone for five minutes, the adapter is lent to the hotspot, so you still have a way in. It goes back when the network is seen again or nobody has used the hotspot for ten minutes, but never while a drone may be armed. To use such an adapter for the hotspot anyway, name it in the hotspot's [`radios`](/ground-agent/wifi-ap#change-the-access-point).
+
+The WFB-ng adapter does not count as a Wi-Fi radio here, and is never used as an uplink or for the access point.
 
 Join or leave a Wi-Fi network from Mission Control (node panel, **Network**) or with `PUT /api/v1/ground-station/network/client/join` and `DELETE /api/v1/ground-station/network/client`.
 
@@ -83,7 +87,7 @@ With sharing on, every phone on the access point can use the ground station's ce
 
 ## Mesh gateway (relay and receiver)
 
-In a mesh, the cloud uplink can come from any node: a relay with a modem can carry the whole mesh's cloud traffic. See [Cloud gateway election](/ground-agent/batman-adv#cloud-gateway-election).
+In a mesh, the internet uplink can come from any node: a relay with a modem can carry the whole mesh's internet traffic. See [Cloud gateway election](/ground-agent/batman-adv#cloud-gateway-election).
 
 ## Next steps
 

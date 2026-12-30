@@ -40,7 +40,7 @@ What then runs on the receiver:
 | Unit | What it does |
 |---|---|
 | `ados-batman` | Joins the batman-adv mesh on the second adapter. |
-| `ados-wfb-receiver` | Combines the local radio with relay forwards on UDP port `5800`. With `ground_station.wfb_receiver.accept_local_nic: true` (the default) it also reads its own adapter. |
+| `ados-wfb-receiver` | Combines the relays' forwards, which arrive on UDP port `5800`, with its own radio. With `ground_station.wfb_receiver.accept_local_nic: true` (the default) a second process receives on its own adapter and feeds the same port. An adapter plugged in later joins by itself. |
 | `ados-mediamtx-gs` | Serves the combined stream over WHEP, as on a single node. |
 
 The receiver advertises `_ados-receiver._tcp` on `bat0`, so relays find it with no manual configuration.
@@ -151,7 +151,7 @@ curl -X PUT http://localhost:8080/api/v1/ground-station/role \
 
 The same change is available from Mission Control (**Mesh & RX**) or the LCD **Mesh** page. The relay's services start with `ados-batman` first, then `ados-wfb-relay`.
 
-A relay forwards what it hears rather than decoding it, so the combined stream lives on the receiver. Point Mission Control and browsers at the receiver for video.
+A relay tunes its drone-facing adapter to the drone's channel, through the same regulatory check as a single ground station, and keeps the adapter with the `mesh` role for the mesh. It forwards what it hears rather than decoding it, so the combined stream lives on the receiver. Point Mission Control and browsers at the receiver for video.
 
 ## Verify the mesh
 
@@ -161,7 +161,10 @@ On the relay:
 curl http://localhost:8080/api/v1/ground-station/wfb/relay/status
 ```
 
-Expect `receiver_ip`, `receiver_port`, `fragments_seen`, `fragments_forwarded` and `up: true`. If `up` stays false, the relay has not found the receiver over mDNS: check that the receiver is up and both nodes see each other (`sudo batctl n`).
+Expect `receiver_ip`, `receiver_port`, `channel` and `up: true`. `fragments_seen` and `fragments_forwarded` are `null`, because a forwarder does not count: read the receiver's counters instead. `up` turns true once the forwarder has kept running after its start. If it stays false:
+
+- With no `receiver_ip`, the relay has not found the receiver over mDNS. Check that the receiver is up and both nodes see each other (`sudo batctl n`).
+- With no `channel`, the drone-facing adapter is missing, cannot enter monitor mode, or its region forbids the channel. Check `journalctl -u ados-wfb-relay`.
 
 | Surface | What to look at |
 |---|---|

@@ -4,7 +4,7 @@ description: "Set a geofence with its breach action and altitude ceiling, and ad
 icon: "shield-halved"
 ---
 
-A geofence is a boundary the flight controller enforces. Rally points are alternative return points the flight controller can use instead of home. You set both in the Plan tab, and **Send to vehicle** sends them to the flight controller together with the mission.
+A geofence is a boundary the flight controller enforces. Rally points are alternative return points the flight controller can use instead of home. You set both in the Plan tab, and **Upload to drone** sends them to the flight controller together with the mission.
 
 <Frame caption="A polygon geofence and two rally points, with the geofence settings open in the inspector.">
   ![Plan tab with a polygon fence and rally points on the map and the geofence inspector open](/images/mission-control/plan-geofence-rally.png)
@@ -21,7 +21,7 @@ Click **Geofence** in the plan outline (or the **Geofence** row in the **Mission
 | Control | What it does |
 |---|---|
 | **Enable geofence** | Turns the fence on. The outline row shows On or Off |
-| **Auto-fence** and **Fence buffer (m)** | Builds a polygon fence around your drawn boundary or waypoints, padded by the buffer |
+| **Auto-fence** and **Fence buffer** | Builds a polygon fence around your drawn boundary or waypoints, padded by the buffer |
 | **Type** | **Circle** or **Polygon** |
 | **Max altitude** | Altitude ceiling. Required while the fence is enabled |
 | **Fence action** | What the aircraft does on a breach: **RTL or land**, **Land** or **Report only** |
@@ -43,7 +43,7 @@ Click **Geofence** in the plan outline (or the **Geofence** row in the **Mission
     Enter **Max altitude** and choose the **Fence action**.
   </Step>
   <Step title="Send">
-    Click **Send to vehicle** in the planner bar and leave **Geofence** ticked, or click **Upload fence** in the geofence inspector to send the fence alone. Mission Control sends the fence points over the MAVLink mission protocol (fence mission type) and writes the fence parameters, including `FENCE_ENABLE`, `FENCE_TYPE`, `FENCE_ACTION` and `FENCE_ALT_MAX`.
+    Click **Upload to drone** in the planner bar and leave **Geofence** ticked, or click **Upload fence** in the geofence inspector to send the fence alone. Mission Control sends the fence points over the MAVLink mission protocol (fence mission type) and writes the fence parameters, including `FENCE_ENABLE`, `FENCE_TYPE`, `FENCE_ACTION` and `FENCE_ALT_MAX`.
   </Step>
 </Steps>
 
@@ -69,7 +69,7 @@ When the flight controller returns to launch, it can fly to the nearest rally po
     Set the **Altitude** of each point in the rally points inspector.
   </Step>
   <Step title="Send">
-    Send them with **Send to vehicle** (leave **Rally points** ticked), or click **Upload rally points** in the inspector. Use **Download rally points** to read the points stored on the aircraft, and **Clear all** to remove them from the plan (undo restores them).
+    Send them with **Upload to drone** (leave **Rally points** ticked), or click **Upload rally points** in the inspector. Use **Download rally points** to read the points stored on the aircraft, and **Clear all** to remove them from the plan (undo restores them).
   </Step>
 </Steps>
 

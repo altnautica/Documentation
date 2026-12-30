@@ -34,15 +34,15 @@ The kiosk re-reads its config every few seconds: changing `enabled` or the resol
   ![Agent cockpit running full screen in kiosk mode with the link strip, safety band, HUD overlay, radar and map tiles, and the skill bar with Arm and Mode available while disarmed](/images/ground-agent/cockpit-kiosk.png)
 </Frame>
 
-On a ground station the cockpit's menu rail shows **Feed**, **Link**, **LoRa**, **GNSS**, **IO**, **Pair**, **Uplink**, **System**, **Extensions** and **Settings**, plus **Mesh** on a relay or receiver and **Sources** on a receiver. **Feed** is full-frame video with the HUD, an alert stack, a mini-map and the skill bar. The kiosk always uses the `tv` layout. It works by touch or gamepad. Every screen is described on [Agent cockpit](/drone-agent/cockpit).
+On a ground station the cockpit's menu lists **Feed**, **Link**, **LoRa**, **GNSS**, **IO**, **Pair**, **Uplink**, **System**, **Extensions** and **Settings**, plus **Mesh** on a relay or receiver and **Sources** on a receiver. **Feed** is full-frame video with the HUD, an alert stack, a mini-map and the skill bar. The kiosk always uses the `tv` layout. It works by touch or gamepad. Every screen is described on [Agent cockpit](/drone-agent/cockpit).
 
-Video comes from the ground station's own WHEP stream. Telemetry comes from the agent's `/api/telemetry` endpoint, polled at 5 Hz.
+Video comes from the ground station's own WHEP stream. Telemetry comes from the agent's `/api/telemetry` endpoint, polled at 5 Hz. When the station carries several drones, pick the one to show and fly with **Choose a drone**; the kiosk's video and controls follow it.
 
 ## Gamepad input
 
 USB gamepads work immediately. Pair a Bluetooth gamepad first, from Mission Control (node panel, **Buttons**) or with `POST /api/v1/ground-station/bluetooth/scan` and `POST /api/v1/ground-station/bluetooth/pair`.
 
-In the cockpit the gamepad navigates the menus and fires the bound skills (Arm/Disarm, Takeoff, Land, RTL). Manual stick control from a ground station is carried by the ELRS/CRSF control lane, which reads the primary gamepad when it is enabled. See [ELRS/CRSF control lane](/ground-agent/elrs-crsf-control-lane).
+In the cockpit the gamepad navigates the menus and fires the bound skills (Arm/Disarm, Takeoff, Land, RTL). Its sticks fly the chosen drone over the hotspot or the radio. With several drones and none chosen, the cockpit says that the controls reach no drone. A dedicated [ELRS/CRSF control lane](/ground-agent/elrs-crsf-control-lane) also reads the primary gamepad when it is enabled.
 
 ## Pilot-in-command
 
